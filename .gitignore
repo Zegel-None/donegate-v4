@@ -35,3 +35,5 @@ coverage/
 .node-contract/adapters/
 .donegate/adapters/
 .donegate/evidence/
+.donegate/runner.json
+.donegate/verify/

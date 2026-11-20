@@ -136,7 +136,9 @@ if (rawImpactPath) {
     const nodeOut = nodeR.stdout || '';
     const usedLine = nodeOut.match(/used by \d+ files?:\s*([^\r\n]+)/i);
     if (usedLine) {
-      for (const dep of usedLine[1].split(',').map((s) => s.trim().replace(/\\/g, '/')).filter(Boolean)) impactedSet.add(dep);
+      for (const dep of usedLine[1].split(',').map((s) => s.trim().replace(/\\/g, '/')).filter((s) => s && !/^\+\d+\s+more$/i.test(s))) {
+        impactedSet.add(dep);
+      }
     }
     const syms = [...nodeOut.matchAll(/^- `([^`]+)`/gm)].map((m) => m[1]);
     for (const sym of syms) {

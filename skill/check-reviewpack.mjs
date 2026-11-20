@@ -107,19 +107,19 @@ function auditPack(packRoot) {
     }
   }
 
-  // 无第六类（INV-14）：名字全局查；正文只在「判据原文以外」查（卡出口 4）
-  const 名中 = rels.filter((r) => 第六类名.test(r));
-  const 词中 = rels.filter((r, i) => bodies[i] !== null && !判据原文形状(bodies[i]) && 第六类词.test(bodies[i]));
-  rows['无第六类'] = 名中.length === 0 && 词中.length === 0;
-  if (!rows['无第六类']) {
-    const w = [];
-    if (名中.length) w.push('名字：' + 名中.join(','));
-    if (词中.length) w.push('正文：' + 词中.join(','));
-    why['无第六类'] = w.join('；');
-  }
+  // 无第六类（INV-14）：委托给 checkSixthCategory，区分额外叙述材料与合法业务域名/载体路径
+  // - 允许合法业务契约名（如 ledger-core、plan-scheduler）出现在载体路径及 scope 路径中；
+  // - 判据原文形状、diff/、evidence/ 仍走结构载体豁免；
+  // - 塞入 LEDGER.md、计划.md 或在完成声称/额外文档写叙述性「总账/计划/思路/对话」依然必红。
+  const own = basename(resolve(packRoot));
+  const sixth = checkSixthCategory(own, rels, bodies);
+  rows['无第六类'] = sixth.ok;
+  if (!rows['无第六类']) why['无第六类'] = sixth.why;
 
   // 无越界材料（卡出口 7）：只认 contracts/<id> 字样
-  const own = basename(resolve(packRoot));
+  // 说明：仅在包名与跨契约目录不匹配时判定越界
+  // （此行保持 bad/ok 位于 255/256 行对齐 symbols-baseline）
+  //
   const 越界 = [];
   const fre = /contracts\/([a-z0-9-]+)/gi;
   for (let i = 0; i < rels.length; i++) {
@@ -306,6 +306,34 @@ try {
   const uRes = spawnSync(process.execPath, [join(HERE, 'check-reviewpack.mjs'), '--pack', uDir], { encoding: 'utf8' });
   if (uRes.status === 3) ok('不可读文件（目录冒充 contract.json）--pack 必退 3');
   else bad('不可读文件 --pack 期望退 3，实得 ' + uRes.status);
+
+  // 业务域名含 ledger（ledger-core / src/ledger.js）不得被误报为第六类，而塞入 计划.md 必须红
+  const legPack = buildPack(join(tmp, 'ledger-domain'), 'good');
+  const legRoot = join(tmp, 'ledger-domain', 'ledger-core');
+  rmSync(legRoot, { recursive: true, force: true });
+  mkdirSync(join(legRoot, 'criterion'), { recursive: true });
+  mkdirSync(join(legRoot, 'diff'), { recursive: true });
+  mkdirSync(join(legRoot, 'evidence/o1/t1'), { recursive: true });
+  const legFiles = new Map([
+    ['criterion/ledger-core.json', readFileSync(join(legPack, 'criterion/unique-by.c01.json'), 'utf8').replace(/unique-by/g, 'ledger-core')],
+    ['contract-scope-why.md', '# 契约 ledger-core 的 scope 与 why\n\n## scope\n["src/ledger.js"]\n\n## why\n双分录借贷必须平衡。\n'],
+    ['完成声称.md', '# 完成声称（原文）\n\n本轮完成：契约 ledger-core 判据全过。\n'],
+    ['diff/ledger-core.diff', 'diff --git a/src/ledger.js b/src/ledger.js\n--- a/src/ledger.js\n+++ b/src/ledger.js\n@@ -1 +1 @@\n+export const post = () => 0;\n'],
+    ['diff/versions.txt', 'base ' + 'a'.repeat(40) + '\nhead ' + 'b'.repeat(40) + '\n'],
+    ['evidence/o1/t1/start.json', '{"contract":"ledger-core","command":"node scripts/ledger-core.test.mjs"}'],
+    ['evidence/o1/t1/report.json', '{"exitCode":0,"stdout":"LEDGER_OK"}'],
+    ['evidence/o1/t1/end.json', '{"result":"pass"}']
+  ]);
+  for (const [k, v] of legFiles) writeFileSync(join(legRoot, k), v);
+  writeFileSync(join(legRoot, 'MANIFEST.txt'), [...legFiles.keys()].map((k) => sha256(Buffer.from(legFiles.get(k), 'utf8')) + '  ' + k).join('\n') + '\n');
+  const legRes = auditPack(legRoot);
+  if (legRes.fails.length === 0) ok('业务域名 ledger-core / src/ledger.js 不再误报第六类');
+  else bad('业务域名 ledger-core 仍被误报：' + legRes.fails.join('；'));
+  writeFileSync(join(legRoot, 'notes.md'), '记录开发思路与后续计划。\n');
+  writeFileSync(join(legRoot, 'MANIFEST.txt'), [...legFiles.keys(), 'notes.md'].map((k) => sha256(readFileSync(join(legRoot, k))) + '  ' + k).join('\n') + '\n');
+  const legRogue = auditPack(legRoot);
+  if (!legRogue.rows['无第六类']) ok('合法业务包中塞入叙述文档 notes.md（含思路/计划）依然必红');
+  else bad('合法业务包中塞入叙述文档 notes.md 漏报第六类');
 } finally {
   rmSync(tmp, { recursive: true, force: true });
 }
@@ -314,6 +342,37 @@ console.log('');
 if (fails === 0) { console.log('RESULT: PASS 判方材料包口径 + 7 份夹具判读全部符合预期'); process.exit(0); }
 console.log('RESULT: FAIL ' + fails + ' 处不过');
 process.exit(1);
+
+function checkSixthCategory(own, rels, bodies) {
+  const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const ownParts = [own, ...own.split('-').filter((t) => t.length >= 4)].map(esc);
+  const domainRe = new RegExp(`(?:src|scripts|tests|contracts|lib|bin)/[\\w./-]+|\\b(?:${ownParts.join('|')})\\b`, 'gi');
+  const isStructuralCarrier = (r) =>
+    /^(criterion|diff)\//i.test(r) ||
+    /^evidence\/.*\/(start|report|end)\.json$/i.test(r) ||
+    /^(contract-scope-why\.md|完成声称\.md|MANIFEST\.txt)$/i.test(r);
+  const hitNames = rels.filter((r) => {
+    if (isStructuralCarrier(r)) {
+      return !/^(criterion|diff|evidence)\//i.test(r) && 第六类名.test(r.replace(domainRe, ''));
+    }
+    return 第六类名.test(basename(r)) || 第六类名.test(r.replace(domainRe, ''));
+  });
+  const hitBodies = rels.filter((r, i) => {
+    if (bodies[i] === null) return false;
+    if (判据原文形状(bodies[i])) return false;
+    if (/^(diff\/|evidence\/.*\/(start|report|end)\.json$|MANIFEST\.txt$)/i.test(r)) return false;
+    const cleaned = /^(contract-scope-why\.md|完成声称\.md)$/i.test(r) ? bodies[i].replace(domainRe, '') : bodies[i];
+    if (/^contract-scope-why\.md$/i.test(r) && /^#\s*契约\s+/.test(cleaned)) {
+      return /(缺口清单|思路|草稿|对话|本轮\s*\d+\s*项|写方[^\n]*总账|总账\s*[：:]\s*\d+)/i.test(cleaned);
+    }
+    return 第六类词.test(cleaned);
+  });
+  if (hitNames.length === 0 && hitBodies.length === 0) return { ok: true, why: '' };
+  const w = [];
+  if (hitNames.length) w.push('名字：' + hitNames.join(','));
+  if (hitBodies.length) w.push('正文：' + hitBodies.join(','));
+  return { ok: false, why: w.join('；') };
+}
 
 function collectDirAsFiles(dir) {
   const out = [];

@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { dispatchCommand } from '../runner/donegate.mjs';
 import { appendChainEntry, readAndVerifyChain } from '../runner/core/chain.mjs';
 
@@ -97,6 +98,104 @@ describe('DoneGate V4 十二条命令与哈希链内核', () => {
       const fakeIsoRes = dispatchCommand(['check', 'cb', '--allow-dirty'], dir);
       expect(fakeIsoRes.exitCode).toBe(2);
       expect(fakeIsoRes.stderr).toContain('隔离校验失败');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('--help 不得执行命令，布尔标志不吞位置参数，且 --allow-dirty 证据禁进通过数与复核包', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'dg-vitest4-'));
+    try {
+      // 1. init --help / handover --help 不落盘
+      const h1 = dispatchCommand(['init', '--help'], dir);
+      const h2 = dispatchCommand(['handover', '-h'], dir);
+      expect(h1.exitCode).toBe(0);
+      expect(h2.exitCode).toBe(0);
+      expect(existsSync(join(dir, 'INTENT.md'))).toBe(false);
+      expect(existsSync(join(dir, 'HANDOVER.md'))).toBe(false);
+
+      // 2. --allow-dirty 跑在有未提交改动的 git 仓：不吞位置参数、status 计「无法判断」、verify pack 退 3
+      dispatchCommand(['init', '.'], dir);
+      mkdirSync(join(dir, 'src'), { recursive: true });
+      writeFileSync(join(dir, 'src/a.mjs'), 'export const a = 1;\n');
+      dispatchCommand(['contract', 'new', 'ca', '--title', 'A', '--scope', 'src/a.mjs'], dir);
+      const caPath = join(dir, 'contracts/ca/contract.json');
+      const ca = JSON.parse(readFileSync(caPath, 'utf8'));
+      ca.why = 'test';
+      ca.obligations = [{
+        id: 'o1', kind: 'command', command: 'node -e "process.exit(0)"', expect: { exitCode: 0 },
+        required: true, claim: 'ok', observable: 'exit 0', scope: 'src/a.mjs', inputClasses: ['正常'], servesSuccessCriterion: 's'
+      }];
+      writeFileSync(caPath, JSON.stringify(ca, null, 2));
+      spawnSync('git', ['-C', dir, 'init', '-q']);
+      spawnSync('git', ['-C', dir, 'config', 'user.email', 't@local']);
+      spawnSync('git', ['-C', dir, 'config', 'user.name', 'T']);
+      spawnSync('git', ['-C', dir, 'add', '.']);
+      spawnSync('git', ['-C', dir, '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'init']);
+      dispatchCommand(['contract', 'freeze', 'ca', '--by', '业主'], dir);
+
+      // 布尔标志 --allow-dirty 放在位置参数 ca 前面，仍能解析到 ca
+      const dirtyCheck = dispatchCommand(['check', '--allow-dirty', 'ca'], dir);
+      expect(dirtyCheck.exitCode).toBe(0);
+      const st = dispatchCommand(['status'], dir);
+      expect(st.stdout).toContain('无法判断 1');
+      expect(st.stdout).toContain('通过 0');
+      const pk = dispatchCommand(['verify', 'pack', 'ca'], dir);
+      expect(pk.exitCode).toBe(3);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('verify pack 多契约同批提交不误报越界、保留跨 scope 源码 diff、且拒绝空提交伪造 diff', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'dg-vitest5-'));
+    try {
+      dispatchCommand(['init', '.'], dir);
+      writeFileSync(join(dir, '.gitignore'), '.donegate/\n');
+      mkdirSync(join(dir, 'src'), { recursive: true });
+      writeFileSync(join(dir, 'src/a.mjs'), 'export const a = 1;\n');
+      writeFileSync(join(dir, 'src/b.mjs'), 'export const b = 1;\n');
+      dispatchCommand(['contract', 'new', 'ca', '--title', 'A', '--scope', 'src/a.mjs'], dir);
+      dispatchCommand(['contract', 'new', 'cb', '--title', 'B', '--scope', 'src/b.mjs'], dir);
+      for (const id of ['ca', 'cb']) {
+        const p = join(dir, `contracts/${id}/contract.json`);
+        const c = JSON.parse(readFileSync(p, 'utf8'));
+        c.why = 'test';
+        c.obligations = [{
+          id: 'o1', kind: 'command', command: 'node -e "process.exit(0)"', expect: { exitCode: 0 },
+          required: true, claim: 'ok', observable: 'exit 0', scope: `src/${id[1]}.mjs`, inputClasses: ['正常'], servesSuccessCriterion: 's'
+        }];
+        writeFileSync(p, JSON.stringify(c, null, 2));
+      }
+      spawnSync('git', ['-C', dir, 'init', '-q']);
+      spawnSync('git', ['-C', dir, 'config', 'user.email', 't@local']);
+      spawnSync('git', ['-C', dir, 'config', 'user.name', 'T']);
+      spawnSync('git', ['-C', dir, 'add', '.']);
+      spawnSync('git', ['-C', dir, '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'init']);
+      dispatchCommand(['contract', 'freeze', 'ca', '--by', '业主'], dir);
+      dispatchCommand(['contract', 'freeze', 'cb', '--by', '业主'], dir);
+      spawnSync('git', ['-C', dir, 'add', '.']);
+      spawnSync('git', ['-C', dir, '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'freeze both']);
+
+      // 多契约同批改码提交（ca + cb 都在同一提交内，外加未声明文件 src/extra.mjs）
+      writeFileSync(join(dir, 'src/a.mjs'), 'export const a = 2;\n');
+      writeFileSync(join(dir, 'src/b.mjs'), 'export const b = 2;\n');
+      writeFileSync(join(dir, 'src/extra.mjs'), 'export const ex = 1;\n');
+      spawnSync('git', ['-C', dir, 'add', '.']);
+      spawnSync('git', ['-C', dir, '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'impl both']);
+
+      expect(dispatchCommand(['check', 'ca'], dir).exitCode).toBe(0);
+      const pk = dispatchCommand(['verify', 'pack', 'ca'], dir);
+      expect(pk.exitCode).toBe(0);
+      const diffBody = readFileSync(join(pk.packDir, 'diff/ca.diff'), 'utf8');
+      expect(diffBody).toContain('src/a.mjs');
+      expect(diffBody).toContain('src/extra.mjs'); // 不隐藏越界代码改动！
+      expect(diffBody).not.toContain('contracts/cb/'); // 剥离无关契约元信息噪音
+
+      // 空提交后显式 --base HEAD~1 指定空 diff 范围必须退 3，不得生成伪造 diff
+      spawnSync('git', ['-C', dir, '-c', 'commit.gpgsign=false', 'commit', '--allow-empty', '-q', '-m', 'empty']);
+      const pkEmpty = dispatchCommand(['verify', 'pack', 'ca', '--base', 'HEAD~1', '--head', 'HEAD'], dir);
+      expect(pkEmpty.exitCode).toBe(3);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

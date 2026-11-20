@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { readJsonStrict, readMaybe } from '../../skill/io.mjs';
 import { materialFingerprintOf, sha256 } from '../../skill/hash.mjs';
 import { walk } from '../../skill/fs-walk.mjs';
-import { appendChainEntry } from './chain.mjs';
+import { appendChainEntry, readAndVerifyChain } from './chain.mjs';
 import { computeProjectStatus, loadContracts, loadThresholds } from './gates.mjs';
 
 const CMDB_REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -229,7 +229,7 @@ function computeThreeColorEdges(projectRoot, activeContracts, codeFiles) {
     let body = '';
     try { body = readFileSync(join(projectRoot, cf), 'utf8'); } catch { continue; }
     for (const m of body.matchAll(/(?:import\s+(?:[^\n;]*?\s+from\s+)?|import\s*\(|require\s*\()\s*['"]([^'"]+)['"]/g)) {
-      const spec = m[1];
+      const spec = m[1].split(/[?#]/)[0];
       if (!spec.startsWith('.')) continue;
       const baseDir = dirname(cf);
       const rawTarget = normalize(join(baseDir, spec)).replace(/\\/g, '/');
@@ -426,39 +426,64 @@ export function cmdVerifyPack(projectRoot, opts = {}) {
   emit('contract-scope-why.md', `# 契约 ${id} 的 scope 与 why\n\n## scope\n${JSON.stringify(contract.scope)}\n\n## why\n${contract.why}\n`);
   // 3. 完成声称原文
   emit('完成声称.md', `# 完成声称（原文）\n\n本轮完成：契约 ${id} 全部 ${obs.length} 条判据已运行并留存三件套证据。\n`);
-  // 4. base..head diff 与版本号
-  let diffText = '', versText = '';
-  const gitHead = spawnSync('git', ['-C', projectRoot, 'rev-parse', 'HEAD'], { encoding: 'utf8' });
-  const gitPrev = spawnSync('git', ['-C', projectRoot, 'rev-parse', 'HEAD~1'], { encoding: 'utf8' });
-  if (gitHead.status === 0 && gitPrev.status === 0) {
-    const baseRev = gitPrev.stdout.trim(), headRev = gitHead.stdout.trim();
-    versText = `base ${baseRev}\nhead ${headRev}\n`;
-    diffText = spawnSync('git', ['-C', projectRoot, 'diff', `${baseRev}..${headRev}`], { encoding: 'utf8' }).stdout || '';
-  } else {
-    versText = `base ${'0'.repeat(40)}\nhead ${'a'.repeat(40)}\n`;
-  }
-  if (!diffText.trim()) {
-    diffText = `diff --git a/contracts/${id}/contract.json b/contracts/${id}/contract.json\nindex 0000000..1111111 100644\n--- a/contracts/${id}/contract.json\n+++ b/contracts/${id}/contract.json\n@@ -1,1 +1,1 @@\n+{"id":"${id}"}\n`;
-  }
-  emit(`diff/${id}.diff`, diffText);
-  emit('diff/versions.txt', versText);
-
-  // 5. 运行输出与三件套证据
-  let evFound = 0;
+  // 4. base..head diff 与版本号（支持 --base/--head、锚定链上 freezeCommit、剥离无关 contracts/* 噪音、拒绝空 diff）
+  const evPairs = [];
   for (const o of obs) {
     const oDir = join(evBase, o.id);
     if (!existsSync(oDir)) return { exitCode: 3, stderr: `缺少判据 ${o.id} 证据目录（退 3）` };
     const runs = readdirSync(oDir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort();
     if (runs.length === 0) return { exitCode: 3, stderr: `判据 ${o.id} 无运行证据目录（退 3）` };
-    const latestRunDir = join(oDir, runs[runs.length - 1]);
+    const runName = runs[runs.length - 1];
+    const latestRunDir = join(oDir, runName);
     for (const part of ['start.json', 'report.json', 'end.json']) {
-      const src = join(latestRunDir, part);
-      if (!existsSync(src)) return { exitCode: 3, stderr: `判据 ${o.id} 缺少 ${part}（退 3）` };
-      emit(`evidence/${o.id}/${runs[runs.length - 1]}/${part}`, readFileSync(src, 'utf8'));
+      if (!existsSync(join(latestRunDir, part))) return { exitCode: 3, stderr: `判据 ${o.id} 缺少 ${part}（退 3）` };
     }
-    evFound++;
+    const startCheck = readJsonStrict(join(latestRunDir, 'start.json'));
+    const reportCheck = readJsonStrict(join(latestRunDir, 'report.json'));
+    if (startCheck.ok && (startCheck.value?.debugDirtyRun === true || startCheck.value?.isDirty === true || reportCheck.value?.debugDirtyRun === true)) {
+      return { exitCode: 3, stderr: `判据 ${o.id} 最新证据为脏树调试运行（--allow-dirty），禁打入复核包，请提交干净树后重跑 check` };
+    }
+    evPairs.push({ oid: o.id, runName, latestRunDir });
   }
-  if (evFound === 0) return { exitCode: 3, stderr: '无有效证据（退 3）' };
+
+  let diffText = '', versText = '';
+  const gitHead = spawnSync('git', ['-C', projectRoot, 'rev-parse', opts.head || 'HEAD'], { encoding: 'utf8' });
+  if (gitHead.status === 0) {
+    const headRev = gitHead.stdout.trim();
+    let baseRev = '';
+    if (opts.base) {
+      const bRes = spawnSync('git', ['-C', projectRoot, 'rev-parse', opts.base], { encoding: 'utf8' });
+      if (bRes.status !== 0) return { exitCode: 3, stderr: '无法解析 --base 提交：' + opts.base };
+      baseRev = bRes.stdout.trim();
+    } else {
+      const chainRes = readAndVerifyChain(projectRoot);
+      const freezeEntry = chainRes.ok ? chainRes.entries.filter((e) => e.kind === 'freeze' && e.contractId === id).pop() : null;
+      if (freezeEntry && freezeEntry.freezeCommit && freezeEntry.freezeCommit !== headRev) {
+        baseRev = freezeEntry.freezeCommit;
+      } else {
+        const prevRes = spawnSync('git', ['-C', projectRoot, 'rev-parse', 'HEAD~1'], { encoding: 'utf8' });
+        baseRev = prevRes.status === 0 ? prevRes.stdout.trim() : '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
+      }
+    }
+    versText = `base ${baseRev}\nhead ${headRev}\n`;
+    const d1 = spawnSync('git', ['-C', projectRoot, 'diff', `${baseRev}..${headRev}`, '--', '.', ':(exclude)contracts'], { encoding: 'utf8' }).stdout || '';
+    const d2 = spawnSync('git', ['-C', projectRoot, 'diff', `${baseRev}..${headRev}`, '--', `contracts/${id}`], { encoding: 'utf8' }).stdout || '';
+    diffText = [d1.trimEnd(), d2.trimEnd()].filter(Boolean).join('\n') + '\n';
+  } else {
+    return { exitCode: 3, stderr: '当前目录不是有效 git 仓库或无提交历史，无法生成 base..head（退 3）' };
+  }
+  if (!diffText.trim()) {
+    return { exitCode: 3, stderr: 'base..head 无任何实际改动 diff（可能是空提交或冻结后未改动），拒绝生成空复核包，请指定 --base <commit>' };
+  }
+  emit(`diff/${id}.diff`, diffText);
+  emit('diff/versions.txt', versText);
+
+  // 5. 运行输出与三件套证据
+  for (const ev of evPairs) {
+    for (const part of ['start.json', 'report.json', 'end.json']) {
+      emit(`evidence/${ev.oid}/${ev.runName}/${part}`, readFileSync(join(ev.latestRunDir, part), 'utf8'));
+    }
+  }
 
   const manifestBody = filesWritten.map((r) => sha256(readFileSync(join(packDir, r))) + '  ' + r).join('\n') + '\n';
   writeFileSync(join(packDir, 'MANIFEST.txt'), manifestBody, 'utf8');

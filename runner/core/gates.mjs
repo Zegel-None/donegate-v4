@@ -166,6 +166,9 @@ export function evaluateObligationState(projectRoot, contract, ob, thresholds, p
   if (!latest.valid) {
     return { id: ob.id, state: '无法判断', reason: latest.reason, teeth: teethVal, run: 'unknown', pendingRecheck: false };
   }
+  if (latest.start?.debugDirtyRun === true || latest.start?.isDirty === true || latest.report?.debugDirtyRun === true) {
+    return { id: ob.id, state: '无法判断', reason: '脏树调试证据（--allow-dirty），禁进门 4，请提交干净树后重跑 check', teeth: teethVal, run: 'unknown', pendingRecheck: false };
+  }
 
   // 连续三次结果不同 → 不稳定（§3.2 / INV-16）
   const streak = thresholds.unstableStreak || 3;

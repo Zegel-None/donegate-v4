@@ -192,18 +192,24 @@ export function cmdContractFreeze(projectRoot, opts) {
   writeFileSync(cPath, JSON.stringify(contract, null, 2) + '\n');
   const anchor = gitAnchorInfo(projectRoot);
   const materials = collectMaterialList(projectRoot, contract);
+  const preExistingCode = materials.map((m) => m.path).filter((p) => /\.(mjs|cjs|js|ts|tsx|jsx|py|go)$/i.test(p));
+  const legacyNotice = preExistingCode.length > 0 && !opts.legacy
+    ? `\n⚠ 注意：冻结前作用域已存在 ${preExistingCode.length} 个源码文件（${preExistingCode.slice(0, 3).join(', ')}）；若非存量迁移请加 --legacy 留痕`
+    : '';
   const app = appendChainEntry(projectRoot, {
     kind: 'freeze',
     contractId: id,
     signedBy: by.trim(),
     freezeCommit: anchor.head,
+    legacyMigration: Boolean(opts.legacy),
+    preExistingCodeCount: preExistingCode.length,
     criteriaHashes,
     materialFingerprint: materialFingerprintOf(materials)
   });
   if (!app.ok) return { exitCode: app.exitCode || 2, stderr: app.reason };
   return {
     exitCode: 0,
-    stdout: `冻结 ${obs.length} 条（seq=${app.entry.seq}）：\n` + obs.map((o) => `  ${o.id}  frozenHash=${o.frozenHash.slice(0, 12)}`).join('\n')
+    stdout: `冻结 ${obs.length} 条（seq=${app.entry.seq}）：\n` + obs.map((o) => `  ${o.id}  frozenHash=${o.frozenHash.slice(0, 12)}`).join('\n') + legacyNotice
   };
 }
 
@@ -216,9 +222,11 @@ export function cmdCheck(projectRoot, opts) {
   const contract = res.value;
 
   const anchor = gitAnchorInfo(projectRoot);
-  if (!opts.allowDirty && anchor.isGit && anchor.isDirty) {
-    return { exitCode: 3, stderr: '拒绝执行：工作区存在未提交改动（§8.2.2 脏树退 3，开发期调试可传 --allow-dirty）' };
+  const isDirtyRun = Boolean(anchor.isGit && (anchor.isDirty || !anchor.head));
+  if (!opts.allowDirty && isDirtyRun) {
+    return { exitCode: 3, stderr: '拒绝执行：工作区存在未提交改动或尚无提交（§8.2.2 脏树退 3，开发期调试可传 --allow-dirty）' };
   }
+  const debugDirtyRun = Boolean(opts.allowDirty && isDirtyRun);
 
   // §四：执行隔离声明与门 4 双探针验证（虚假隔离声称退 2）
   const isoRes = runIsolationProbes(projectRoot);
@@ -261,7 +269,10 @@ export function cmdCheck(projectRoot, opts) {
   const maxOutputChars = thresholds.maxOutputChars || 262144;
   const sanitizedEnv = buildSanitizedEnv();
   const materials = collectMaterialList(projectRoot, contract);
-  const lines = [`隔离声明：${isoRes.isolationNotice}`];
+  const lines = [
+    `隔离声明：${isoRes.isolationNotice}`,
+    ...(debugDirtyRun ? ['⚠ 调试运行（--allow-dirty）：工作区未干净提交，本次证据禁进门 4/复核包/通过数'] : [])
+  ];
   let bad = 0, unknown = 0;
 
   for (const o of targets) {
@@ -277,6 +288,8 @@ export function cmdCheck(projectRoot, opts) {
       run: { head: anchor.head, criteriaHash: frozenHashOf(o) },
       worktreeHash: anchor.worktreeHash,
       isDirty: anchor.isDirty,
+      debugDirtyRun,
+      gate4Eligible: !isDirtyRun,
       isolation: isoRes.cfg.isolation,
       isolationNotice: isoRes.isolationNotice,
       startedAt: new Date().toISOString(),
@@ -320,6 +333,9 @@ export function cmdCheck(projectRoot, opts) {
       outputOverflow,
       durationMs,
       timedOut,
+      isDirty: anchor.isDirty,
+      debugDirtyRun,
+      gate4Eligible: !isDirtyRun,
       isolationNotice: isoRes.isolationNotice,
       hashStart: sha256(startRaw)
     };

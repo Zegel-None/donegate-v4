@@ -7,13 +7,39 @@ import { fileURLToPath } from 'node:url';
 import { cmdInit, cmdContractNew, cmdContractFreeze, cmdCheck, cmdTeeth, cmdRetire } from './core/commands-a.mjs';
 import { cmdStatus, cmdGraph, cmdGaps, cmdHandover, cmdVerifyPack, cmdVerifyApply } from './core/commands-b.mjs';
 
+const BOOLEAN_FLAGS = new Set([
+  'tree', 'flow', 'signoff', 'allow-dirty', 'human-pass',
+  'skip-gates', 'force-batch', 'legacy', 'json', 'help', 'h'
+]);
+
+const HELP_TEXT = [
+  'DoneGate V4 CLI（十二条命令，四值退出码：0=通过 1=判否 2=事故 3=无法判断）',
+  '',
+  '用法：node runner/donegate.mjs <命令> [参数] [--root <项目根>]',
+  '  init [dir]                                      初始化项目骨架（已存在退 3）',
+  '  contract new <id> [--title --why --scope --owner --depends-on]',
+  '  contract freeze <id> --by <签字人> [--legacy] [--force-batch]',
+  '  contract freeze <id> --by <签字人> --signoff --attest <口头复述> [--opened-at <ISO>]',
+  '  check <id> [--criterion <oid>] [--allow-dirty] [--human-pass] [--skip-gates]',
+  '  teeth <id> <criterionId> [--tier A|B] [--claim <path>]',
+  '  status [--tree] [--flow] [--html <path>] [--pending <c1,c2>]',
+  '  graph                                           输出覆盖率与三色依赖图',
+  '  gaps [--json]                                   输出实时缺口清单',
+  '  handover [--out <path>] [--receiver <name>]     生成六节交接包',
+  '  verify pack <id> [--base <rev>] [--head <rev>] [--out <dir>]',
+  '  verify apply <packDir> --verdict <verdict.json>',
+  '  retire <id> --reason <理由>'
+].join('\n');
+
 function parseCliArgs(argv) {
   const flags = {};
   const pos = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
+    if (a === '-h') { flags.help = true; continue; }
     if (a.startsWith('--')) {
       const k = a.slice(2);
+      if (BOOLEAN_FLAGS.has(k)) { flags[k] = true; continue; }
       const next = argv[i + 1];
       if (next !== undefined && !next.startsWith('--')) { flags[k] = next; i++; }
       else flags[k] = true;
@@ -24,6 +50,9 @@ function parseCliArgs(argv) {
 
 export function dispatchCommand(argv, defaultRoot = process.cwd()) {
   const { flags, pos } = parseCliArgs(argv);
+  if (flags.help || pos[0] === 'help' || pos.length === 0) {
+    return { exitCode: pos.length === 0 && !flags.help ? 3 : 0, stdout: HELP_TEXT };
+  }
   const root = resolve(typeof flags.root === 'string' ? flags.root : defaultRoot);
   const cmd = pos[0];
   const sub = pos[1];
@@ -38,7 +67,8 @@ export function dispatchCommand(argv, defaultRoot = process.cwd()) {
   if (cmd === 'contract' && sub === 'freeze') {
     return cmdContractFreeze(root, {
       id: pos[2], by: flags.by, signoff: Boolean(flags.signoff),
-      attest: flags.attest, openedAt: flags['opened-at'], forceBatch: Boolean(flags['force-batch'])
+      attest: flags.attest, openedAt: flags['opened-at'],
+      forceBatch: Boolean(flags['force-batch']), legacy: Boolean(flags.legacy)
     });
   }
   if (cmd === 'check') {
@@ -58,7 +88,7 @@ export function dispatchCommand(argv, defaultRoot = process.cwd()) {
   if (cmd === 'graph') return cmdGraph(root);
   if (cmd === 'gaps') return cmdGaps(root, { json: Boolean(flags.json) });
   if (cmd === 'handover') return cmdHandover(root, { out: flags.out, receiver: flags.receiver, ranCommand: flags['ran-command'], observedOutput: flags['observed-output'], stuckAt: flags['stuck-at'] });
-  if (cmd === 'verify' && sub === 'pack') return cmdVerifyPack(root, { id: pos[2], out: flags.out });
+  if (cmd === 'verify' && sub === 'pack') return cmdVerifyPack(root, { id: pos[2], base: flags.base, head: flags.head, out: flags.out });
   if (cmd === 'verify' && sub === 'apply') return cmdVerifyApply(root, { packDir: pos[2], verdict: flags.verdict });
   if (cmd === 'retire') return cmdRetire(root, { id: pos[1], reason: flags.reason });
 

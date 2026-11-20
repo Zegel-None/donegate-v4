@@ -54,11 +54,16 @@ try { parsed = JSON.parse(rawText); } catch (e) { fail(3, 'fuck-u-code 输出 JS
 if (!parsed || typeof parsed !== 'object') fail(3, 'fuck-u-code 输出缺少对象根节点');
 
 const rawFiles = Array.isArray(parsed.files) ? parsed.files : (Array.isArray(parsed.topFiles) ? parsed.topFiles : []);
-const hotFiles = rawFiles.slice(0, 20).map((f) => ({
-  file: String(f.file || f.path || f.name || '').replace(/\\/g, '/'),
-  issuesCount: Number(f.issuesCount || f.issues?.length || 0),
-  complexity: Number(f.complexity || f.cyclomaticComplexity || 0)
-}));
+const hotFiles = rawFiles.slice(0, 20).map((f) => {
+  const metrics = Array.isArray(f.metrics) ? f.metrics : [];
+  const cyc = metrics.find((m) => m && m.name === 'cyclomatic_complexity');
+  const warnCount = metrics.filter((m) => m && ['warning', 'error', 'critical'].includes(m.severity)).length;
+  return {
+    file: String(f.file || f.path || f.name || '').replace(/\\/g, '/'),
+    issuesCount: Number(f.issuesCount || f.issues?.length || warnCount || 0),
+    complexity: Number(f.complexity || f.cyclomaticComplexity || cyc?.value || 0)
+  };
+});
 
 const outPath = resolve(rootDir, arg('--out', '.donegate/adapters/fuck-u-code/claim.json'));
 const outDir = dirname(outPath);

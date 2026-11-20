@@ -3,7 +3,7 @@
 // 本脚本出的是 **公开 GitHub 仓**（给陌生人装来用，因此不带 67 条分册、225 条解法册、横评、评审记录）。
 // 为什么要单独一份脚本：两种受众的需求相反——zip 包要能追溯证据，公开仓要不啰嗦。
 //   用同一份清单会二选一地得罪一边：要么公开仓塞 1.1 MB 调研，要么 zip 包里的出处链接变成死链。
-// 用法：node skill/build-public.mjs [--out <目录>]     （默认打到仓库外 ../_public/DoneGate）
+// 用法：node skill/build-public.mjs [--out <目录>]     （默认同步到仓库外的独立公开仓 ../DoneGate，保留 .git）
 // 退出码：0 打包完成、链接全可达且路径提及全可解析或已注明；1 缺文件 / 包内有死链 / 有没注明的悬空提及；3 读不出 VERSION
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync, cpSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
@@ -21,7 +21,7 @@ const argv = process.argv.slice(2);
 const outIdx = argv.indexOf('--out');
 const OUT = resolve(outIdx >= 0 && argv[outIdx + 1]
   ? argv[outIdx + 1]
-  : join(ROOT, '..', '_public', 'DoneGate'));
+  : join(ROOT, '..', 'DoneGate'));
 
 // 公开仓装什么：每一条都必须回答「陌生人装来用，缺了它就读不懂规则或跑不了自检吗」
 const PAYLOAD = [
@@ -43,8 +43,14 @@ for (const rel of ['CHANGELOG.md', 'LICENSE', 'docs/public-README.md']) {
   if (!existsSync(join(ROOT, rel))) { console.error('缺必需文件：' + rel); process.exit(1); }
 }
 
-if (existsSync(OUT)) rmSync(OUT, { recursive: true, force: true });
-mkdirSync(OUT, { recursive: true });
+if (existsSync(OUT)) {
+  for (const name of readdirSync(OUT)) {
+    if (name === '.git') continue;
+    rmSync(join(OUT, name), { recursive: true, force: true });
+  }
+} else {
+  mkdirSync(OUT, { recursive: true });
+}
 
 const copied = [];
 for (const [rel, why] of PAYLOAD) {
@@ -110,7 +116,7 @@ const NEITHER_SIDE = new Map([
 ]);
 const pkgFiles = readdirSync(OUT, { recursive: true })
   .map((x) => x.split(sep).join('/'))
-  .filter((x) => { try { return statSync(join(OUT, x)).isFile(); } catch { return false; } });
+  .filter((x) => x !== '.git' && !x.startsWith('.git/') && (() => { try { return statSync(join(OUT, x)).isFile(); } catch { return false; } })());
 // 提及常被截短（`skill/10-规格缺口定论` 少了「（技能版）.md」），所以除精确匹配外还认前缀：
 // 命中是某个包内文件的前缀、或某个包内文件是命中的前缀，都算「说的是包里那一个」。
 const resolveMention = (hit) => {
@@ -203,7 +209,8 @@ for (const f of walkByExt(OUT, ['.md'])) {
 }
 
 const allFiles = readdirSync(OUT, { recursive: true })
-  .filter((x) => { try { return statSync(join(OUT, x)).isFile(); } catch { return false; } });
+  .map((x) => x.split(sep).join('/'))
+  .filter((x) => x !== '.git' && !x.startsWith('.git/') && (() => { try { return statSync(join(OUT, x)).isFile(); } catch { return false; } })());
 const totalKB = Math.round(allFiles.reduce((s, x) => s + statSync(join(OUT, x)).size, 0) / 1024);
 
 console.log(`公开分发包：${relative(ROOT, OUT) || OUT}  （版本 ${PKG_VERSION}）`);

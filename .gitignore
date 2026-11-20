@@ -31,3 +31,5 @@ node_modules/
 .stryker-tmp/
 reports/
 coverage/
+# V4 adapter runtime outputs (Mortar Protocol v1.1)
+.node-contract/adapters/

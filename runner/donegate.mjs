@@ -1,0 +1,72 @@
+#!/usr/bin/env node
+// DoneGate V4 · 十二条命令统一零依赖入口（设计/02-规格.md §八，多一条都不加）
+// 用法：node runner/donegate.mjs <command> [subcommand/args] [--root <dir>]
+// 命令：init / contract new / contract freeze / check / teeth / status / graph / gaps / handover / verify pack / verify apply / retire
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { cmdInit, cmdContractNew, cmdContractFreeze, cmdCheck, cmdTeeth, cmdRetire } from './core/commands-a.mjs';
+import { cmdStatus, cmdGraph, cmdGaps, cmdHandover, cmdVerifyPack, cmdVerifyApply } from './core/commands-b.mjs';
+
+function parseCliArgs(argv) {
+  const flags = {};
+  const pos = [];
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a.startsWith('--')) {
+      const k = a.slice(2);
+      const next = argv[i + 1];
+      if (next !== undefined && !next.startsWith('--')) { flags[k] = next; i++; }
+      else flags[k] = true;
+    } else pos.push(a);
+  }
+  return { flags, pos };
+}
+
+export function dispatchCommand(argv, defaultRoot = process.cwd()) {
+  const { flags, pos } = parseCliArgs(argv);
+  const root = resolve(typeof flags.root === 'string' ? flags.root : defaultRoot);
+  const cmd = pos[0];
+  const sub = pos[1];
+
+  if (cmd === 'init') return cmdInit(pos[1] ? resolve(defaultRoot, pos[1]) : root);
+  if (cmd === 'contract' && sub === 'new') {
+    return cmdContractNew(root, {
+      id: pos[2], title: flags.title, why: flags.why, scope: flags.scope,
+      owner: flags.owner, dependsOn: flags['depends-on']
+    });
+  }
+  if (cmd === 'contract' && sub === 'freeze') {
+    return cmdContractFreeze(root, { id: pos[2], by: flags.by, signoff: Boolean(flags.signoff), attest: flags.attest });
+  }
+  if (cmd === 'check') {
+    return cmdCheck(root, {
+      id: pos[1], criterion: flags.criterion,
+      allowDirty: Boolean(flags['allow-dirty']), humanPass: Boolean(flags['human-pass'])
+    });
+  }
+  if (cmd === 'teeth') {
+    return cmdTeeth(root, { id: pos[1], criterionId: pos[2], tier: flags.tier || 'A', claim: flags.claim });
+  }
+  if (cmd === 'status') {
+    const pendingSet = typeof flags.pending === 'string' ? new Set(flags.pending.split(',').filter(Boolean)) : new Set();
+    return cmdStatus(root, { tree: Boolean(flags.tree), flow: Boolean(flags.flow), html: flags.html, pendingContracts: pendingSet });
+  }
+  if (cmd === 'graph') return cmdGraph(root);
+  if (cmd === 'gaps') return cmdGaps(root, { json: Boolean(flags.json) });
+  if (cmd === 'handover') return cmdHandover(root, { out: flags.out, receiver: flags.receiver, ranCommand: flags['ran-command'], observedOutput: flags['observed-output'], stuckAt: flags['stuck-at'] });
+  if (cmd === 'verify' && sub === 'pack') return cmdVerifyPack(root, { id: pos[2], out: flags.out });
+  if (cmd === 'verify' && sub === 'apply') return cmdVerifyApply(root, { packDir: pos[2], verdict: flags.verdict });
+  if (cmd === 'retire') return cmdRetire(root, { id: pos[1], reason: flags.reason });
+
+  return {
+    exitCode: 3,
+    stderr: '未知命令。十二条命令：init | contract new | contract freeze | check | teeth | status | graph | gaps | handover | verify pack | verify apply | retire'
+  };
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const res = dispatchCommand(process.argv.slice(2));
+  if (res.stdout) console.log(res.stdout);
+  if (res.stderr) console.error(res.stderr);
+  process.exit(res.exitCode);
+}

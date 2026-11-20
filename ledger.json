@@ -15,6 +15,27 @@
       "wiredAtBatch": 1,
       "actionsChanged": 1,
       "note": "补齐循环依赖检出（D09）并与 runner/engine.mjs 联动输出 pending-recheck 与受影响场景"
+    },
+    {
+      "brick": "beads",
+      "registryId": "beads@stage4",
+      "wiredAtBatch": 1,
+      "actionsChanged": 1,
+      "note": "只读接入 bd ready 依赖排序建议（soft）"
+    },
+    {
+      "brick": "fuck-u-code",
+      "registryId": "fuck-u-code@stage4",
+      "wiredAtBatch": 1,
+      "actionsChanged": 1,
+      "note": "接入结构复杂度观测声明（soft）"
+    },
+    {
+      "brick": "jscpd",
+      "registryId": "jscpd@stage4",
+      "wiredAtBatch": 1,
+      "actionsChanged": 1,
+      "note": "接入跨文件克隆对观测声明（soft）"
     }
   ]
 }

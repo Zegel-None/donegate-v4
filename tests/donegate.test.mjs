@@ -200,4 +200,82 @@ describe('DoneGate V4 十二条命令与哈希链内核', () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  it('全流程命令机械触发分阶段缩进进度卡：动态读取项目模块名、实时递增且脏运行不虚涨', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'dg-vitest6-'));
+    const grabPct = (txt) => {
+      const m = String(txt || '').match(/DoneGate · 验收进度\s+[█░]{10}\s+(\d+)%/);
+      return m ? Number(m[1]) : null;
+    };
+    try {
+      const rInit = dispatchCommand(['init', '.'], dir);
+      expect(rInit.exitCode).toBe(0);
+      expect(rInit.stdout).toContain('#### 📊 DoneGate · 验收进度');
+      expect(rInit.stdout).toContain('  1-1 ✅');
+      const pInit = grabPct(rInit.stdout);
+      expect(pInit).toBe(5);
+
+      mkdirSync(join(dir, 'app'), { recursive: true });
+      writeFileSync(join(dir, '.gitignore'), '.donegate/\n');
+      writeFileSync(join(dir, 'app/auth.mjs'), 'export const login = (u) => Boolean(u);\n');
+
+      const rNew = dispatchCommand(['contract', 'new', 'auth-mod', '--title', '安卓登录鉴权', '--scope', 'app/auth.mjs'], dir);
+      expect(rNew.exitCode).toBe(0);
+      expect(rNew.stdout).toContain('  2-1 ⏳ 安卓登录鉴权');
+      const pNew = grabPct(rNew.stdout);
+      expect(pNew).toBe(10);
+
+      const cPath = join(dir, 'contracts/auth-mod/contract.json');
+      const c = JSON.parse(readFileSync(cPath, 'utf8'));
+      c.why = '用户登录';
+      c.obligations = [{
+        id: 'login-ok', kind: 'command', command: 'node -e "import(\'./app/auth.mjs\').then(m=>process.exit(m.login(\'a\')?0:1))"',
+        expect: { exitCode: 0 }, required: true, claim: '合法账号登录返回 true', observable: 'exit 0',
+        scope: 'app/auth.mjs', inputClasses: ['正常'], servesSuccessCriterion: 's',
+        breakPatch: { file: 'app/auth.mjs', from: 'Boolean(u)', to: 'false' }
+      }];
+      writeFileSync(cPath, JSON.stringify(c, null, 2));
+
+      spawnSync('git', ['-C', dir, 'init', '-q']);
+      spawnSync('git', ['-C', dir, 'config', 'user.email', 't@local']);
+      spawnSync('git', ['-C', dir, 'config', 'user.name', 'T']);
+      spawnSync('git', ['-C', dir, 'add', '.']);
+      spawnSync('git', ['-C', dir, '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'init']);
+
+      const rFreeze = dispatchCommand(['contract', 'freeze', 'auth-mod', '--by', '业主'], dir);
+      expect(rFreeze.exitCode).toBe(0);
+      expect(rFreeze.stdout).toContain('🔒 「安卓登录鉴权」1 项验收标准已锁定');
+      const pFreeze = grabPct(rFreeze.stdout);
+      expect(pFreeze).toBeGreaterThan(pNew);
+
+      // 脏工作区调试运行不得虚涨总进度
+      writeFileSync(join(dir, 'app/dirty.txt'), 'uncommitted');
+      const rDirty = dispatchCommand(['check', '--allow-dirty', 'auth-mod'], dir);
+      expect(rDirty.stdout).toContain('⚠️ 脏工作区调试运行');
+      expect(grabPct(rDirty.stdout)).toBe(pFreeze);
+      rmSync(join(dir, 'app/dirty.txt'));
+
+      spawnSync('git', ['-C', dir, 'add', '.']);
+      spawnSync('git', ['-C', dir, '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'freeze']);
+
+      const rCheck = dispatchCommand(['check', 'auth-mod'], dir);
+      expect(rCheck.exitCode).toBe(0);
+      expect(rCheck.stdout).toContain('✅ 「安卓登录鉴权」1/1 项检查通过');
+      const pCheck = grabPct(rCheck.stdout);
+      expect(pCheck).toBeGreaterThan(pFreeze);
+
+      const rTeeth = dispatchCommand(['teeth', 'auth-mod', 'login-ok'], dir);
+      expect(rTeeth.exitCode).toBe(0);
+      expect(rTeeth.stdout).toContain('✅ [3-1]');
+      const pTeeth = grabPct(rTeeth.stdout);
+      expect(pTeeth).toBeGreaterThan(pCheck);
+
+      const rHo = dispatchCommand(['handover'], dir);
+      expect(rHo.exitCode).toBe(0);
+      expect(rHo.stdout).toContain('✅ [4-2] 交接包 HANDOVER.md 已生成');
+      expect(grabPct(rHo.stdout)).toBeGreaterThan(pTeeth);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });

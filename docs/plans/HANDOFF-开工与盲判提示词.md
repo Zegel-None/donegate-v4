@@ -1,6 +1,6 @@
 # V4 开工与盲判 Handoff 提示词（接收 Agent 直读入口）
 
-**用途**：本文件收录 V4 前期准备完成后，交给不同角色（本机 Lead / 开发执行 Agent / 独立盲判 Agent）的完整指令。解压覆盖包到 `DSH-ZegelUI V4` 后，可直接让接收 Agent 读取本文件按对应章节开工。
+**用途**：本文件收录 V4 前期准备完成后，交给不同角色（本机 Lead / 开发执行 Agent / 独立盲判 Agent）的完整指令。解压覆盖包到 `DSH-DoneGate V4` 后，可直接让接收 Agent 读取本文件按对应章节开工。
 
 ---
 
@@ -11,7 +11,7 @@
 3. 在仓库根目录执行以下验证并推送：
 
 ```powershell
-cd 'D:\Agent-Studio\DSH-Workspace\DSH-ZegelUI V4'
+cd 'D:\Agent-Studio\DSH-Workspace\DSH-DoneGate V4'
 node tools/check-package.mjs; node tools/verify-spec.mjs; node tools/check-rot.mjs
 node skill/check-cards.mjs; node skill/check-plan.mjs; node skill/check-dist-doc.mjs
 node tests/core-red-fixtures/run-all-red.mjs
@@ -28,7 +28,7 @@ git push origin main
 ## 二、V4 正式开工提示词（发给本地开发执行 Agent）
 
 ```text
-【目标仓库】D:\Agent-Studio\DSH-Workspace\DSH-ZegelUI V4（严禁读写 V2/V3 同名目录，所有命令在 V4 根目录用 `node` 直跑，禁止经 pnpm 包装）。
+【目标仓库】D:\Agent-Studio\DSH-Workspace\DSH-DoneGate V4（严禁读写 V2/V3 同名目录，所有命令在 V4 根目录用 `node` 直跑，禁止经 pnpm 包装）。
 【必读入口（按顺序）】
 1. `docs/plans/V4-开发前规划-v4.md`（唯一开工规划，已取代 GEM-v3）
 2. `skill/17-砂浆适配器协议.md`（所有外部砖头接入的唯一契约）
@@ -59,7 +59,7 @@ git push origin main
 ## 三、第三方独立盲判提示词（发给另一厂商的全新会话）
 
 ```text
-【角色与隔离规则】你是独立评审者，负责对 DSH-ZegelUI V4 的 22 条历史缺陷做第三方盲判。
+【角色与隔离规则】你是独立评审者，负责对 DSH-DoneGate V4 的 22 条历史缺陷做第三方盲判。
 【仅允许读取的文件】
 1. `证据/盲判操作单.md`
 2. `证据/审查记录/2026-11-15-基线审查.md`

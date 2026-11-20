@@ -60,6 +60,7 @@ const PAYLOAD = [
   ['skill/check-stage.mjs', '门禁：阶段推进硬门'],
   ['skill/check-symbols.mjs', '门禁：符号与基线校验'],
   ['skill/install-skills.mjs', '辅助：部署技能目录到 DSH'],
+  ['skill/progress-note.mjs', '开放入口：供用户 Agent 向进度卡片追加自定义报喜或报忧'],
   ['skill/10-规格缺口定论（技能版）.md', '规格里 11 处没写死的地方照设计该怎么读（G-01~G-11）'],
   ['skill/06-机械化需求清单.md', '技能版治不了、留给运行器机械化的清单（M-01~M-21）'],
   ['设计', '规则原文（02-规格 / 07-结论 / adr）；卡片里 82 处链接落到这里'],

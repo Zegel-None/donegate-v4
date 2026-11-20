@@ -274,6 +274,24 @@ describe('DoneGate V4 十二条命令与哈希链内核', () => {
       expect(rHo.exitCode).toBe(0);
       expect(rHo.stdout).toContain('✅ [4-2] 交接包 HANDOVER.md 已生成');
       expect(grabPct(rHo.stdout)).toBeGreaterThan(pTeeth);
+
+      // 报忧三档验证：脏树退 3 含 ⚠️、禁令退 2 含 🚨
+      writeFileSync(join(dir, 'app/temp.txt'), 'dirty');
+      const rWarn3 = dispatchCommand(['check', 'auth-mod'], dir);
+      expect(rWarn3.exitCode).toBe(3);
+      expect(rWarn3.stderr).toContain('⚠️ DoneGate · 进度受阻（阻断提醒');
+      rmSync(join(dir, 'app/temp.txt'));
+
+      // 开放入口：用户自己的 Agent 可追加报喜/报忧，且不篡改机械计算百分比
+      const beforeNotePct = grabPct(dispatchCommand(['status'], dir).stdout);
+      const noteCli = join(process.cwd(), 'skill/progress-note.mjs');
+      const rGoodNote = spawnSync(process.execPath, [noteCli, '--kind', 'good', '--stage', '2', '--title', '已完成华为机型真机冷启动实测', '--root', dir], { encoding: 'utf8' });
+      expect(rGoodNote.status).toBe(0);
+      expect(rGoodNote.stdout).toContain('  2-💬 ✅ [补充] 已完成华为机型真机冷启动实测');
+      const rWorryNote = spawnSync(process.execPath, [noteCli, '--kind', 'worry', '--stage', '3', '--title', '弱网 3G 下登录超时待优化', '--root', dir], { encoding: 'utf8' });
+      expect(rWorryNote.status).toBe(0);
+      expect(rWorryNote.stdout).toContain('  3-💬 ⚠️ [报忧] 弱网 3G 下登录超时待优化');
+      expect(grabPct(rWorryNote.stdout)).toBe(beforeNotePct);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

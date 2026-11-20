@@ -1,6 +1,6 @@
 // 十二条命令 · 后六条与健康自检（status / graph / gaps / handover / verify pack / verify apply + H1–H3）
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statfsSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { dirname, join, normalize, relative, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { readJsonStrict, readMaybe } from '../../skill/io.mjs';
@@ -87,6 +87,10 @@ function collectGapsList(projectRoot, st) {
   for (const oc of st.orphanContracts) gaps.push({ kind: 'orphan-contract', contractId: oc, detail: `孤儿契约：${oc}（未挂功能）` });
   for (const ofn of st.orphanFunctions) gaps.push({ kind: 'orphan-function', id: ofn.id || ofn._fileId, detail: `孤儿功能：${ofn.id || ofn._fileId}（声明了没做）` });
   for (const bf of st.badSourceFunctions) gaps.push({ kind: 'bad-source', id: bf.id || bf._fileId, detail: `INV-18：功能 ${bf.id || bf._fileId} 缺原话 source 或含禁用转述` });
+  const { codeFiles } = collectCodeFilesForCoverage(projectRoot);
+  const edges = computeThreeColorEdges(projectRoot, st.contracts.filter((c) => !c.retired), codeFiles);
+  for (const de of edges.dashed) gaps.push({ kind: 'dashed-dep', contractId: de.from, detail: `虚线依赖：${de.from} → ${de.to}（契约已声明，代码未接通）` });
+  for (const re of edges.red) gaps.push({ kind: 'red-dep', contractId: re.from, detail: `红线越界：${re.from} → ${re.to}（代码已引用，契约未声明）` });
   return gaps;
 }
 
@@ -113,7 +117,7 @@ export function cmdStatus(projectRoot, opts = {}) {
   }
 
   const lines = [
-    `健康自检：H1=${health.H1.ok ? 'OK' : 'FAIL'} | 适配器可用比=${health.H2.available}/${health.H2.total} | H3=${health.H3.ok ? 'OK' : 'FAIL'}`,
+    `健康自检：H1=${health.H1.ok ? 'OK' : 'FAIL'} | 适配器可用比=${health.H2.available}/${health.H2.total} | H3=${health.H3.ok ? 'OK' : 'FAIL'} | ${st.isolationNotice}`,
     ...st.ledgerLines,
     `人工判据：${st.humanStats.N === 0 ? '0 项（无）' : `${st.humanStats.pass}/${st.humanStats.N}`}（独立列，不混入自动比例）`,
     st.funcLine,
@@ -209,6 +213,59 @@ function collectCodeFilesForCoverage(projectRoot) {
   return { codeFiles, testFiles, oversizedFiles };
 }
 
+function computeThreeColorEdges(projectRoot, activeContracts, codeFiles) {
+  const ownersOf = (relFile) => activeContracts.filter((c) => (c.scope || []).some((s) => {
+    const ns = s.replace(/\\/g, '/').replace(/^\.\//, '');
+    return ns.endsWith('/') ? relFile.startsWith(ns) : (relFile === ns || relFile.startsWith(ns + '/'));
+  })).map((c) => c.id);
+
+  const codeSet = new Set(codeFiles);
+  const actualPairs = new Set();
+  let invisible = 0;
+
+  for (const cf of codeFiles) {
+    const srcOwners = ownersOf(cf);
+    if (srcOwners.length === 0) continue;
+    let body = '';
+    try { body = readFileSync(join(projectRoot, cf), 'utf8'); } catch { continue; }
+    for (const m of body.matchAll(/(?:import\s+(?:[^\n;]*?\s+from\s+)?|import\s*\(|require\s*\()\s*['"]([^'"]+)['"]/g)) {
+      const spec = m[1];
+      if (!spec.startsWith('.')) continue;
+      const baseDir = dirname(cf);
+      const rawTarget = normalize(join(baseDir, spec)).replace(/\\/g, '/');
+      const candidates = [rawTarget, rawTarget + '.mjs', rawTarget + '.js', rawTarget + '.ts', rawTarget + '/index.mjs', rawTarget + '/index.js'];
+      const hit = candidates.find((cand) => codeSet.has(cand));
+      if (!hit) continue;
+      for (const dstOwner of ownersOf(hit)) {
+        for (const srcOwner of srcOwners) {
+          if (srcOwner !== dstOwner) actualPairs.add(`${srcOwner}->${dstOwner}`);
+        }
+      }
+    }
+    for (const dm of body.matchAll(/\b(?:import|require)\s*\(\s*[^'")\s]/g)) {
+      if (dm) invisible++;
+    }
+  }
+
+  const declaredPairs = new Set();
+  for (const c of activeContracts) {
+    for (const dep of (c.dependsOn || [])) declaredPairs.add(`${c.id}->${dep}`);
+  }
+  const solid = [], dashed = [], red = [];
+  for (const pair of declaredPairs) {
+    const [from, to] = pair.split('->');
+    if (actualPairs.has(pair)) solid.push({ from, to });
+    else dashed.push({ from, to });
+  }
+  for (const pair of actualPairs) {
+    if (!declaredPairs.has(pair)) {
+      const [from, to] = pair.split('->');
+      red.push({ from, to });
+    }
+  }
+  return { solid, dashed, red, invisible };
+}
+
 export function cmdGraph(projectRoot) {
   const thresholds = loadThresholds(projectRoot);
   const { contracts, errors } = loadContracts(projectRoot);
@@ -228,6 +285,8 @@ export function cmdGraph(projectRoot) {
   }
   const pct = codeFiles.length === 0 ? 100 : Math.round((claimed.length / codeFiles.length) * 100);
   const emptyContracts = active.filter((c) => !Array.isArray(c.obligations) || c.obligations.length === 0).map((c) => c.id);
+  const edges = computeThreeColorEdges(projectRoot, active, codeFiles);
+  const edgeSummary = `实线 ${edges.solid.length} 条 | 虚线 ${edges.dashed.length} 条 | 红线 ${edges.red.length} 条 | 不可见 ${edges.invisible} 处`;
 
   // 三档出图（08-失效链 链 C / INV-09）
   if (pct < thresholds.coverageMinPct) {
@@ -235,33 +294,38 @@ export function cmdGraph(projectRoot) {
     const lines = [
       `覆盖率 ${pct}%（${claimed.length}/${codeFiles.length}，低于 ${thresholds.coverageMinPct}% 拒绝出图，INV-09 退 1）`,
       `孤儿代码 ${orphans.length} 个 | 空契约 ${emptyContracts.length} 个 | 测试文件 ${testFiles.length} 个（不计入分母） | 过大文件 ${oversizedFiles.length} 个`,
+      edgeSummary,
       '孤儿清单（覆盖 80% 孤儿所需最少 scope 增补建议）：',
       ...orphans.slice(0, needCount).map((o) => `  - ${o}`)
     ];
-    return { exitCode: 1, stdout: lines.join('\n'), coveragePct: pct, tier: 3, orphans };
+    return { exitCode: 1, stdout: lines.join('\n'), coveragePct: pct, tier: 3, orphans, edges };
   }
 
   const lines = [
-    `覆盖率 ${pct}%（${claimed.length}/${codeFiles.length}） | 孤儿 ${orphans.length} 个 | 空契约 ${emptyContracts.length} 个`
+    `覆盖率 ${pct}%（${claimed.length}/${codeFiles.length}） | 孤儿 ${orphans.length} 个 | 空契约 ${emptyContracts.length} 个 | ${edgeSummary}`
   ];
+  const renderEdges = (out) => {
+    for (const e of edges.solid) out.push(`  ${e.from} -->|实线| ${e.to}`);
+    for (const e of edges.dashed) out.push(`  ${e.from} -.->|虚线:未接通| ${e.to}`);
+    for (const e of edges.red) out.push(`  ${e.from} --x|红线:未声明| ${e.to}`);
+  };
   if (pct < thresholds.coverageFullPct) {
     lines.push(`二档图（30%–60%：只画已认领部分 + 显式灰区）`);
     lines.push('```mermaid\nflowchart TD');
     for (const c of active) lines.push(`  ${c.id}["${c.id}"]`);
+    renderEdges(lines);
     lines.push(`  GREY_ZONE["░ 未覆盖灰区：${orphans.length} 个文件（点开孤儿清单查看）"]`);
     lines.push('  style GREY_ZONE fill:#475569,stroke:#94a3b8,stroke-width:3px,color:#f8fafc');
     lines.push('```');
-    return { exitCode: 0, stdout: lines.join('\n'), coveragePct: pct, tier: 2, orphans };
+    return { exitCode: 0, stdout: lines.join('\n'), coveragePct: pct, tier: 2, orphans, edges };
   }
 
-  lines.push('一档图（≥60%：完整图 + 依赖连线）');
+  lines.push('一档图（≥60%：完整图 + 三色依赖连线）');
   lines.push('```mermaid\nflowchart TD');
-  for (const c of active) {
-    lines.push(`  ${c.id}["${c.id}"]`);
-    for (const d of (c.dependsOn || [])) lines.push(`  ${c.id} --> ${d}`);
-  }
+  for (const c of active) lines.push(`  ${c.id}["${c.id}"]`);
+  renderEdges(lines);
   lines.push('```');
-  return { exitCode: 0, stdout: lines.join('\n'), coveragePct: pct, tier: 1, orphans };
+  return { exitCode: 0, stdout: lines.join('\n'), coveragePct: pct, tier: 1, orphans, edges };
 }
 
 export function cmdGaps(projectRoot, opts = {}) {

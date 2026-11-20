@@ -92,12 +92,13 @@ try {
     id: 'fn-fmt', title: '显示预约时间', successCriterion: '客户能看懂时段', contracts: ['slot-format'], source: '店主原话：客户要能看懂时间。'
   }));
   const rStatus = runDg(['status', '--tree', '--flow', '--html', '.donegate/status.html'], proj);
-  c.check('status 输出六栏总账、通过四分、独立人工列、功能树、流程图与 HTML',
-    rStatus.status === 0 && rStatus.stdout.includes('算数 1') && rStatus.stdout.includes('人工判据：1/1') && existsSync(join(proj, '.donegate/status.html')),
+  c.check('status 输出六栏总账、通过四分、独立人工列、功能树、流程图、隔离提示与 HTML',
+    rStatus.status === 0 && rStatus.stdout.includes('算数 1') && rStatus.stdout.includes('人工判据：1/1') &&
+    rStatus.stdout.includes('本次运行无隔离') && existsSync(join(proj, '.donegate/status.html')),
     rStatus.stderr);
 
   const rGraph = runDg(['graph'], proj);
-  c.check('graph 覆盖率 100% 出 一档图 退 0', rGraph.status === 0 && rGraph.stdout.includes('一档图'));
+  c.check('graph 覆盖率 100% 出 一档图 + 三色计数 退 0', rGraph.status === 0 && rGraph.stdout.includes('一档图') && rGraph.stdout.includes('实线 0 条'));
 
   // 7. verify pack & verify apply（含 G-02 矛盾退 2、篡改退 2、pass 退 0）& signoff
   const pkRes = dispatchCommand(['verify', 'pack', 'slot-format'], proj);

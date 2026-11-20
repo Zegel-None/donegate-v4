@@ -6,11 +6,16 @@ import { readJsonStrict, readMaybe } from '../../skill/io.mjs';
 import { frozenHashOf, materialFingerprintOf, sha256 } from '../../skill/hash.mjs';
 import { validateContractSchema } from '../../skill/schema-lite.mjs';
 import { evalStageGate } from '../../skill/check-stage.mjs';
-import { classifyBySpecTable } from '../engine.mjs';
+import { verifyClaimInMemory } from '../../skill/check-declarations.mjs';
+import { classifyBySpecTable, propagateImpact } from '../engine.mjs';
 import { readAndVerifyChain } from './chain.mjs';
+import { ensureRunnerConfig } from './isolation.mjs';
 
 export const DEFAULT_THRESHOLDS = {
   maxConstraints: 12,
+  maxPermanentConstraints: 6,
+  maxTempConstraintDays: 90,
+  intentReviewDays: 60,
   timeoutSec: 600,
   maxOutputChars: 262144,
   coverageFullPct: 60,
@@ -19,6 +24,8 @@ export const DEFAULT_THRESHOLDS = {
   maxContracts: 8,
   maxResliceCount: 3,
   maxCriteriaPerFileRatio: 2,
+  maxNewCriteriaPerRound: 3,
+  minSignoffSecPerCriterion: 20,
   unstableStreak: 3,
   maxDiffLines: 400
 };
@@ -226,6 +233,31 @@ export function computeProjectStatus(projectRoot, pendingContracts = new Set()) 
   const { contracts, errors: contractErrors } = loadContracts(projectRoot);
   const { functions, errors: functionErrors } = loadFunctions(projectRoot);
   const chainRes = readAndVerifyChain(projectRoot);
+  const runnerCfg = ensureRunnerConfig(projectRoot);
+  const isolationNotice = runnerCfg.isolation === 'none' ? '本次运行无隔离' : `隔离=${runnerCfg.isolation}`;
+
+  // 自动消费 codegraph 声明（经核侧复算校验后驱动 engine.mjs 算出 pendingRecheck）
+  const effectivePending = new Set(pendingContracts);
+  let autoImpact = null;
+  const cgClaimPath = join(projectRoot, '.donegate', 'adapters', 'codegraph', 'claim.json');
+  if (existsSync(cgClaimPath)) {
+    const cgDecl = verifyClaimInMemory(cgClaimPath, projectRoot, { skipContractLookup: true });
+    if (cgDecl.exitCode === 0) {
+      const obsArt = cgDecl.claim.artifacts.find((a) => a.kind === 'codegraph-observation');
+      if (obsArt && cgDecl.memFiles.has(obsArt.path)) {
+        try {
+          const obs = JSON.parse(cgDecl.memFiles.get(obsArt.path).toString('utf8'));
+          autoImpact = propagateImpact({
+            contracts,
+            functions,
+            changedFiles: obs.changedFiles || [],
+            impactedFiles: obs.impactedFiles || []
+          });
+          for (const pid of autoImpact.pendingRecheckIds) effectivePending.add(pid);
+        } catch { /* ignore invalid observation json */ }
+      }
+    }
+  }
 
   const ledger = { N: 0, A: 0, C: 0, D: 0, E: 0, F: 0, G: 0, A1: 0, A2: 0, A3: 0, A4: 0 };
   const humanStats = { N: 0, pass: 0, fail: 0, pending: 0 };
@@ -241,7 +273,7 @@ export function computeProjectStatus(projectRoot, pendingContracts = new Set()) 
     const obResults = [];
     let worstState = obs.length === 0 ? '无法判断' : '通过';
     for (const o of obs) {
-      const st = evaluateObligationState(projectRoot, c, o, thresholds, pendingContracts);
+      const st = evaluateObligationState(projectRoot, c, o, thresholds, effectivePending);
       obResults.push({ ...st, kind: o.kind, required: o.required !== false });
       if (st.teeth === 'ignored') {
         ignoredList.push({ contractId: c.id, id: o.id });
@@ -314,7 +346,7 @@ export function computeProjectStatus(projectRoot, pendingContracts = new Set()) 
     thresholds, contracts, contractErrors, functions, functionErrors, chainRes,
     ledger, humanStats, ignoredList, contractSummaries,
     orphanContracts, orphanFunctions, badSourceFunctions, badNameFunctions,
-    unresolvedTotal, ledgerLines, funcLine, j3Line
+    unresolvedTotal, ledgerLines, funcLine, j3Line, isolationNotice, autoImpact
   };
 }
 
@@ -329,6 +361,25 @@ export function evaluateGate0(projectRoot, targetContractId, gapsList = []) {
   }
   if (!cons || !cons.split(/\r?\n/).some((l) => /^(不许|必须)/.test(l.trim()))) {
     fails.push('0.1 CONSTRAINTS.md 缺失或无有效「不许/必须」条目');
+  } else {
+    // 失效链 F：常驻（上限 6）与临时（上限 12）配额核对
+    const thresholds = loadThresholds(projectRoot);
+    let inPerm = false, permCount = 0, tempCount = 0;
+    for (const line of cons.split(/\r?\n/)) {
+      const t = line.trim();
+      if (/^##\s*常驻/.test(t)) { inPerm = true; continue; }
+      if (/^##\s/.test(t)) { inPerm = false; continue; }
+      if (/^(不许|必须)/.test(t)) {
+        if (inPerm) permCount++;
+        else tempCount++;
+      }
+    }
+    if (permCount > (thresholds.maxPermanentConstraints || 6)) {
+      fails.push(`链 F 常驻约束条数 ${permCount} 超过上限 ${thresholds.maxPermanentConstraints || 6}`);
+    }
+    if (tempCount > (thresholds.maxConstraints || 12)) {
+      fails.push(`链 F 临时约束条数 ${tempCount} 超过上限 ${thresholds.maxConstraints || 12}`);
+    }
   }
   // 0.2 INTENT / CONSTRAINTS 哈希必须在最近一条决策记录中出现（若存在 decisions/）
   const decDir = join(projectRoot, 'decisions');
@@ -420,12 +471,47 @@ export function evaluateGate2(projectRoot, contract) {
         fails.push('2.6 项目已有 ≥2 契约但缺少 spansContracts 跨契约判据');
       }
     }
+    // 2.8 本契约的代码加行数不超过 maxDiffLines（默认 400，只数 .ts/.tsx/.js/.mjs/.cjs/.jsx）
+    const numstat = spawnSync('git', ['-C', projectRoot, 'diff', '--numstat', 'HEAD~1..HEAD'], { encoding: 'utf8' });
+    if (numstat.status === 0 && numstat.stdout.trim()) {
+      let codeAdded = 0;
+      for (const line of numstat.stdout.split(/\r?\n/)) {
+        const parts = line.split('\t');
+        if (parts.length < 3) continue;
+        const added = Number(parts[0]);
+        const filePath = parts[2].trim();
+        if (Number.isFinite(added) && /\.(ts|tsx|js|mjs|cjs|jsx)$/i.test(filePath)) {
+          codeAdded += added;
+        }
+      }
+      if (codeAdded > (thresholds.maxDiffLines || 400)) {
+        fails.push(`2.8 代码加行数 ${codeAdded} 超过上限 ${thresholds.maxDiffLines || 400}（文档不计）`);
+      }
+    }
   }
   if (stage === 'T1完整') {
     const intent = readMaybe(join(projectRoot, 'INTENT.md')) || '';
     for (const o of obs) {
       if (!o.servesSuccessCriterion || !intent.includes(o.servesSuccessCriterion)) {
         fails.push(`2.7 判据 ${o.id} 的 servesSuccessCriterion 未在 INTENT.md 原文命中`);
+      }
+    }
+  }
+  // 失效链 G：意图复核期限（60 天）
+  const thresholdsAll = loadThresholds(projectRoot);
+  const intentBody = readMaybe(join(projectRoot, 'INTENT.md')) || '';
+  const revMatch = intentBody.match(/<!--\s*reviewed:\s*(\d{4}-\d{2}-\d{2})/i);
+  if (revMatch) {
+    const ageDays = (Date.now() - Date.parse(revMatch[1])) / 86400000;
+    if (Number.isFinite(ageDays) && ageDays > (thresholdsAll.intentReviewDays || 60)) {
+      fails.push(`链 G 意图已超过 ${thresholdsAll.intentReviewDays || 60} 天未复核（上次 ${revMatch[1]}）`);
+    }
+  } else {
+    const gitInt = spawnSync('git', ['-C', projectRoot, 'log', '-1', '--format=%ct', '--', 'INTENT.md'], { encoding: 'utf8' });
+    if (gitInt.status === 0 && gitInt.stdout.trim()) {
+      const ageDays = (Date.now() - Number(gitInt.stdout.trim()) * 1000) / 86400000;
+      if (Number.isFinite(ageDays) && ageDays > (thresholdsAll.intentReviewDays || 60)) {
+        fails.push(`链 G INTENT.md 已超过 ${thresholdsAll.intentReviewDays || 60} 天未复核`);
       }
     }
   }

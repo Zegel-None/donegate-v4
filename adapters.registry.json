@@ -33,6 +33,45 @@
       ]
     },
     {
+      "id": "gitleaks@stage4",
+      "tool": "gitleaks",
+      "stage": 4,
+      "role": "hard",
+      "checkedBy": "c01/crit-no-secrets",
+      "entry": "skill/adapters/gitleaks-scan.mjs",
+      "protocolVersion": "1.1",
+      "testedToolRange": ">=8.30.0 <9.0.0",
+      "blindSpots": [
+        "基于规则与熵值的静态密钥检测，无法识别自定义私有协议凭据或运行时注入的环境变量密钥"
+      ]
+    },
+    {
+      "id": "osv-scanner@stage4",
+      "tool": "osv-scanner",
+      "stage": 4,
+      "role": "hard",
+      "checkedBy": "c01/crit-no-cves",
+      "entry": "skill/adapters/osv-vuln.mjs",
+      "protocolVersion": "1.1",
+      "testedToolRange": ">=2.7.0 <3.0.0",
+      "blindSpots": [
+        "依赖漏洞库离线或网络不可用时直接退 3 拒判，不覆盖未披露零日漏洞"
+      ]
+    },
+    {
+      "id": "depcruise@stage4",
+      "tool": "depcruise",
+      "stage": 4,
+      "role": "hard",
+      "checkedBy": "c01/crit-dep-rules",
+      "entry": "skill/adapters/depcruise-arch.mjs",
+      "protocolVersion": "1.1",
+      "testedToolRange": ">=18.8.0 <19.0.0",
+      "blindSpots": [
+        "仅静态解析 import/require，不覆盖动态路径拼接、运行期 DI 与非 JS/TS 语言"
+      ]
+    },
+    {
       "id": "beads@stage4",
       "tool": "beads",
       "stage": 4,
@@ -69,6 +108,32 @@
       "testedToolRange": ">=5.4.0 <6.0.0",
       "blindSpots": [
         "仅检出语法近似的文本克隆对，无法检出同义异构的语义重复"
+      ]
+    },
+    {
+      "id": "openspec@stage4",
+      "tool": "openspec",
+      "stage": 4,
+      "role": "soft",
+      "checkedBy": "c01/crit-openspec-valid",
+      "entry": "skill/adapters/openspec-validate.mjs",
+      "protocolVersion": "1.1",
+      "testedToolRange": ">=2.1.0 <3.0.0",
+      "blindSpots": [
+        "只校 OpenSpec 格式合法性，不替代 DoneGate 契约冻结与有牙实验"
+      ]
+    },
+    {
+      "id": "srclight@stage4",
+      "tool": "srclight",
+      "stage": 4,
+      "role": "soft",
+      "checkedBy": "c01/crit-srclight-fresh",
+      "entry": "skill/adapters/srclight-fresh.mjs",
+      "protocolVersion": "1.1",
+      "testedToolRange": ">=0.25.0 <1.0.0",
+      "blindSpots": [
+        "仅观测代码索引新鲜度，不校验语义正确性"
       ]
     }
   ]

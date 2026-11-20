@@ -5,8 +5,9 @@ import { spawnSync } from 'node:child_process';
 import { readJsonStrict } from '../../skill/io.mjs';
 import { frozenHashOf, materialFingerprintOf, sha256 } from '../../skill/hash.mjs';
 import { verifyClaimInMemory } from '../../skill/check-declarations.mjs';
-import { appendChainEntry, readAndVerifyChain } from './chain.mjs';
-import { DEFAULT_THRESHOLDS, computeProjectStatus } from './gates.mjs';
+import { appendChainEntry, readAndVerifyChain, verifyFreezeImplementRun } from './chain.mjs';
+import { DEFAULT_THRESHOLDS, computeProjectStatus, evaluateGate0, evaluateGate1, evaluateGate2, loadThresholds } from './gates.mjs';
+import { buildSanitizedEnv, checkCommandBans, runIsolationProbes } from './isolation.mjs';
 
 function gitAnchorInfo(projectRoot) {
   const inside = spawnSync('git', ['-C', projectRoot, 'rev-parse', '--is-inside-work-tree'], { encoding: 'utf8' });
@@ -136,17 +137,39 @@ export function cmdContractFreeze(projectRoot, opts) {
     }
     const implEntry = status.chainRes.entries.filter((e) => e.kind === 'implement' && e.contractId === id).pop();
     const materials = collectMaterialList(projectRoot, contract);
+    let signoffDurationSec = null;
+    let speedWarn = '';
+    if (opts.openedAt) {
+      signoffDurationSec = Math.max(0, Math.round((Date.now() - Date.parse(opts.openedAt)) / 1000));
+      const minSec = (status.thresholds.minSignoffSecPerCriterion || 20) * obs.length;
+      if (Number.isFinite(signoffDurationSec) && signoffDurationSec < minSec) {
+        speedWarn = `\n⚠ 签字可能在走过场（总耗时 ${signoffDurationSec}s < ${minSec}s）`;
+      }
+    }
     const app = appendChainEntry(projectRoot, {
       kind: 'signoff',
       contractId: id,
       signedBy: by,
       attestation: opts.attest.trim(),
+      signoffDurationSec,
       implementSeq: implEntry ? implEntry.seq : null,
       packageHash: verifyOk.packageHash || null,
       materialFingerprint: materialFingerprintOf(materials)
     });
     if (!app.ok) return { exitCode: app.exitCode || 2, stderr: app.reason };
-    return { exitCode: 0, stdout: `契约 ${id}：通关（已签收，链序号 seq=${app.entry.seq}）` };
+    return { exitCode: 0, stdout: `契约 ${id}：通关（已签收，链序号 seq=${app.entry.seq}）${speedWarn}` };
+  }
+
+  // 失效链 A：单轮新增判据上限（默认 3 条，超限须 --force-batch）
+  const thresholds = loadThresholds(projectRoot);
+  const chainNow = readAndVerifyChain(projectRoot);
+  const prevFreeze = chainNow.ok ? chainNow.entries.filter((e) => e.kind === 'freeze' && e.contractId === id).pop() : null;
+  if (prevFreeze && prevFreeze.criteriaHashes && !opts.forceBatch) {
+    const prevIds = new Set(Object.keys(prevFreeze.criteriaHashes));
+    const addedCount = obs.filter((o) => o && !prevIds.has(o.id)).length;
+    if (addedCount > (thresholds.maxNewCriteriaPerRound || 3)) {
+      return { exitCode: 1, stderr: `链 A 单轮新增判据 ${addedCount} 条超过上限 ${thresholds.maxNewCriteriaPerRound || 3}（请分轮或加 --force-batch）` };
+    }
   }
 
   for (const o of obs) {
@@ -197,12 +220,48 @@ export function cmdCheck(projectRoot, opts) {
     return { exitCode: 3, stderr: '拒绝执行：工作区存在未提交改动（§8.2.2 脏树退 3，开发期调试可传 --allow-dirty）' };
   }
 
+  // §四：执行隔离声明与门 4 双探针验证（虚假隔离声称退 2）
+  const isoRes = runIsolationProbes(projectRoot);
+  if (!isoRes.ok) return { exitCode: isoRes.exitCode, stderr: isoRes.reason };
+
   const allObs = Array.isArray(contract.obligations) ? contract.obligations : [];
   const targets = opts.criterion ? allObs.filter((o) => o.id === opts.criterion) : allObs;
   if (targets.length === 0) return { exitCode: 3, stderr: '找不到可执行判据' };
 
+  // §四 三条禁令检查（吞失败 / 包装层 / 改写契约）
+  for (const o of targets) {
+    if (o.kind !== 'command') continue;
+    const banHits = checkCommandBans(o.command);
+    if (banHits.length > 0) {
+      return { exitCode: 2, stderr: `判据 ${o.id} 触发 §四 禁令（退 2）：${banHits.join('；')}` };
+    }
+  }
+
+  // 门 0 → 门 1 → 门 2 → §8.2.2 冻结绑定串联校验（可通过 --skip-gates 显式跳过）
+  if (!opts.skipGates) {
+    const g0 = evaluateGate0(projectRoot, id);
+    if (!g0.ok) return { exitCode: 1, stderr: `门 0 起手段未过（退 1）：${g0.fails.join('；')}` };
+    const g1 = evaluateGate1(projectRoot);
+    if (!g1.ok) return { exitCode: g1.exitCode, stderr: `门 1 基线未过：${g1.reason}` };
+    const g2 = evaluateGate2(projectRoot, contract);
+    if (!g2.ok) return { exitCode: g2.exitCode, stderr: `门 2 判据段未过：${g2.fails.join('；')}` };
+    const chainChk = readAndVerifyChain(projectRoot);
+    if (!chainChk.ok) return { exitCode: chainChk.exitCode || 2, stderr: chainChk.reason };
+    if (chainChk.entries.some((e) => e.kind === 'implement' && e.contractId === id)) {
+      const bindChk = verifyFreezeImplementRun(projectRoot, id, {
+        head: anchor.head,
+        criterionId: targets[0]?.id,
+        criteriaHash: frozenHashOf(targets[0])
+      });
+      if (!bindChk.ok) return { exitCode: bindChk.exitCode, stderr: `§8.2.2 冻结绑定未过：${bindChk.reason}` };
+    }
+  }
+
+  const thresholds = loadThresholds(projectRoot);
+  const maxOutputChars = thresholds.maxOutputChars || 262144;
+  const sanitizedEnv = buildSanitizedEnv();
   const materials = collectMaterialList(projectRoot, contract);
-  const lines = [];
+  const lines = [`隔离声明：${isoRes.isolationNotice}`];
   let bad = 0, unknown = 0;
 
   for (const o of targets) {
@@ -218,6 +277,8 @@ export function cmdCheck(projectRoot, opts) {
       run: { head: anchor.head, criteriaHash: frozenHashOf(o) },
       worktreeHash: anchor.worktreeHash,
       isDirty: anchor.isDirty,
+      isolation: isoRes.cfg.isolation,
+      isolationNotice: isoRes.isolationNotice,
       startedAt: new Date().toISOString(),
       runnerVersion: 'donegate/4.0'
     };
@@ -230,6 +291,7 @@ export function cmdCheck(projectRoot, opts) {
         standard: o.expect?.standard || '',
         durationMs: 0,
         timedOut: false,
+        isolationNotice: isoRes.isolationNotice,
         hashStart: sha256(startRaw)
       };
       const reportRaw = JSON.stringify(reportObj, null, 2);
@@ -242,8 +304,10 @@ export function cmdCheck(projectRoot, opts) {
     }
 
     const t0 = Date.now();
-    const r = spawnSync(o.command, { cwd: projectRoot, shell: true, encoding: 'utf8', timeout: (o.timeoutSec || 600) * 1000 });
+    const r = spawnSync(o.command, { cwd: projectRoot, shell: true, env: sanitizedEnv, encoding: 'utf8', timeout: (o.timeoutSec || thresholds.timeoutSec || 600) * 1000 });
     const durationMs = Date.now() - t0;
+    const totalOutChars = String(r.stdout || '').length + String(r.stderr || '').length;
+    const outputOverflow = totalOutChars > maxOutputChars;
     const timedOut = Boolean(r.signal === 'SIGTERM' || (r.error && r.error.code === 'ETIMEDOUT'));
     const spawnFailed = Boolean(r.error && !timedOut) || typeof r.status !== 'number';
     const stdoutTrim = String(r.stdout || '').replace(/[\r\n\s]+$/, '');
@@ -252,15 +316,18 @@ export function cmdCheck(projectRoot, opts) {
       stdout: stdoutTrim.slice(0, 4096),
       stdoutSha256: sha256(r.stdout),
       stderrSha256: sha256(r.stderr),
+      outputChars: totalOutChars,
+      outputOverflow,
       durationMs,
       timedOut,
+      isolationNotice: isoRes.isolationNotice,
       hashStart: sha256(startRaw)
     };
     const reportRaw = JSON.stringify(reportObj, null, 2);
     writeFileSync(join(evDir, 'report.json'), reportRaw);
 
     let verdict = 'pass';
-    if (timedOut || spawnFailed) { verdict = 'unknown'; unknown++; }
+    if (timedOut || spawnFailed || outputOverflow) { verdict = 'unknown'; unknown++; }
     else if (r.status !== o.expect?.exitCode) { verdict = 'fail'; bad++; }
     else if (o.expect?.stdoutMatches !== undefined && stdoutTrim !== o.expect.stdoutMatches) { verdict = 'fail'; bad++; }
 

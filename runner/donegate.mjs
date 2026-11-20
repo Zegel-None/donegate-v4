@@ -36,12 +36,16 @@ export function dispatchCommand(argv, defaultRoot = process.cwd()) {
     });
   }
   if (cmd === 'contract' && sub === 'freeze') {
-    return cmdContractFreeze(root, { id: pos[2], by: flags.by, signoff: Boolean(flags.signoff), attest: flags.attest });
+    return cmdContractFreeze(root, {
+      id: pos[2], by: flags.by, signoff: Boolean(flags.signoff),
+      attest: flags.attest, openedAt: flags['opened-at'], forceBatch: Boolean(flags['force-batch'])
+    });
   }
   if (cmd === 'check') {
     return cmdCheck(root, {
       id: pos[1], criterion: flags.criterion,
-      allowDirty: Boolean(flags['allow-dirty']), humanPass: Boolean(flags['human-pass'])
+      allowDirty: Boolean(flags['allow-dirty']), humanPass: Boolean(flags['human-pass']),
+      skipGates: Boolean(flags['skip-gates'])
     });
   }
   if (cmd === 'teeth') {

@@ -4,7 +4,7 @@
 // 为什么要单独一份脚本：两种受众的需求相反——zip 包要能追溯证据，公开仓要不啰嗦。
 //   用同一份清单会二选一地得罪一边：要么公开仓塞 1.1 MB 调研，要么 zip 包里的出处链接变成死链。
 // 用法：node skill/build-public.mjs [--out <目录>]     （默认打到仓库外 ../_public/DoneGate）
-// 退出码：0 打包完成且链接全可达；1 缺文件或包内有死链；3 读不出 VERSION
+// 退出码：0 打包完成、链接全可达且路径提及全可解析或已注明；1 缺文件 / 包内有死链 / 有没注明的悬空提及；3 读不出 VERSION
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync, cpSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -83,6 +83,76 @@ for (const f of walkByExt(OUT, ['.md'])) {
   if (next !== text) writeFileSync(f, next, 'utf8');
 }
 
+// ── 第二遍：非链接形式的路径提及
+// 为什么不能只查链接：链接审计只认 `[标签](地址)`。而设计正文与清单一类的地方，路径常写在
+// 反引号里或裸写在句中（04-RFC 的「调研依据」表、06 的「由 `skill/check-cards.mjs` 守着」）。
+// 它们不是链接，所以链接审计**结构上看不见**——2026-11-20 复查公开仓时这一层漏了 20 处，
+// 最硬的一处是 `donegate/SKILL.md` 让读者去跑第 4 条自检 `skill/check-plan.mjs`，
+// 而该脚本不在公开包里：读者照着做会直接 ENOENT。
+// 处理方式与链接一致：就地注明「（私有仓）」，而不是留着让人去找一个不存在的文件。
+const MARK = '（私有仓）';
+const MENTION_RE = /(?<![\w/.\-])((?:参考|归档|证据|runner|tests|docs|skill|tools)\/[^\s`"'\[\]，。、；：|<>]+)/g;
+// 「提到了但两个包里都没有」的历史路径：不是本次删掉的，也不该冒充私有仓。
+// 两条都在冻结区（设计/ 原文），改动要走勘误分支，所以这里只跳过、不改。
+const NEITHER_SIDE = new Map([
+  ['tests/fixtures', '规格 §15 举例用的样例目录，从未创建过（私有仓也没有）'],
+  ['参考/链接', '散文「业界参考/链接/字数」，不是路径']
+]);
+const pkgFiles = readdirSync(OUT, { recursive: true })
+  .map((x) => x.split(sep).join('/'))
+  .filter((x) => { try { return statSync(join(OUT, x)).isFile(); } catch { return false; } });
+// 提及常被截短（`skill/10-规格缺口定论` 少了「（技能版）.md」），所以除精确匹配外还认前缀：
+// 命中是某个包内文件的前缀、或某个包内文件是命中的前缀，都算「说的是包里那一个」。
+const resolveMention = (hit) => {
+  for (const c of [hit, hit + '.md', hit + '.jsonl', hit + '.json']) {
+    if (existsSync(join(OUT, c))) return true;
+  }
+  return pkgFiles.some((f) => f.startsWith(hit) || hit.startsWith(f));
+};
+const urlSpans = (line) => [...line.matchAll(/https?:\/\/\S+/g)].map((m) => [m.index, m.index + m[0].length]);
+const inUrl = (spans, at) => spans.some(([a, b]) => at >= a && at < b);
+const isNeither = (hit) => [...NEITHER_SIDE.keys()].some((k) => hit.startsWith(k));
+// 注明要贴着这条提及（60 字符内），否则一行里第一条被注明、第二条还裸着
+const noted = (line, end) => {
+  const tail = line.slice(end, end + 60);
+  return tail.includes(MARK) || tail.includes('不在公开分发包内');
+};
+// 注明是插在路径尾巴上的，扫描时会被一起吞进命中（`参考/17-问题分册（私有仓）`），
+// 所以命中里若已经带上注明，就说明这条处理过了，不再重复判断。
+const NOTE_HEAD = /[（(](私有仓|不在公开分发包内|调研\/评审材料)/;
+const alreadyNoted = (hit) => NOTE_HEAD.test(hit);
+
+const marked = [];
+for (const f of walkByExt(OUT, ['.md'])) {
+  const lines = readFileSync(f, 'utf8').split('\n');
+  let dirty = false;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const spans = urlSpans(line);
+    let out = '';
+    let last = 0;
+    for (const m of line.matchAll(MENTION_RE)) {
+      const hit = m[1];
+      const at = m.index;
+      const end = at + hit.length;
+      if (inUrl(spans, at) || isNeither(hit) || alreadyNoted(hit)) continue;
+      if (noted(line, end)) continue;
+      if (resolveMention(hit)) continue;
+      // 命中后面若紧跟反引号，注明要落在反引号之后——否则会读成「文件名里含（私有仓）」
+      const cut0 = line[end] === '`' ? end + 1 : end;
+      const cut = line[cut0] === ' ' ? cut0 + 1 : cut0;
+      out += line.slice(last, cut) + MARK;
+      last = cut;
+      marked.push(relative(OUT, f).split(sep).join('/') + ':' + (i + 1) + ' → ' + hit);
+    }
+    if (last > 0) {
+      lines[i] = out + line.slice(last);
+      dirty = true;
+    }
+  }
+  if (dirty) writeFileSync(f, lines.join('\n'), 'utf8');
+}
+
 // 审计：降级之后必须 0 死链，否则说明还有没降到的
 const dead = [];
 let links = 0;
@@ -93,6 +163,28 @@ for (const f of walkByExt(OUT, ['.md'])) {
     links++;
     if (!existsSync(resolve(dirname(f), url.replace(/#.*$/, '')))) {
       dead.push(relative(OUT, f).split(sep).join('/') + ' → ' + url);
+    }
+  }
+}
+
+// 审计 2：注明之后，包里不许再有「提到却找不到、也没注明」的路径。
+// 这一条必须真的会红——否则「包内自洽」又退回成一句靠人记得的话。
+const dangling = [];
+let mentions = 0;
+for (const f of walkByExt(OUT, ['.md'])) {
+  const lines = readFileSync(f, 'utf8').split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const spans = urlSpans(line);
+    for (const m of line.matchAll(MENTION_RE)) {
+      const hit = m[1];
+      const at = m.index;
+      if (inUrl(spans, at) || isNeither(hit)) continue;
+      mentions++;
+      if (alreadyNoted(hit)) continue;
+      if (noted(line, at + hit.length)) continue;
+      if (resolveMention(hit)) continue;
+      dangling.push(relative(OUT, f).split(sep).join('/') + ':' + (i + 1) + ' → ' + hit);
     }
   }
 }
@@ -108,6 +200,11 @@ console.log(`降级链接 ${downgraded.length} 处（目标留在私有仓）：
 for (const d of downgraded) console.log('  · ' + d);
 console.log(`链接审计：${links} 条相对链接，死链 ${dead.length} 条`);
 for (const d of dead.slice(0, 20)) console.log('  ✗ ' + d);
+console.log(`路径提及审计：${mentions} 处非链接提及，就地注明「${MARK}」${marked.length} 处`);
+for (const d of marked) console.log('  · ' + d);
+console.log(`未注明且找不到的提及：${dangling.length} 处`);
+for (const d of dangling.slice(0, 30)) console.log('  ✗ ' + d);
 if (dead.length > 0) { console.error('RESULT: 公开包里还有死链——不许发'); process.exit(1); }
-console.log('RESULT: 公开包构建完成且包内相对链接全部可达');
+if (dangling.length > 0) { console.error('RESULT: 还有提到却找不到、也没注明的路径——不许发'); process.exit(1); }
+console.log('RESULT: 公开包构建完成；包内相对链接全部可达，非链接路径提及也都可解析或已注明');
 process.exit(0);

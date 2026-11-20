@@ -106,8 +106,10 @@ description: >-
 node "tools/check-package.mjs"   结构与链接
 node "tools/verify-spec.mjs"     规则本身
 node "tools/check-rot.mjs"       文档腐化（13 条检查）
-node "skill/check-plan.mjs"      派工单来源节号
+node "skill/check-skills.mjs"    本技能到底能不能被加载
 ```
+
+作者仓库另有 `skill/check-plan.mjs`（不在公开分发包内）一类持续检查脚本，它们依赖不随包分发的材料，不是使用者的自检。
 
 但全绿只证明档案自洽，不证明设计有效。这句话写在 `../设计/adr/007-自评结论必须降一档并披露.md` 里。
 

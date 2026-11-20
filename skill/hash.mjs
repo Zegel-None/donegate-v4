@@ -34,3 +34,22 @@ export const frozenHashOf = (obligation) => {
   const { frozenHash, teeth, signedBy, ...rest } = obligation || {};
   return sha256(JSON.stringify(sortKeysDeep(rest)));
 };
+
+/**
+ * `materialFingerprint` 的唯一归一化口径（D01 · 消除卡片列表与夹具单值的双口径）：
+ * 接收 `[{ path, sha256 }]` 或 `{ [path]: sha256 }`，统一路径为 `/`、剥离可选 `sha256:` 前缀并转小写、
+ * 按 `path` 字典序排序后 `JSON.stringify` 紧凑序列化，返回 64 位裸小写 hex（对齐协议 v1.1）。
+ */
+export const materialFingerprintOf = (materials) => {
+  const entries = Array.isArray(materials)
+    ? materials.map((m) => ({
+        path: String((m && m.path) || '').replace(/\\/g, '/'),
+        sha256: String((m && (m.sha256 || m.hash)) || '').replace(/^sha256:/i, '').toLowerCase()
+      }))
+    : Object.entries(materials || {}).map(([p, h]) => ({
+        path: String(p).replace(/\\/g, '/'),
+        sha256: String(h || '').replace(/^sha256:/i, '').toLowerCase()
+      }));
+  entries.sort((a, b) => a.path.localeCompare(b.path, 'en'));
+  return sha256(JSON.stringify(entries));
+};

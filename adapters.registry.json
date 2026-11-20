@@ -1,5 +1,36 @@
 {
   "protocolVersion": "1.1",
-  "说明": "适配器注册清单。每条冻结 id / tool / stage / checkedBy / protocolVersion / testedToolRange / blindSpots，见 skill/17-砂浆适配器协议.md §一、§二。适配器只许按 --registry-id 原样抄录 stage 与 checkedBy，无权挑选或覆盖。空数组 = 尚未接入任何适配器（开发前准备状态）。",
-  "adapters": []
+  "说明": "适配器注册清单。每条冻结 id / tool / stage / checkedBy / protocolVersion / testedToolRange / blindSpots，见 skill/17-砂浆适配器协议.md §一、§二。适配器只许按 --registry-id 原样抄录 stage 与 checkedBy，无权挑选或覆盖。",
+  "adapters": [
+    {
+      "id": "stryker@stage4",
+      "tool": "stryker",
+      "stage": 4,
+      "role": "hard",
+      "checkedBy": "c01/crit-hash-teeth",
+      "entry": "skill/adapters/stryker-teeth.mjs",
+      "protocolVersion": "1.1",
+      "testedToolRange": ">=10.1.0 <11.0.0",
+      "blindSpots": [
+        "档 B（Stryker）无法判定 red-wrong-assertion（红灯是否命中目标 assertionId）",
+        "档 B（Stryker）在隔离副本执行变异，不产生 restore-failed 工作区还原哈希校验"
+      ]
+    },
+    {
+      "id": "codegraph@stage4",
+      "tool": "codegraph",
+      "stage": 4,
+      "role": "hard",
+      "checkedBy": [
+        "c01/crit-impact-recheck",
+        "c01/crit-no-cycles"
+      ],
+      "entry": "skill/adapters/codegraph-impact.mjs",
+      "protocolVersion": "1.1",
+      "testedToolRange": ">=1.6.0 <2.0.0",
+      "blindSpots": [
+        "静态依赖图无法捕获动态 import(var)、拼接路径 require 与运行期反射注入"
+      ]
+    }
+  ]
 }

@@ -35,7 +35,7 @@ function auditDecisions(projectRoot) {
   if (!statSync(decDir).isDirectory()) return { error: 'decisions/ 不是目录（退 3）' };
   const files = readdirSync(decDir, { withFileTypes: true }).filter((e) => e.isFile()).map((e) => e.name);
 
-  // ① 历史无改写：对每个已存在文件查 git log --follow --diff-filter=M（INV-13 的规格判法）
+  // ① 历史无改写：对每个已存在文件查 git log --follow --diff-filter=M，并查 decisions/ 已提交删除 (D)
   const logHits = [];
   let gitBroken = false;
   for (const f of files) {
@@ -43,40 +43,35 @@ function auditDecisions(projectRoot) {
     if (r.status !== 0) { gitBroken = true; continue; }
     if (r.stdout.trim()) logHits.push(f + '（' + r.stdout.trim().split(/\s+/).slice(0, 3).join(' ') + '）');
   }
+  const delR = git(projectRoot, ['log', '--diff-filter=D', '--name-only', '--format=', '--', 'decisions/']);
+  if (delR.status !== 0) gitBroken = true;
+  else if (delR.stdout.trim()) for (const dp of delR.stdout.trim().split(/\r?\n/)) if (dp.trim()) logHits.push(dp.trim() + '（已删除）');
   if (gitBroken) return { error: 'git 历史读不出来（不是仓库或 git 坏了，退 3）' };
 
-  // ② 工作区与 HEAD 一致：已跟踪文件的未提交改动（M/R）也是改写；?? 与 A 算新增不红
+  // ② 工作区与 HEAD 一致：已跟踪文件的未提交改动（M/R/D）也是改写；?? 与 A 算新增不红
   const st = git(projectRoot, ['status', '--porcelain', '--', 'decisions/']);
   if (st.status !== 0) return { error: 'git status 读不出来（不是仓库，退 3）' };
   const wtHits = [];
   for (const line of st.stdout.split(/\r?\n/)) {
     if (!line) continue;
     const x = line[0], y = line[1];
-    if (x === 'M' || y === 'M' || x === 'R') wtHits.push(line.slice(3).split(' -> ').pop().trim());
+    if (x === 'M' || y === 'M' || x === 'R' || x === 'D' || y === 'D') wtHits.push(line.slice(3).split(' -> ').pop().trim());
   }
 
   return {
     skip: false,
     rows: { '①历史无改写': logHits.length === 0, '②工作区与HEAD一致': wtHits.length === 0 },
     why: {
-      '①历史无改写': 'git log --follow --diff-filter=M 命中：' + logHits.slice(0, 3).join('、'),
+      '①历史无改写': 'git log --diff-filter=DM 命中：' + logHits.slice(0, 3).join('、'),
       '②工作区与HEAD一致': '未提交的改写：' + wtHits.slice(0, 3).join('、')
     },
     count: files.length
   };
 }
 
-// —— 夹具构造：四个临时 git 仓库，覆盖「新增合法 ×2」与「改写必红 ×2」——
+// —— 夹具构造：临时 git 仓库，覆盖「新增合法 ×2」与「改写/删除必红 ×4」——
 function decisionBody(title, takeaway) {
-  return [
-    '# ' + title,
-    '',
-    '## 当时的问题', '', 'c01 的判据按旧意图写，意图改了之后它守的东西不再成立。', '',
-    '## 可选方案', '', '甲：改判据。乙：保留旧判据、在意图里注明例外。', '',
-    '## 选了哪个', '', '选甲。', '',
-    '## 为什么', '', '乙会让判据与意图长期背离，门 0.2 会在下一轮红。', '',
-    '## 什么条件下翻案', '', takeaway, ''
-  ].join('\n');
+  return ['# ' + title, '', '## 当时的问题', 'c01 的判据按旧意图写。', '## 可选方案', '甲：改判据。乙：保留旧判据。', '## 选了哪个', '选甲。', '## 为什么', '乙会让判据与意图长期背离。', '## 什么条件下翻案', takeaway, ''].join('\n');
 }
 
 function buildRepo(parent, variant) {
@@ -101,10 +96,12 @@ function buildRepo(parent, variant) {
     writeFileSync(p, readFileSync(p, 'utf8') + '\n（偷偷补一句，没写新记录。）\n');
     commit('tamper');
   }
-  if (variant === 'bad-worktree') {
+if (variant === 'bad-worktree') {
     const p = join(d, 'decisions', '2026-11-18-立项.md');
-    writeFileSync(p, readFileSync(p, 'utf8') + '\n（偷偷补一句，还没提交。）\n'); // 未提交的 M
+    writeFileSync(p, readFileSync(p, 'utf8') + '\n（偷偷补一句，还没提交。）\n');
   }
+  if (variant === 'bad-delete') { git(d, ['rm', '-q', 'decisions/2026-11-19-冻结c01.md']); commit('delete decision'); }
+  if (variant === 'bad-worktree-delete') { rmSync(join(d, 'decisions', '2026-11-19-冻结c01.md')); }
   return d;
 }
 
@@ -112,7 +109,9 @@ const cases = [
   { name: 'good-add', red: [], note: '新增一条并提交——合法，两行全绿' },
   { name: 'good-untracked', red: [], note: '新增一条未提交（??）——算新增不算改写，两行全绿' },
   { name: 'bad-commit', red: ['①历史无改写'], note: '改写已存在记录并提交——git log --follow --diff-filter=M 必红，②不红' },
-  { name: 'bad-worktree', red: ['②工作区与HEAD一致'], note: '改写已存在记录未提交——当场篡改必红（只查历史会漏），①不红' }
+  { name: 'bad-worktree', red: ['②工作区与HEAD一致'], note: '改写已存在记录未提交——当场篡改必红（只查历史会漏），①不红' },
+  { name: 'bad-delete', red: ['①历史无改写'], note: '删除已存在记录并提交 (git rm)——--diff-filter=D 必红，②不红' },
+  { name: 'bad-worktree-delete', red: ['②工作区与HEAD一致'], note: '删除已存在记录未提交 (D)——工作区比对必红，①不红' }
 ];
 
 const args = process.argv.slice(2);
@@ -131,6 +130,7 @@ if (args[0] === '--root') {
   console.log('RESULT: FAIL 有改写');
   process.exit(1);
 }
+
 
 let fails = 0;
 const bad = (m) => { fails++; console.log('  ✗ ' + m); };
@@ -151,7 +151,7 @@ for (const a of 锚点) {
   else ok(a.file + '：' + a.need.length + ' 个锚点都在');
 }
 
-console.log('\n二、夹具自检（临时 git 仓库 ×4，两行真判）');
+console.log('\n二、夹具自检（临时 git 仓库 ×6，两行真判）');
 const tmp = mkdtempSync(join(tmpdir(), 'dec-'));
 try {
   for (const c of cases) {
@@ -169,6 +169,6 @@ try {
 }
 
 console.log('');
-if (fails === 0) { console.log('RESULT: PASS 决策记录口径 + 4 份夹具判读全部符合预期'); process.exit(0); }
+if (fails === 0) { console.log('RESULT: PASS 决策记录口径 + 6 份夹具判读全部符合预期'); process.exit(0); }
 console.log('RESULT: FAIL ' + fails + ' 处不过');
 process.exit(1);

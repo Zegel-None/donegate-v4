@@ -1,7 +1,7 @@
 // skill/hash.mjs 的红测：**每条都要能红**。改了归一化或漏了某条规则，这里必须失败。
 // 用法：node skill/hash-fixtures.mjs
 // 退出码：0 全过；1 有断言不成立（并打印哪一条）
-import { sha256, sha256Short, sortKeysDeep, frozenHashOf } from './hash.mjs';
+import { sha256, sha256Short, sortKeysDeep, frozenHashOf, materialFingerprintOf } from './hash.mjs';
 import { createChecks } from './assert.mjs';
 
 
@@ -49,6 +49,12 @@ const oldRule = (o) => {
 };
 check('旧读法与现读法在 signedBy 变化时**分叉**（这就是本轮修掉的那个欠定）',
   oldRule({ ...base, signedBy: 'A' }) !== oldRule({ ...base, signedBy: 'B' }) && frozenHashOf({ ...base, signedBy: 'A' }) === frozenHashOf({ ...base, signedBy: 'B' }));
+
+console.log('\n六、materialFingerprint 归一化（D01 统一口径）');
+const fpA = materialFingerprintOf([{ path: 'b\\x.mjs', sha256: 'SHA256:' + 'AA'.repeat(32) }, { path: 'a/y.mjs', sha256: 'bb'.repeat(32) }]);
+const fpB = materialFingerprintOf({ 'a/y.mjs': 'BB'.repeat(32), 'b/x.mjs': 'aa'.repeat(32) });
+check('数组与映射表、斜杠方向、sha256: 前缀、大小写、顺序无关 → 同值 64 位裸 hex', fpA === fpB && /^[0-9a-f]{64}$/.test(fpA));
+check('材料哈希改一个字节 → 指纹必变', fpA !== materialFingerprintOf({ 'a/y.mjs': 'bc' + 'bb'.repeat(31), 'b/x.mjs': 'aa'.repeat(32) }));
 
 c.summary('结果');
 process.exit(c.bad ? 1 : 0);

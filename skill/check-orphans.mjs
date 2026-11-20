@@ -15,9 +15,9 @@
 import { writeFileSync, existsSync, statSync, readdirSync, mkdirSync, rmSync, mkdtempSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { readMaybe } from './io.mjs';
-import { readJson } from './io.mjs';
+import { readMaybe, readJson } from './io.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..');
@@ -102,8 +102,8 @@ if (args[0] === '--root') {
   if (!okDir) { console.error('用法：node skill/check-orphans.mjs --root <项目根>（读不出退 3）'); process.exit(3); }
   const r = auditOrphans(resolve(dir));
   for (const k of r.order) console.log('  ' + (r.rows[k] ? '✓' : '✗') + ' ' + k + (r.rows[k] ? '' : '——' + r.why[k]));
-  if (r.fails.length === 0) { console.log('RESULT: PASS 四行全过（孤儿 0/0）'); process.exit(0); }
-  console.log('RESULT: FAIL ' + r.fails.length + ' 行红——孤儿该挂到哪由人判，本判据只点名'); process.exit(1);
+  if (r.fails.length === 0) { console.log('RESULT: PASS 四行全过（孤儿 ' + r.orphanC.length + '/' + r.orphanF.length + '）'); process.exit(0); }
+  console.log('RESULT: FAIL ' + r.fails.length + ' 行红（孤儿 ' + r.orphanC.length + '/' + r.orphanF.length + '）——孤儿该挂到哪由人判，本判据只点名'); process.exit(1);
 }
 
 let fails = 0;
@@ -136,6 +136,10 @@ try {
     if (same) ok(c.note);
     else bad(c.name + ' 判读不符：实际红 [' + reds.join('、') + ']，预期 [' + c.hits.join('、') + ']');
   }
+  const rootFailDir = join(tmp, 'orphan-c');
+  const rootRes = spawnSync(process.execPath, [join(HERE, 'check-orphans.mjs'), '--root', rootFailDir], { encoding: 'utf8' });
+  if (rootRes.status === 1 && (rootRes.stdout || '').includes('孤儿 1/0')) ok('--root 实跑孤儿动态计数（1/0）且退 1');
+  else bad('--root 动态计数或退码不符：status=' + rootRes.status + ' out=' + (rootRes.stdout || '').trim());
 } finally { rmSync(tmp, { recursive: true, force: true }); }
 
 console.log('');

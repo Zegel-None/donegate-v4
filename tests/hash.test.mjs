@@ -6,7 +6,7 @@
 //   · 这一份只服务变异测试，命令行 `npx vitest run` 才能跑。
 // 两者断言同一批性质，所以任何一边松了，另一边仍能抓住——这是刻意的冗余，不是失误。
 import { describe, it, expect } from 'vitest';
-import { sha256, sha256Short, frozenHashOf, sortKeysDeep } from '../skill/hash.mjs';
+import { sha256, sha256Short, frozenHashOf, sortKeysDeep, materialFingerprintOf } from '../skill/hash.mjs';
 
 describe('sha256：整文件字节的标准实现', () => {
   it('空串的 SHA-256 是 e3b0c442...', () => {
@@ -69,5 +69,41 @@ describe('frozenHashOf：G-09 的精确口径', () => {
   });
   it('判据内容改一个字，哈希就变', () => {
     expect(frozenHashOf({ ...base, claim: 'x!' })).not.toBe(frozenHashOf(base));
+  });
+});
+
+describe('materialFingerprintOf：D01 统一材料指纹归一化', () => {
+  const h1 = 'a'.repeat(64);
+  const h2 = 'b'.repeat(64);
+
+  it('数组顺序不同、斜杠方向不同、带 sha256: 前缀与大写，输出完全一致', () => {
+    const f1 = materialFingerprintOf([
+      { path: 'src\\b.mjs', sha256: 'SHA256:' + h2.toUpperCase() },
+      { path: 'src/a.mjs', hash: h1 }
+    ]);
+    const f2 = materialFingerprintOf({
+      'src/a.mjs': h1,
+      'src\\b.mjs': 'SHA256:' + h2.toUpperCase()
+    });
+    expect(f1).toBe(f2);
+    expect(f1).toBe(materialFingerprintOf([{ path: 'src/a.mjs', sha256: h1 }, { path: 'src/b.mjs', sha256: h2 }]));
+    expect(f1).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it('缺字段或空输入安全兜底为确定性 64 位小写 hex', () => {
+    const emptyArr = materialFingerprintOf([]);
+    const emptyNull = materialFingerprintOf(null);
+    expect(emptyArr).toBe(emptyNull);
+    expect(materialFingerprintOf([null, { path: 'x.mjs' }])).not.toBe(emptyArr);
+    expect(materialFingerprintOf([{ sha256: h1 }])).toBe(materialFingerprintOf([{ path: '', sha256: h1 }]));
+    expect(materialFingerprintOf({ 'x.mjs': null })).toBe(materialFingerprintOf([{ path: 'x.mjs', sha256: '' }]));
+    expect(materialFingerprintOf([{ path: 'x.mjs', sha256: 'sha256:sha256:' + h1 }])).not.toBe(materialFingerprintOf([{ path: 'x.mjs', sha256: h1 }]));
+    expect(materialFingerprintOf({ 'x.mjs': 'sha256:sha256:' + h1 })).not.toBe(materialFingerprintOf({ 'x.mjs': h1 }));
+  });
+
+  it('路径或哈希任一变化，指纹必变', () => {
+    const baseFp = materialFingerprintOf([{ path: 'a.mjs', sha256: h1 }]);
+    expect(materialFingerprintOf([{ path: 'b.mjs', sha256: h1 }])).not.toBe(baseFp);
+    expect(materialFingerprintOf([{ path: 'a.mjs', sha256: h2 }])).not.toBe(baseFp);
   });
 });

@@ -18,9 +18,10 @@
 //   2. 把第六类塞进「判据原文形状」的文件里，这条机器判据看不见——由判方 V4/V5 挡，机器不装作能挡。
 //   3. 越界只认 contracts/<id> 字样；包根目录名不是契约 id 时，以目录名为准（卡步骤 1）。
 
-import { readFileSync, writeFileSync, mkdirSync, rmSync, mkdtempSync, existsSync, statSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, rmSync, mkdtempSync, existsSync, statSync, readdirSync } from 'node:fs';
 import { join, dirname, resolve, relative, sep, basename } from 'node:path';
 import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { sha256 } from './hash.mjs';
 import { walk } from './fs-walk.mjs';
@@ -38,13 +39,12 @@ const 判据原文形状 = (b) => /claim/i.test(b) && /observable/i.test(b) && /
 // 审一份复核包：八行布尔 + 逐行缺口说明
 function auditPack(packRoot) {
   const { files, unreadable } = walk(packRoot);
-  // 目录读不出来 = 材料不全：按 02-规格 §八 这属于「无法判断」，不许静默跳过（旧实现会直接抛崩）
-  for (const u of unreadable) bad('目录读不出来（无法判断，不是通过）：' + relative(packRoot, u));
+  const dirAsFiles = collectDirAsFiles(packRoot);
   const rels = files.map((f) => relative(packRoot, f).split(sep).join('/'));
   // 读不出来 → **null，不折成 ''**。'' 是合法的空文件内容，折平之后这个文件在下面八行里
   // 会按「正常空文件」参与判定，坏文件反而更不容易被看见（等于伪造转绿）。
   const bodies = files.map((f) => { try { return readFileSync(f, 'utf8'); } catch { return null; } });
-  const 读不出 = files.filter((_, i) => bodies[i] === null).map((f) => relative(packRoot, f).split(sep).join('/'));
+  const 读不出 = [...unreadable, ...dirAsFiles, ...files.filter((_, i) => bodies[i] === null)].map((f) => relative(packRoot, f).split(sep).join('/'));
   const 正文 = bodies.filter((b) => b !== null);
   const rows = {};
   const why = {};
@@ -267,8 +267,8 @@ if (args[0] === '--pack') {
   for (const k of 行序) console.log('  ' + (r.rows[k] ? '✓' : '✗') + ' ' + k + (r.rows[k] ? '' : '——' + r.fails.find((f) => f.startsWith(k))));
   if (r.读不出.length) {
     console.log('\n读不出来 ' + r.读不出.length + ' 个文件（无法判断，不是通过）：' + r.读不出.join('、'));
-    console.log('RESULT: FAIL 材料有文件读不出来——按 §八 记「无法判断」，不许当成通过');
-    process.exit(1);
+    console.log('RESULT: 无法判断 材料有文件读不出来——按 §八 记「无法判断」，不许当成通过');
+    process.exit(3);
   }
   if (r.fails.length === 0) { console.log('RESULT: PASS 八行全过'); process.exit(0); }
   console.log('RESULT: FAIL ' + r.fails.length + ' 行红');
@@ -301,6 +301,11 @@ try {
     if (missRed.length) bad(c.name + ' 该红不红（判据没牙了）：' + missRed.join('、'));
     if (extraRed.length) bad(c.name + ' 不该红却红（误拦）：' + extraRed.join('、'));
   }
+  const uDir = join(tmp, 'unreadable-pack', 'c01');
+  mkdirSync(join(uDir, 'contract.json'), { recursive: true });
+  const uRes = spawnSync(process.execPath, [join(HERE, 'check-reviewpack.mjs'), '--pack', uDir], { encoding: 'utf8' });
+  if (uRes.status === 3) ok('不可读文件（目录冒充 contract.json）--pack 必退 3');
+  else bad('不可读文件 --pack 期望退 3，实得 ' + uRes.status);
 } finally {
   rmSync(tmp, { recursive: true, force: true });
 }
@@ -309,3 +314,17 @@ console.log('');
 if (fails === 0) { console.log('RESULT: PASS 判方材料包口径 + 7 份夹具判读全部符合预期'); process.exit(0); }
 console.log('RESULT: FAIL ' + fails + ' 处不过');
 process.exit(1);
+
+function collectDirAsFiles(dir) {
+  const out = [];
+  try {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const p = join(dir, e.name);
+      if (e.isDirectory()) {
+        if (/\.(json|md|txt|diff|patch|log)$/i.test(e.name)) out.push(p);
+        else out.push(...collectDirAsFiles(p));
+      }
+    }
+  } catch { /* unreadable dir handled by walk */ }
+  return out;
+}

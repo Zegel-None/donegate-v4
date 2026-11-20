@@ -63,12 +63,42 @@
 | **dependency-cruiser**（`no-circular`） | 循环依赖（**真空**） | V3 全仓 `circular` 命中 **0 处**，无配置文件 | 消费者：需要一份 `forbidden`/`no-circular` 规则声明 |
 | **in-toto Attestation + DSSE** | C · 证据外壳 | 读了规范，未装未跑 | **生产者**：我们产出标准件，让别人验 |
 | **osv-scanner** | 依赖已知漏洞 | 未装未跑 | 仅在确实需要漏洞库时接；**必须自己归 0/1/3** |
-| **EGM persona** | F · 判方（第二意见） | 本机 `egm_reviewer` 工具坏（`ctx.subagents.list is not a function`） | 只能「派通用子代理读 persona」，且只用于**写方自检**，绝不进复核包 |
+| **EGM persona** | **规划期**（原误归在 F 判方，2026-11-20 更正——见 §三之二） | `egm_reviewer` 工具原坏（`ctx.subagents.list is not a function`），**2026-11-20 已修好并验证** | 规划期主力：brainstorm → draft → review → resolve；评审结论**不进复核包** |
 | knex/knip、OpenSpec、adr-viewer、Beads | I / A / J / K 的局部 | 均为「只抄机制」或「局部替代」 | 见 `D:\_plans\cap\` 对应报告 |
 
 **不能直接当砖用的两块（有实测原因）**：
 - **`npm audit`**：查到漏洞退 **1**，漏洞库拉不到也退 **1**（我实测：指向死端口仍 exit=1）——**撞 INV-10**，必须包一层砂浆自己归 0/1/3。
 - **depcruise 配置坏 / 规则被放宽**：只给退出码 1，给不出 3；且没有判据核对「规则还在、没被改宽」。
+
+---
+
+### 三之二、规划期砖头（2026-11-20 补，之前这一档几乎空白）
+
+**为什么补**：`§三` 那 9 块几乎全按「运行期判定」挑的（有牙、安全、依赖、证据、判方），**落在规划期的只有 OpenSpec 一块**。业主问「除了 EGM 还有什么能用于前期规划」后扫了 60 条候选 + 26 份 README，**规划期可用 16 块，其中 15 块是新增**。完整表在 `D:\_plans\规划期砖头清单.md`。
+
+**排序前四（其余十二块见清单）**：
+
+| # | 砖头 | 规划期干什么 | 与 `skill\02-统一规范` 的关系 | 状态 |
+|---|---|---|---|---|
+| **1** | **EGM** | brainstorm → draft → review → resolve → drift-report，一条链从「模糊想法」走到「设计稿被零上下文挑错」 | 补充；评审结论不进复核包 | **唯一可实测**（`egm_reviewer` 已于 2026-11-20 修好并跑过两轮） |
+| 2 | `snarktank/ai-dev-tasks` | 先问 3–5 个**带选项**的澄清问题再写 PRD | 补充（澄清话术，进 `skill\03`） | readme 档【声称】 |
+| 3 | `github/spec-kit` | 四模板把不可协商约束固化成强制工件 | **冲突**：只抄 `constitution` 的**条目形态**，**不建 `constitution.md`**，条目必须落 `02` §五 | readme 档【声称】 |
+| 4 | `buildermethods/agent-os` | 从**存量代码**提取约定成文档 | 补充「规范从哪来」；产物必须先登记进 `02` §五 | readme 档【声称】 |
+
+**统一规范的定论**：**主用我们自己的 `skill\02-统一规范`**——四家里只有它**能判「不通过」**（`check-cards` 第八节）且**有留痕机制**（§五 登记表 + 未登记即无效）；spec-kit / agent-os / BMAD 都只产文档、不产判定。**不接** BMAD（抢需求事实源、无强制）、SuperClaude（人格不是清单）、spec-workflow-mcp（GPL + 已暂停）、MADR / adr-tools（`-s` 会改旧 ADR，撞 INV-13）。
+
+**规划期最小流水线（4 块）**：
+
+```
+① ai-dev-tasks 澄清话术  → 澄清记录（≥3 问、每题带选项）
+② EGM brainstorm/draft/review/resolve → 设计稿 + 金鱼报告 + 已消解矛盾清单
+                                    验收：金鱼 Blocker 全部「已改」或「登记为已知残余」
+③ spec-kit 形态 + agent-os 侦察      → 抄进 02 §五（不建 constitution.md）
+                                    验收：§五 新增 ≥1 行 且 node skill/check-cards.mjs 退 0
+④ lead 人签                          → 规范生效
+```
+
+**砍掉的**：`gsd-core` 的 `plan-checker` 是 EGM 评审环节的子集，**有 EGM 就不需要它**；`repomix` / `code2prompt` / `gitingest` 同层重复，只留 `codegraph`（已装）+ `srclight` 的「索引新鲜度」机制（抄，不装）。
 
 ---
 

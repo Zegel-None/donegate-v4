@@ -84,25 +84,29 @@ for (const [rel, re] of 管理链接降级) {
   if (after !== before) writeFileSync(f, after, 'utf8');
 }
 writeFileSync(join(OUT, 'VERSION'), VERSION + '\n', 'utf8');
+// README 必须在审计**之前**落盘：早先它在审计之后写，于是审计查的是从仓库直接复制过来的
+// 那份 README（里面 `docs/命名与定位.md` 不在包里），而真正发出去的是 dist README——
+// 查的和发的是两个文件，这条门禁等于没查。
+writeFileSync(join(OUT, 'README.md'), readFileSync(join(ROOT, 'docs', 'dist-README.md'), 'utf8').replaceAll('{{VERSION}}', VERSION), 'utf8');
 
 // 链接审计：在**打包后的布局**里逐条解析相对链接，死的直接判失败（这是「能红」的那一条）
+// 反引号里的 `[标签](地址)` 是在讲链接怎么写，不是链接本身，跳过代码段。
 const dead = [];
 const walkMd = (d) => walkByExt(d, ['.md']); // 遍历逻辑在 skill/fs-walk.mjs
 let links = 0;
 for (const f of walkMd(OUT)) {
   const t = readFileSync(f, 'utf8');
-  for (const m of t.matchAll(/\[[^\]]*\]\(([^)\s]+)\)/g)) {
-    const u = m[1];
+  for (const m of t.matchAll(/\[[^\]]*\]\(([^)]+)\)/g)) {
+    // `[标签](<带空格的地址>)` 是 markdown 里给地址加尖括号的写法，解析前要脱掉尖括号
+    const u = m[1].replace(/^<(.*)>$/, '$1');
+    const ls = t.lastIndexOf('\n', m.index) + 1;
+    if ((t.slice(ls, m.index).match(/`/g) || []).length % 2 === 1) continue;
     if (/^(https?:|#|mailto:)/.test(u)) continue;
     links++;
     const target = resolve(dirname(f), u.replace(/#.*$/, ''));
     if (!existsSync(target)) dead.push(relative(OUT, f) + ' → ' + u);
   }
 }
-
-const README = readFileSync(join(ROOT, 'docs', 'dist-README.md'), 'utf8').replaceAll('{{VERSION}}', VERSION);
-
-writeFileSync(join(OUT, 'README.md'), README, 'utf8');
 
 console.log('打包完成：' + relative(ROOT, OUT));
 for (const [rel, n] of copied) console.log('  ' + rel.padEnd(34) + n + ' 个文件');

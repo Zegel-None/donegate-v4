@@ -69,13 +69,23 @@ writeFileSync(join(OUT, 'README.md'), readFileSync(join(ROOT, 'docs', 'public-RE
 // 而靠豁免名单糊过去等于把「0 死链」这条门禁变成假的。
 // 注意：URL 里可能有空格（如 `20-一个人的长周期项目-vibe coding成功率横评与推荐做法.md`），
 // 早先用 `[^)\s]+` 会漏掉这类链接，结果它们在包里一直是死链而没被降级（实测 1 条）。
+// 反引号里的 `[标签](地址)` 是**在讲链接怎么写**，不是链接本身。降级与审计都必须跳过代码段，
+// 否则会把自己的说明文字降级掉（实测：公开仓 README 里那句说明被降成了
+// 「链接审计只认 `标签（调研/评审材料，不在公开分发包内）`」）。
+const inCode = (text, at) => {
+  const ls = text.lastIndexOf('\n', at) + 1;
+  return (text.slice(ls, at).match(/`/g) || []).length % 2 === 1;
+};
 const downgraded = [];
 const linkRe = /\[([^\]]*)\]\(([^)]+)\)/g;
 for (const f of walkByExt(OUT, ['.md'])) {
   const text = readFileSync(f, 'utf8');
-  const next = text.replace(linkRe, (whole, label, url) => {
-    if (/^(https?:|#|mailto:)/.test(url)) return whole;
-    const target = resolve(dirname(f), url.replace(/#.*$/, ''));
+  const next = text.replace(linkRe, (whole, label, url, offset) => {
+    if (inCode(text, offset)) return whole;
+    // `[标签](<带空格的地址>)` 是 markdown 给地址加尖括号的写法，解析前要脱掉
+    const bare = url.replace(/^<(.*)>$/, '$1');
+    if (/^(https?:|#|mailto:)/.test(bare)) return whole;
+    const target = resolve(dirname(f), bare.replace(/#.*$/, ''));
     if (existsSync(target)) return whole;
     downgraded.push(relative(OUT, f).split(sep).join('/') + ' → ' + url);
     return (label.trim() || '相关材料') + '（调研/评审材料，不在公开分发包内）';
@@ -157,11 +167,14 @@ for (const f of walkByExt(OUT, ['.md'])) {
 const dead = [];
 let links = 0;
 for (const f of walkByExt(OUT, ['.md'])) {
-  for (const m of readFileSync(f, 'utf8').matchAll(linkRe)) {
+  const text = readFileSync(f, 'utf8');
+  for (const m of text.matchAll(linkRe)) {
     const url = m[2];
-    if (/^(https?:|#|mailto:)/.test(url)) continue;
+    if (inCode(text, m.index)) continue;
+    const bare = url.replace(/^<(.*)>$/, '$1');
+    if (/^(https?:|#|mailto:)/.test(bare)) continue;
     links++;
-    if (!existsSync(resolve(dirname(f), url.replace(/#.*$/, '')))) {
+    if (!existsSync(resolve(dirname(f), bare.replace(/#.*$/, '')))) {
       dead.push(relative(OUT, f).split(sep).join('/') + ' → ' + url);
     }
   }

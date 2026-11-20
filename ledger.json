@@ -1,0 +1,5 @@
+{
+  "protocolVersion": "1.1",
+  "说明": "砖头入网台账（3 批硬淘汰制）。每条 { brick, wiredAtBatch, actionsChanged }；连续 3 批 actionsChanged === 0 强制拔除接线。见 skill/17 §五。空数组 = 尚未接入任何砖头。",
+  "bricks": []
+}

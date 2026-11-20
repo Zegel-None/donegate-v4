@@ -30,22 +30,22 @@ const 段落 = ['## 入口条件', '## 步骤', '## 出口判据', '## 延伸阅
 
 // 派工单里点名的 16 个产物（router 由 lead 写，不在此列）
 const 应存在 = [
-  'node-contract/references/门0-起手.md',
-  'node-contract/references/门1-基线.md',
-  'node-contract/references/门2-判据.md',
-  'node-contract/references/门3-有牙.md',
-  'node-contract/references/门4-证据.md',
-  'node-contract/references/门5-复核.md',
-  'node-contract/references/交接包.md',
-  'node-contract/references/状态与功能树.md',
-  'node-contract/references/判方材料包.md',
-  'node-contract-judge/SKILL.md',
-  'node-contract/references/模板-INTENT.md',
-  'node-contract/references/模板-CONSTRAINTS.md',
-  'node-contract/references/模板-contract.json.md',
-  'node-contract/references/模板-functions.json.md',
-  'node-contract/references/模板-证据记录.md',
-  'node-contract/references/模板-总账.md'
+  'donegate/references/门0-起手.md',
+  'donegate/references/门1-基线.md',
+  'donegate/references/门2-判据.md',
+  'donegate/references/门3-有牙.md',
+  'donegate/references/门4-证据.md',
+  'donegate/references/门5-复核.md',
+  'donegate/references/交接包.md',
+  'donegate/references/状态与功能树.md',
+  'donegate/references/判方材料包.md',
+  'donegate-judge/SKILL.md',
+  'donegate/references/模板-INTENT.md',
+  'donegate/references/模板-CONSTRAINTS.md',
+  'donegate/references/模板-contract.json.md',
+  'donegate/references/模板-functions.json.md',
+  'donegate/references/模板-证据记录.md',
+  'donegate/references/模板-总账.md'
 ];
 
 let fails = 0;
@@ -119,9 +119,9 @@ let linkFail = 0, linkTotal = 0;
 // 路由器与判方 SKILL 也要查链接：它们引的是同一批 references，
 // 曾经因为「只扫 16 张卡」漏掉路由器里两条指向 .json（实为 .json.md）的死链。
 // 注意：ROOT 由 resolve() 得出，结尾**不带**分隔符，所以必须用 join() 拼；
-// 写成 ROOT + 'node-contract/SKILL.md' 会拼出 ...\V3node-contract\SKILL.md，
+// 写成 ROOT + 'donegate/SKILL.md' 会拼出 ...\V3donegate\SKILL.md，
 // existsSync 为假 → 被一句 continue 静默跳过 → 门禁永远绿。这个坑踩过一次。
-const 也查链接 = [join(ROOT, 'node-contract', 'SKILL.md'), ...应存在];
+const 也查链接 = [join(ROOT, 'donegate', 'SKILL.md'), ...应存在];
 for (const f of 也查链接) {
   const p = isAbsolute(f) ? f : join(ROOT, f);
   if (!existsSync(p)) { bad('要查链接的文件不存在：' + relTo(ROOT, p)); continue; }
@@ -150,18 +150,18 @@ console.log('\n八、定论落地（skill/10 的 9 条可执行定论）');
 // 规格的效力，插件版走勘误时就要先对抗它。其余 7 条是「卡里必须逐字出现的字段名/读法」，
 // 少一个，写卡的人就会自己发明一个，插件版再发明第二个。
 const 定论落地 = [
-  { g: 'G-01', file: 'node-contract/references/模板-contract.json.md', need: ['assertionId'], why: '三件套落点：assertionId 不新增字段，等于本条义务的 id' },
-  { g: 'G-03', file: 'node-contract/references/门0-起手.md', need: ['顶层'], why: 'skipReason 是 contract.json 顶层可选字段' },
-  { g: 'G-05', file: 'node-contract/references/交接包.md', need: ['### 接收方验收记录'], why: '接收方验收记录是第六节末尾的固定子块' },
-  { g: 'G-06', file: 'node-contract/references/模板-contract.json.md', need: ['standard'], why: 'human 判据的 expect 用 standard 键，与 exitCode 互斥' },
-  { g: 'G-07', file: 'node-contract/references/模板-CONSTRAINTS.md', need: ['算一条检查'], why: 'human 判据算一条检查' },
-  { g: 'G-08', file: 'node-contract/references/门1-基线.md', need: ['冒烟命令：', 'INTENT.md'], why: '冒烟命令写在 INTENT.md 的固定一行' },
-  { g: 'G-08', file: 'node-contract/references/模板-INTENT.md', need: ['冒烟命令：'], why: '模板要给出这一行' },
-  { g: 'G-09', file: 'node-contract/references/门0-起手.md', need: ['SHA-256 整文件原始字节'], why: '0.2 的同一算法：技能版读法（归一化未入规格）' },
-  { g: 'G-10', file: 'node-contract/references/门2-判据.md', need: ['scopeAck', '不是本轮写方自己'], why: 'scope 的裁方逐条确认落在 obligation 的 scopeAck 上，且 by 不许是写方自己（门 2 出口 8）' },
-  { g: 'G-10', file: 'node-contract/references/模板-contract.json.md', need: ['scopeAck'], why: '模板要给出这个字段与它的填法' },
-  { g: 'G-11', file: 'node-contract/references/模板-contract.json.md', need: ['精确匹配', '不是正则'], why: 'stdoutMatches 是精确整串相等，不是正则' },
-  { g: 'G-11', file: 'node-contract/references/门2-判据.md', need: ['精确整串'], why: '门2 出口 6 的「绿」必须写清是精确整串' }
+  { g: 'G-01', file: 'donegate/references/模板-contract.json.md', need: ['assertionId'], why: '三件套落点：assertionId 不新增字段，等于本条义务的 id' },
+  { g: 'G-03', file: 'donegate/references/门0-起手.md', need: ['顶层'], why: 'skipReason 是 contract.json 顶层可选字段' },
+  { g: 'G-05', file: 'donegate/references/交接包.md', need: ['### 接收方验收记录'], why: '接收方验收记录是第六节末尾的固定子块' },
+  { g: 'G-06', file: 'donegate/references/模板-contract.json.md', need: ['standard'], why: 'human 判据的 expect 用 standard 键，与 exitCode 互斥' },
+  { g: 'G-07', file: 'donegate/references/模板-CONSTRAINTS.md', need: ['算一条检查'], why: 'human 判据算一条检查' },
+  { g: 'G-08', file: 'donegate/references/门1-基线.md', need: ['冒烟命令：', 'INTENT.md'], why: '冒烟命令写在 INTENT.md 的固定一行' },
+  { g: 'G-08', file: 'donegate/references/模板-INTENT.md', need: ['冒烟命令：'], why: '模板要给出这一行' },
+  { g: 'G-09', file: 'donegate/references/门0-起手.md', need: ['SHA-256 整文件原始字节'], why: '0.2 的同一算法：技能版读法（归一化未入规格）' },
+  { g: 'G-10', file: 'donegate/references/门2-判据.md', need: ['scopeAck', '不是本轮写方自己'], why: 'scope 的裁方逐条确认落在 obligation 的 scopeAck 上，且 by 不许是写方自己（门 2 出口 8）' },
+  { g: 'G-10', file: 'donegate/references/模板-contract.json.md', need: ['scopeAck'], why: '模板要给出这个字段与它的填法' },
+  { g: 'G-11', file: 'donegate/references/模板-contract.json.md', need: ['精确匹配', '不是正则'], why: 'stdoutMatches 是精确整串相等，不是正则' },
+  { g: 'G-11', file: 'donegate/references/门2-判据.md', need: ['精确整串'], why: '门2 出口 6 的「绿」必须写清是精确整串' }
 ];
 const 定论文档 = readFileSync(join(ROOT, 'skill', '10-规格缺口定论（技能版）.md'), 'utf8');
 let landFail = 0;
@@ -179,7 +179,7 @@ for (const c of 定论落地) {
 if (landFail === 0) ok('9 条定论的字段名/读法都在对应卡上，且都能在 skill/10 里找到出处');
 
 console.log('\n七、frontmatter（两个 SKILL.md）');
-for (const f of ['node-contract/SKILL.md', 'node-contract-judge/SKILL.md']) {
+for (const f of ['donegate/SKILL.md', 'donegate-judge/SKILL.md']) {
   const t = readFileSync(join(ROOT, f), 'utf8');
   if (!t.startsWith('---\n')) bad(f + ' 首行不是三连字符');
   const fm = t.slice(4, t.indexOf('\n---\n'));

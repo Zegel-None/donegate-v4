@@ -9,7 +9,7 @@
 
 ## 二、目录结构
 - `skill/adapters/`: 存放适配器源码（砂浆）。
-- `.node-contract/adapters/<工具>/`: 存放适配器运行时产物，强制 Gitignore。
+- `.donegate/adapters/<工具>/`: 存放适配器运行时产物，强制 Gitignore。
 - `tests/`: 存放十二条判据与适配器夹具测试。
 - **与 V3 关系**: 现有的 43 个 `.mjs`，十二条判据保留，适配器实现新加；原有的 `runner` 等文件待判定核重构后逐步退役。退役条件：所有判据在 V4 架构下跑绿 3 次。
 

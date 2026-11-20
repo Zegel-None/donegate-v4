@@ -20,7 +20,7 @@ const argv = process.argv.slice(2);
 const rootIdx = argv.indexOf('--root');
 const ROOT = resolve(rootIdx >= 0 ? argv[rootIdx + 1] : '.');
 // 发布物里两个技能的名字是固定的：写在常量里，免得「目录改名了但这里没改」也悄悄放过
-const EXPECTED = ['node-contract', 'node-contract-judge'];
+const EXPECTED = ['donegate', 'donegate-judge'];
 
 const parseFrontmatter = (text) => {
   if (!text.startsWith('---\n') && !text.startsWith('---\r\n')) return { error: '首行不是 `---`（可能是 BOM、空行或注释开头）' };
@@ -99,10 +99,10 @@ if (argv.includes('--self-test')) {
   t('多一层嵌套：必须报错', runCheck(nested).some((x) => x.problems.length > 0));
   // name 与目录不一致
   const mismatch = mk((d) => {
-    mkdirSync(join(d, 'node-contract'), { recursive: true });
-    mkdirSync(join(d, 'node-contract-judge'), { recursive: true });
-    writeFileSync(join(d, 'node-contract', 'SKILL.md'), '---\nname: other-name\ndescription: x\n---\n\n正文。\n');
-    writeFileSync(join(d, 'node-contract-judge', 'SKILL.md'), '---\nname: node-contract-judge\ndescription: x\n---\n\n正文。\n');
+    mkdirSync(join(d, 'donegate'), { recursive: true });
+    mkdirSync(join(d, 'donegate-judge'), { recursive: true });
+    writeFileSync(join(d, 'donegate', 'SKILL.md'), '---\nname: other-name\ndescription: x\n---\n\n正文。\n');
+    writeFileSync(join(d, 'donegate-judge', 'SKILL.md'), '---\nname: donegate-judge\ndescription: x\n---\n\n正文。\n');
   });
   t('name 与目录不一致：必须报错', runCheck(mismatch).some((x) => x.problems.some((p) => p.includes('不一致'))));
   // description 带冒号

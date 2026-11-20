@@ -3,7 +3,7 @@
 // 退出码：0 两个技能都会加载且无待定；1 有问题
 //
 // 为什么不直接写在 .dsh/skills 里：
-//   包里的 node-contract/ 是可分发形态（评审包的一部分），.dsh/skills/ 是本机部署形态。
+//   包里的 donegate/ 是可分发形态（评审包的一部分），.dsh/skills/ 是本机部署形态。
 //   混在一起会让「交付物」和「本机安装」变成同一个东西，改一边看不出另一边过期。
 //   所以：包是源，这里是拷贝；.dsh/skills/ 进 .gitignore。
 //
@@ -20,11 +20,11 @@ const shaShort = (v) => sha256Short(v, 12);
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..');
 const DEST_ROOT = join(ROOT, '.dsh', 'skills');
-const SKILLS = ['node-contract', 'node-contract-judge'];
+const SKILLS = ['donegate', 'donegate-judge'];
 const VALIDATOR = join(process.env.DSH_HOME || join(process.env.USERPROFILE || '', '.dsh'), 'skills',
   'dsh-skill-authoring', 'scripts', 'validate-skill.mjs');
 
-// 遍历两份技能目录：跳过集交给唯一实现（这里刻意不跳任何目录——只装 node-contract*）
+// 遍历两份技能目录：跳过集交给唯一实现（这里刻意不跳任何目录——只装 donegate*）
 const walkFiles = (dir) => walk(dir, { skipDirs: [] }).files;
 
 let installed = 0;

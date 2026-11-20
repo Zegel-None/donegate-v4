@@ -98,7 +98,7 @@
 - `adapters.registry.json` (注册清单)
 - `ledger.json` (流水)
 - `batches.jsonl` (追加记账)
-- `.node-contract/adapters/<tool>/` (产物缓存，Gitignore)
+- `.donegate/adapters/<tool>/` (产物缓存，Gitignore)
 - `tests/` (判据与夹具)
 
 **Git 登记原则**：九字段声明、sha256、工具版本、runId 入库；原始产物 ignore。

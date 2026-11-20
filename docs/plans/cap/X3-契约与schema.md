@@ -1,6 +1,6 @@
 # X3 · 契约与 schema 校验：我们是不是「完全没涉及」
 > 口径：**声称**＝文档这么写；**实测**＝本轮真跑过，命令与退出码贴行内。
-> 路径修正：点名的 `io.mjs`、`verify-spec.mjs`、`check-*.mjs`、`模板-contract.json.md` 在 `V2` 里**全不存在**（V2 只有 `scripts/checks/*.mjs`，`.node-contract/` 空目录），实际住在 **`DSH-ZegelUI V3`**，下文路径相对 V3。
+> 路径修正：点名的 `io.mjs`、`verify-spec.mjs`、`check-*.mjs`、`模板-contract.json.md` 在 `V2` 里**全不存在**（V2 只有 `scripts/checks/*.mjs`，`.donegate/` 空目录），实际住在 **`DSH-ZegelUI V3`**，下文路径相对 V3。
 ## 0. 先拆词：两个「契约」不是一回事
 | | 我们的「契约」 | 别人的「契约」 |
 |---|---|---|

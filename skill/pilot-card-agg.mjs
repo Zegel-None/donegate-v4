@@ -7,8 +7,8 @@ import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const ROOT = (process.argv.includes('--root') ? process.argv[process.argv.indexOf('--root') + 1] : 'D:\\pilot-hy4\\W3');
-const CARDS_DIR = 'D:\\Agent-Studio\\DSH-Workspace\\DSH-ZegelUI V3\\node-contract\\references';
-const JUDGE = 'D:\\Agent-Studio\\DSH-Workspace\\DSH-ZegelUI V3\\node-contract-judge\\SKILL.md';
+const CARDS_DIR = 'D:\\Agent-Studio\\DSH-Workspace\\DSH-ZegelUI V3\\donegate\\references';
+const JUDGE = 'D:\\Agent-Studio\\DSH-Workspace\\DSH-ZegelUI V3\\donegate-judge\\SKILL.md';
 
 // 从卡片正文里提「技术记号」：反引号里的字段名、§节号、退出码、状态词
 function tokensOf(text) {

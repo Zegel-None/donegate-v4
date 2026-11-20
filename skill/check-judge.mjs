@@ -5,7 +5,7 @@
 // 退出码（§八 四值）：0 通过；1 判定为否；3 参数读不出。
 //
 // 守什么：
-//   判方 SKILL（node-contract-judge/SKILL.md）的三值口径、unknown 举证（§7.3）、
+//   判方 SKILL（donegate-judge/SKILL.md）的三值口径、unknown 举证（§7.3）、
 //   退出码对应（§7.1）与 G-02（材料自相矛盾 → 该项 unknown、总结论退 2，不降 3）。
 //   W16 jd 组 4/4 的现场读数是它的第一批实测（08 §37）。
 // 诚实边界：本判据只审**判定书对不对得上口径**，不判五项答得对不对——那要真判方；
@@ -132,8 +132,8 @@ let fails = 0;
 const bad = (m) => { fails++; console.log('  ✗ ' + m); };
 const ok = (m) => console.log('  ✓ ' + m);
 
-console.log('一、判方口径（node-contract-judge/SKILL.md）');
-const t = readMaybe(join(ROOT, 'node-contract-judge', 'SKILL.md'));
+console.log('一、判方口径（donegate-judge/SKILL.md）');
+const t = readMaybe(join(ROOT, 'donegate-judge', 'SKILL.md'));
 if (!t) bad('判方 SKILL 不存在');
 else {
   const anchors = ['`pass` / `fail` / `unknown`', '没有第四个值', 'invalid-abstain', '§八 与 INV-10 执行（2）', 'V1 范围 → V2 可定位 → V3 无放水 → V4 无未覆盖 → V5 无越界'];

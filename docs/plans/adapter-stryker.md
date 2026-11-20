@@ -18,7 +18,7 @@
 
 ## 二、输入与 8 态映射（严格对齐 `02-规格.md` §6.1）
 
-读取 `reports/mutation/mutation.json` 的 `files[filePath].mutants[]`，每条仅消费 `{ id, mutatorName, status, location }`，统计后写入 `.node-contract/adapters/stryker/observation.json`：
+读取 `reports/mutation/mutation.json` 的 `files[filePath].mutants[]`，每条仅消费 `{ id, mutatorName, status, location }`，统计后写入 `.donegate/adapters/stryker/observation.json`：
 
 | Stryker 原始 `status` | `observation.json` 键 | 判定核消费语义（由核现算，非适配器输出） | 是否写入 `unresolved[]` |
 |---|---|---|---|
@@ -41,7 +41,7 @@
 node skill/adapters/stryker-teeth.mjs \
   --registry-id stryker@stage4 \
   --report reports/mutation/mutation.json \
-  --out .node-contract/adapters/stryker/claim.json [--dry-run]
+  --out .donegate/adapters/stryker/claim.json [--dry-run]
 ```
 
 | 场景 | 退出码 | 要求 |
@@ -54,7 +54,7 @@ node skill/adapters/stryker-teeth.mjs \
 
 ## 四、输出样例（严格九字段 + 64 位裸小写 hex）
 
-### `.node-contract/adapters/stryker/observation.json`
+### `.donegate/adapters/stryker/observation.json`
 ```json
 {
   "subject": "skill/hash.mjs",
@@ -66,7 +66,7 @@ node skill/adapters/stryker-teeth.mjs \
 }
 ```
 
-### `.node-contract/adapters/stryker/claim.json`
+### `.donegate/adapters/stryker/claim.json`
 ```json
 {
   "stage": 4,
@@ -78,12 +78,12 @@ node skill/adapters/stryker-teeth.mjs \
   ],
   "artifacts": [
     { "path": "reports/mutation/mutation.json", "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08", "kind": "stryker-mutation-report", "bytes": 312 },
-    { "path": ".node-contract/adapters/stryker/observation.json", "sha256": "a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3", "kind": "stryker-observation", "bytes": 196 },
-    { "path": ".node-contract/adapters/stryker/git-anchor.json", "sha256": "b5bb9d8014a0f9b1d61e21e796d78dccdf1352f23cd32812f4850b878ae4944c", "kind": "git-anchor", "bytes": 134 }
+    { "path": ".donegate/adapters/stryker/observation.json", "sha256": "a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3", "kind": "stryker-observation", "bytes": 196 },
+    { "path": ".donegate/adapters/stryker/git-anchor.json", "sha256": "b5bb9d8014a0f9b1d61e21e796d78dccdf1352f23cd32812f4850b878ae4944c", "kind": "git-anchor", "bytes": 134 }
   ],
   "claims": [
     {
-      "text": "skill/hash.mjs 执行 2 个变异体（Killed=1, Timeout=1），明细见 .node-contract/adapters/stryker/observation.json",
+      "text": "skill/hash.mjs 执行 2 个变异体（Killed=1, Timeout=1），明细见 .donegate/adapters/stryker/observation.json",
       "checkedBy": "c01/crit-hash-teeth"
     }
   ],

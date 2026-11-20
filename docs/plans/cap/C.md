@@ -9,7 +9,7 @@
 
 **哈希链**：`report` 含 `start` 哈希、`end` 含 `report` 哈希，断一环判「无法判断」（`02-规格.md:178`）。口径＝**整文件原始字节 SHA-256 小写 hex，不格式化不换行**（`模板-证据记录.md:32`；G-09 定死於 `skill/10-…（技能版）.md:196`——但 `:7-9` 明写本文只是技能版解释、不许拿来反驳设计包）。实现 `skill/pilot-score.mjs:183-193` **按值不按字段名**比（`:165-167` 记着：早先按 `hashStart/prevHash` 白名单判，把「链对、只是名字不同」误判成断）。哈希只有一处实现 `skill/hash.mjs:12`，此前 11 份脚本 4 类变体（`hash.mjs:1-8`）。**另有完全不同的一条链**：§八 事件链 `prevHash=H(前一条全部字段)`，用来排 freeze→implement→signoff 先后（`02-规格.md:704-733`），别与三件套混淆。
 
-**材料指纹**：卡片形态是逐材料列表 `materials:[{path,sha256}]`（`模板-证据记录.md:14,21`），§2.6 只写「材料指纹」四字（`:174`）；夹具退化成单值 `materialFingerprint:'sha256:'+sha256('fixture-materials-v1')`（`check-reviewpack.mjs:165`）。**【实测】全仓（除 node_modules/_备份）grep `materialFingerprint` 只命中夹具与总账计数解析，无一处把「材料当前哈希」与「证据记的指纹」比对**；`.node-contract/evidence/` 只有 `sum-two`，`V3\证据\` 只有 `审查记录/`——三件套与指纹目前是规范+卡片+夹具，不是跑通的产物线。
+**材料指纹**：卡片形态是逐材料列表 `materials:[{path,sha256}]`（`模板-证据记录.md:14,21`），§2.6 只写「材料指纹」四字（`:174`）；夹具退化成单值 `materialFingerprint:'sha256:'+sha256('fixture-materials-v1')`（`check-reviewpack.mjs:165`）。**【实测】全仓（除 node_modules/_备份）grep `materialFingerprint` 只命中夹具与总账计数解析，无一处把「材料当前哈希」与「证据记的指纹」比对**；`.donegate/evidence/` 只有 `sum-two`，`V3\证据\` 只有 `审查记录/`——三件套与指纹目前是规范+卡片+夹具，不是跑通的产物线。
 
 **「待重验」由谁触发**：规格的依赖传播表，不是代码（`02-规格.md:936-943`）：自己代码/直接依赖/底座→**过期**；自己判据→**无法判断**（`frozenHash` 不符）；**传递依赖→仍「通过」但标 `pending-recheck`**；两者**都不计入通过数**。区别：过期＝材料确定变了旧结论作废；待重验＝不确定是否受影响（`:945-952`）。清标记只有一条理由「能证明下游消费的全部相关输入或产物保持一致」；**「重跑仍通过」「`conclusionHash` 未变」「有牙」三条都不许清**（`:958-973`，重申于 `门4-证据.md:22`）。这是对 early cutoff 的**撤回**：反例 价格A→合计B→格式化C→结账D，A 在 1000 元少收 100，B/C 结论/输出/退出码全不变，D 会红；根因「**测试结论相同不能证明下游消费到的行为或数据相同**」（`:906-932`）。`conclusionHash` 降级为只看变化与去重（`:979-986`）。
 
@@ -35,7 +35,7 @@
 ## 4 先判方向
 
 **主生产者、兼消费者**：产出三件套交判方（`verify pack`，`02-规格.md:685`）为主路径；验别人产物（`verify apply`、`freeze --signoff`，`:686,:694`）只在门 5 发生。
-**输入**＝判据三件套+`command`+材料路径表+`run.head`+`run.criteriaHash`；**输出**＝`.node-contract/evidence/<契约>/<判据>/<时间戳>/`，同一目录只放一次运行、重跑另开、别处不留副本（`模板-证据记录.md:9,13`）；消费者输出＝`verify-result` 记录与 `signoff.packageHash`（`02-规格.md:717,726`）。
+**输入**＝判据三件套+`command`+材料路径表+`run.head`+`run.criteriaHash`；**输出**＝`.donegate/evidence/<契约>/<判据>/<时间戳>/`，同一目录只放一次运行、重跑另开、别处不留副本（`模板-证据记录.md:9,13`）；消费者输出＝`verify-result` 记录与 `signoff.packageHash`（`02-规格.md:717,726`）。
 **失败语义（不许 0）**：**验签失败→2**（不是「没过」是「有人动过」）；**材料不全/跑不起来→3**（`verify pack` 证据不全得 3，`:685`）。接 cosign 时**先分类再映射**：`verify-blob` 退 0→再走我们的链，全过才 0；退非 0 且 bundle/证书**在但验不过**→**2**；退非 0 且 **bundle 或 trust root 缺**/二进制不在 PATH→**3**。禁 `|| true`、`continue-on-error`、只用 warn（仓库 AGENTS.md）。
 **不改人家代码怎么保证**：①只当进程调不 import，`spawnSync` + **子进程直读退出码**（`runner/run-criterion.mjs:60-65`，`:9`「不采信模型自述退出码」）；②上游口径写成判据里的**锚点字符串**，改名即红（仿 `check-reviewpack.mjs:285`）；③**适配器只许产出产物与声明，不许产出状态**，否则整套退化成看板（`设计/04-RFC.md:214`）——cosign 只贡献「验过没验过」一个声明，证据状态仍由我们从材料重算。
 

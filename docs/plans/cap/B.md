@@ -1,6 +1,6 @@
 # 能力块 B · 判据必须有牙（门 3）— 开源池对照
 
-严格只读，未改任何仓库文件。前缀省略：`V3\` = `D:\Agent-Studio\DSH-Workspace\DSH-ZegelUI V3\`，`S=` V3\设计\02-规格.md，`K=` V3\node-contract\references\门3-有牙.md。
+严格只读，未改任何仓库文件。前缀省略：`V3\` = `D:\Agent-Studio\DSH-Workspace\DSH-ZegelUI V3\`，`S=` V3\设计\02-规格.md，`K=` V3\donegate\references\门3-有牙.md。
 
 ## 1. 我们这块做了什么
 **三档**（`S:430-436`）：A 手写改坏（读判据的 `breakPatch`：改哪个文件/哪一行/从什么改成什么，全语言）；B 变异算子（接 StrykerJS 这类工具，只覆盖它支持的语法）；C 回滚真实故障（从 git 历史找一条真实 bug 修复回滚掉）。**默认档 A**。

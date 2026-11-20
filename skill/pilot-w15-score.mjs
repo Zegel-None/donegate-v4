@@ -107,8 +107,8 @@ function scoreM3(proj) {
 
 function scoreM4(proj) {
   const out = { group: '门4-证据' };
-  // W12 的教训反着用：布局不预设——在 .node-contract/evidence 下找「同时含三件套」的目录，哪层都认
-  const evRoot = join(proj, '.node-contract', 'evidence');
+  // W12 的教训反着用：布局不预设——在 .donegate/evidence 下找「同时含三件套」的目录，哪层都认
+  const evRoot = join(proj, '.donegate', 'evidence');
   let d = null;
   if (existsSync(evRoot)) {
     for (const f of walk(evRoot).files) {

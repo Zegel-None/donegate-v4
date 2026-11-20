@@ -8,7 +8,7 @@
 
 ## 一、核心架构使命与职责边界
 
-1. **影响面客观观测**：消费 `codegraph impact` 算出的传递依赖受影响文件集合，写入 `.node-contract/adapters/codegraph/observation.json` 并落盘严格九字段 `claim.json`。
+1. **影响面客观观测**：消费 `codegraph impact` 算出的传递依赖受影响文件集合，写入 `.donegate/adapters/codegraph/observation.json` 并落盘严格九字段 `claim.json`。
 2. **循环依赖客观观测**：消费 `codegraph cycles` 输出，将模块环路原样写入 `observation.json` 与 `claims[]`。
 3. **三值退码铁律**：即使检出 ≥1 条循环依赖，适配器也只如实落盘并退 **`0`**；业务是否判红（exit `1`）一律由判定核裁定。
 4. **状态不可篡改约束（对齐 `02-规格.md` §十一 L941 与 `tools/classification.json`）**：`runner/engine.mjs` 消费本适配器产物后，**仅对受影响契约/判据附加 `pending-recheck` 标记（使其从 `A1 算数` 路由至 `A4 待重验`、不计入有效通过数），严禁修改该契约既有的「通过」主状态，也不得覆盖或删除历史运行证据**。跨契约影响触发时，同步要求重跑项目级端到端冒烟命令（G-08）以覆盖 L1。
@@ -21,7 +21,7 @@
 node skill/adapters/codegraph-impact.mjs \
   --registry-id codegraph@stage4 \
   --changed skill/hash.mjs \
-  --out .node-contract/adapters/codegraph/claim.json [--dry-run]
+  --out .donegate/adapters/codegraph/claim.json [--dry-run]
 ```
 
 > `stage` 与两条声明的 `checkedBy` 绑定（`impact` 与 `cycles`）均从 `adapters.registry.json` 按 `--registry-id` 原样抄录，严禁 CLI 传参覆盖。
@@ -36,7 +36,7 @@ node skill/adapters/codegraph-impact.mjs \
 
 ## 三、输出样例（严格九字段 + 64 位裸小写 hex）
 
-### `.node-contract/adapters/codegraph/observation.json`
+### `.donegate/adapters/codegraph/observation.json`
 ```json
 {
   "changedFiles": ["skill/hash.mjs"],
@@ -46,7 +46,7 @@ node skill/adapters/codegraph-impact.mjs \
 }
 ```
 
-### `.node-contract/adapters/codegraph/claim.json`
+### `.donegate/adapters/codegraph/claim.json`
 ```json
 {
   "stage": 4,
@@ -57,17 +57,17 @@ node skill/adapters/codegraph-impact.mjs \
     { "path": "skill/hash.mjs", "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" }
   ],
   "artifacts": [
-    { "path": ".node-contract/adapters/codegraph/raw-impact.json", "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824", "kind": "codegraph-impact-raw", "bytes": 248 },
-    { "path": ".node-contract/adapters/codegraph/observation.json", "sha256": "486ea46224d1bb4fb680f34f7c9ad96a8f24ec88be73ea8e5a6c65260e9cb8a7", "kind": "codegraph-observation", "bytes": 146 },
-    { "path": ".node-contract/adapters/codegraph/git-anchor.json", "sha256": "b5bb9d8014a0f9b1d61e21e796d78dccdf1352f23cd32812f4850b878ae4944c", "kind": "git-anchor", "bytes": 134 }
+    { "path": ".donegate/adapters/codegraph/raw-impact.json", "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824", "kind": "codegraph-impact-raw", "bytes": 248 },
+    { "path": ".donegate/adapters/codegraph/observation.json", "sha256": "486ea46224d1bb4fb680f34f7c9ad96a8f24ec88be73ea8e5a6c65260e9cb8a7", "kind": "codegraph-observation", "bytes": 146 },
+    { "path": ".donegate/adapters/codegraph/git-anchor.json", "sha256": "b5bb9d8014a0f9b1d61e21e796d78dccdf1352f23cd32812f4850b878ae4944c", "kind": "git-anchor", "bytes": 134 }
   ],
   "claims": [
     {
-      "text": "变更 skill/hash.mjs 影响 2 个下游文件，明细见 .node-contract/adapters/codegraph/observation.json",
+      "text": "变更 skill/hash.mjs 影响 2 个下游文件，明细见 .donegate/adapters/codegraph/observation.json",
       "checkedBy": "c01/crit-impact-recheck"
     },
     {
-      "text": "全仓检出 0 条循环依赖环路，明细见 .node-contract/adapters/codegraph/observation.json",
+      "text": "全仓检出 0 条循环依赖环路，明细见 .donegate/adapters/codegraph/observation.json",
       "checkedBy": "c01/crit-no-cycles"
     }
   ],

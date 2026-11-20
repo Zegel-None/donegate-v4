@@ -1,7 +1,7 @@
 # 能力块 E · 段位分批生效（T1a/T1b/T1c/T1 · 事件驱动 + 时间兜底「到点不过」）对照评审
 
 **结论**：`局部替代`（只能替「阶段」与「阶段间的产物依赖」，替不了「到期强制/判不过」）。
-**证据路径说明**：`skill\check-rot.mjs` 与 `node-contract\references\门2-判据.md` 不在 V2 工作区，实测在 `V3\tools\check-rot.mjs`、`V3\node-contract\references\门2-判据.md`；`check-cards.mjs` 里没有段表检查（`V3\skill\check-cards.mjs` 全文无 T1/段位），段位相关的是卡文与 `V3\skill\pilot-gate2-audit.mjs`。口述「段表 3/5/8/9」「§15.6 七条」在 V3 成立、V2 已过时。以下 file:line 一律指 V3。
+**证据路径说明**：`skill\check-rot.mjs` 与 `donegate\references\门2-判据.md` 不在 V2 工作区，实测在 `V3\tools\check-rot.mjs`、`V3\donegate\references\门2-判据.md`；`check-cards.mjs` 里没有段表检查（`V3\skill\check-cards.mjs` 全文无 T1/段位），段位相关的是卡文与 `V3\skill\pilot-gate2-audit.mjs`。口述「段表 3/5/8/9」「§15.6 七条」在 V3 成立、V2 已过时。以下 file:line 一律指 V3。
 
 ---
 

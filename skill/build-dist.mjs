@@ -22,7 +22,7 @@ const outIdx = argv.indexOf('--out');
 // 立刻多出 23 处「文档腐化」（实测）——那份检查扫的是仓库里的文档，不该扫构建产物。
 const OUT = resolve(outIdx >= 0
   ? argv[outIdx + 1]
-  : join(ROOT, '..', '_dist', 'zegel-node-contract-' + VERSION));
+  : join(ROOT, '..', '_dist', 'zegel-donegate-' + VERSION));
 if (OUT.startsWith(ROOT + require_sep())) {
   console.log('注意：--out 指在仓库内。tools/check-rot.mjs 会把构建产物里的文档也扫一遍，十二条会红。');
 }
@@ -30,8 +30,8 @@ function require_sep() { return process.platform === 'win32' ? '\\' : '/'; }
 
 // 发什么：原样搬，保持相对位置
 const PAYLOAD = [
-  'node-contract',            // 写方 skill（SKILL.md + 15 张卡）
-  'node-contract-judge',      // 判方 skill
+  'donegate',            // 写方 skill（SKILL.md + 15 张卡）
+  'donegate-judge',      // 判方 skill
   '设计',                      // 规则原文：卡片里 93 处 `../设计/` `../../设计/` 的目标
   'tools',                    // 自检脚本（check-package / verify-spec / check-rot）
   '参考',                      // 设计包引用它的 4 处（67 条矩阵 / 工具审计 / 失效链 / 解法册）

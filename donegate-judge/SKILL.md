@@ -1,8 +1,8 @@
 ---
-name: node-contract-judge
+name: donegate-judge
 description: >-
   判方：只看得见判据原文、base..head 与运行输出，按五项 rubric 判这次改动过不过。
-  NOT for: 写方视角、写代码、改判据、推状态。只能由人手动 /node-contract-judge 调起。
+  NOT for: 写方视角、写代码、改判据、推状态。只能由人手动 /donegate-judge 调起。
 disable-model-invocation: true
 ---
 
@@ -51,5 +51,5 @@ disable-model-invocation: true
 - 退出码四值：[§八](../设计/02-规格.md)
 - 判据三件套与冻结：[§四](../设计/02-规格.md)
 - 变异体状态：[§六](../设计/02-规格.md)
-- 写方那一侧怎么备复核包：[node-contract](../node-contract/SKILL.md)
+- 写方那一侧怎么备复核包：[donegate](../donegate/SKILL.md)
 - 判方结论为什么只降一档采信：[adr/007](../设计/adr/007-自评结论必须降一档并披露.md)

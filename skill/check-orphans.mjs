@@ -112,8 +112,8 @@ const ok = (m) => console.log('  ✓ ' + m);
 
 console.log('一、卡口径（状态与功能树 × 模板-functions）');
 const anchors = [
-  { file: 'node-contract/references/状态与功能树.md', need: ['未登记功能', '孤儿契约逐条列清单', '`retired` 为空', '§17.3 最差的在上'] },
-  { file: 'node-contract/references/模板-functions.json.md', need: ['与文件名一致', '空即红', '声明了没做'] }
+  { file: 'donegate/references/状态与功能树.md', need: ['未登记功能', '孤儿契约逐条列清单', '`retired` 为空', '§17.3 最差的在上'] },
+  { file: 'donegate/references/模板-functions.json.md', need: ['与文件名一致', '空即红', '声明了没做'] }
 ];
 for (const a of anchors) {
   const t = readMaybe(join(ROOT, ...a.file.split('/')));

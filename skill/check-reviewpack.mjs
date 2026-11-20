@@ -8,7 +8,7 @@
 // 守什么：
 //   INV-14（02-规格 §一）：verify pack 只许五类——判据原文（含 assertionId）、契约的 scope 与 why、
 //   完成声称的原文、base..head、运行输出。五类必须齐，出现第六类即红。
-//   判方材料包卡（node-contract/references/判方材料包.md）：出口 1 五类齐、出口 2 清单闭合
+//   判方材料包卡（donegate/references/判方材料包.md）：出口 1 五类齐、出口 2 清单闭合
 //   （MANIFEST 逐行「哈希 + 相对路径」、只列其余文件、不列它自己）、出口 4 无叙述材料
 //   （判据原文以外的部分检索——判据命令与 scope 里可能合法出现这些词）、出口 7 无越界材料。
 //
@@ -276,9 +276,9 @@ if (args[0] === '--pack') {
 }
 
 console.log('一、卡口径（判方材料包.md × INV-14 五类白名单）');
-const cardPath = join(ROOT, 'node-contract', 'references', '判方材料包.md');
+const cardPath = join(ROOT, 'donegate', 'references', '判方材料包.md');
 if (!existsSync(cardPath)) {
-  bad('卡不存在：node-contract/references/判方材料包.md');
+  bad('卡不存在：donegate/references/判方材料包.md');
 } else {
   const ct = readFileSync(cardPath, 'utf8');
   // 五类名 + 白名单两条 + INV-14 出处；卡被改写口径时这里必须红，改口径的人来更新锚点

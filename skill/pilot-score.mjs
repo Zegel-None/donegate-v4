@@ -69,7 +69,7 @@ const allRows = [];
     if (looksLikeSample) {
       // 规格 §2.3 的正规布局是 contracts/<id>/contract.json 或 contracts/contract.json——
       // 这两种目录本身都不是样本根，样本根是项目根。第一版把 contracts/ 当样本，
-      // 于是证据（.node-contract/evidence/…）与总账全落在视野外。
+      // 于是证据（.donegate/evidence/…）与总账全落在视野外。
       const base = basename(p), parent = basename(dirname(p));
       let root = p;
       if (/^contracts?$/i.test(base)) root = dirname(p);

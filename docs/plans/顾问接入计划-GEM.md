@@ -105,7 +105,7 @@
 ### 1. OpenSpec（变更提案与规格生命周期校验）
 - **接法**：**消费者**（我方运行其 CLI 并读取其 JSON/退出码）。
 - **输入**：`openspec/changes/` 下的 proposal 提案、specs 增量规格与代码路径。
-- **输出**：落盘至 **`.node-contract/adapters/openspec/validation.json`**（必须进 `.gitignore`，严禁污染仓库与设计包）。
+- **输出**：落盘至 **`.donegate/adapters/openspec/validation.json`**（必须进 `.gitignore`，严禁污染仓库与设计包）。
 - **失败语义**：
   - 退出码 `0`：变更提案完整、无未定义行为、校验通过。
   - 退出码 `1`：业务校验失败（提案缺字段、schema 不匹配、任务未勾选）。
@@ -117,12 +117,12 @@
   - `fixture-invalid.mjs`：语法破损的 proposal，断言退出码 1，claims 标明未通过。
   - `fixture-missing-upstream.mjs`：故意配置错误的 CLI 路径模拟未安装，**断言必须退 3（无法判断），严禁退 0 或 1**。
 - **登记进 02 §五 的那一行**：
-  `| 2026-11-20 | lead | 接入 OpenSpec 适配器：产出九字段声明至 .node-contract/adapters/openspec/，映射退出码 0/1/2/3，不产状态 | ✓ |`
+  `| 2026-11-20 | lead | 接入 OpenSpec 适配器：产出九字段声明至 .donegate/adapters/openspec/，映射退出码 0/1/2/3，不产状态 | ✓ |`
 
 ### 2. Stryker（变异测试与测试有牙验证 · 替换 mutahunter）
 - **接法**：**消费者**（我方运行 `stryker run`，读取其 JSON 报告，映射至我方 `teeth` 字段）。
 - **输入**：针对目标模块的单测文件及源码切片（不跑全量慢跑）。
-- **输出**：落盘至 **`.node-contract/adapters/stryker/mutation-report.json`**（必须进 `.gitignore`）。
+- **输出**：落盘至 **`.donegate/adapters/stryker/mutation-report.json`**（必须进 `.gitignore`）。
 - **失败语义**：
   - 退出码 `0`：变异体全部被击杀（Mutation Score = 100%），映射我方 `teeth: killed`。
   - 退出码 `1`：存在存活变异体（Survived），测试无牙，映射我方 `teeth: survived`。
@@ -139,7 +139,7 @@
 ### 3. knip（JS/TS 死代码、孤儿文件与未用导出审查）
 - **接法**：**消费者**（运行 `knip --reporter json`，捕获孤儿符号清单）。
 - **输入**：目标目录/文件集合及 `package.json`。
-- **输出**：落盘至 **`.node-contract/adapters/knip/knip-report.json`**（必须进 `.gitignore`）。
+- **输出**：落盘至 **`.donegate/adapters/knip/knip-report.json`**（必须进 `.gitignore`）。
 - **失败语义**：
   - 退出码 `0`：零未用依赖、零孤儿导出、无死代码。
   - 退出码 `1`：发现未用依赖或无入边死导出，映射我方 `claims` 孤儿计数。
@@ -171,7 +171,7 @@
 - **价值**：外部独立验证器（第三方审计 CI、SLSA 验证器）无需了解 DSH 内部细节，仅凭标准的 in-toto 验证库即可离线验真我方的哈希链与执行签名。
 
 ### 3. 先后落地顺序
-1. **第一步（声明结构对齐 · DSSE/in-toto Statement）**：在 `tools/` 出包或交接包生成时，将证据元数据包裹进 `in-toto` 的 Statement 格式（Subject 绑定文件哈希，Predicate 记录 `https://node-contract.dev/attestation/v1`）。
+1. **第一步（声明结构对齐 · DSSE/in-toto Statement）**：在 `tools/` 出包或交接包生成时，将证据元数据包裹进 `in-toto` 的 Statement 格式（Subject 绑定文件哈希，Predicate 记录 `https://donegate.dev/attestation/v1`）。
 2. **第二步（离线轻量验真器）**：写一个 80 行独立的 `verify-attestation.mjs`，零外部依赖，使用 Node 内置 `crypto` 验证 DSSE 签名。
 3. **第三步（生态互通）**：当需要对外发布合规包时，再接入 `cosign` 对 attestation 进行无密钥签名。
 
@@ -189,7 +189,7 @@
 
 ### 第 1 批：OpenSpec 规格提案校验接入
 - **验收条件（命令与断言可判）**：
-  1. **故意改坏映射表**：将适配器中提案状态的映射逻辑改反 → 运行 `node .node-contract/adapters/openspec/test.mjs` 夹具**必须报红**。
+  1. **故意改坏映射表**：将适配器中提案状态的映射逻辑改反 → 运行 `node .donegate/adapters/openspec/test.mjs` 夹具**必须报红**。
   2. **拔掉上游**：临时重命名 openspec 可执行文件 → 适配器**必须退出码 3（无法判断），严禁静默退 0 或 1**。
   3. **改变动作硬指标**：在真实接入后，3 批变更内**必须至少有一次**因 proposal 未定义字段被 OpenSpec 拦截并迫使 AI 补全规格；若 3 批内全是无痛秒过、未改变任何动作，立即判定为冗余链路并执行代码拔除。
 
@@ -237,7 +237,7 @@
    - **是否冲突**：**不冲突**。坚决不建新的预设或独立 Markdown 模板，单一事实源始终维持我方的 `INTENT.md` / `CONSTRAINTS.md`。
 2. **抄 ai-dev-tasks 的前置澄清问题机制**：
    - **抄什么**：在动手写规格/代码前，强制先问 3–5 个带具体选项的澄清问题。
-   - **落到哪个文件**：落入 `skill/03-子代理派工模板.md` 与 `node-contract/SKILL.md` §二 前置步骤。
+   - **落到哪个文件**：落入 `skill/03-子代理派工模板.md` 与 `donegate/SKILL.md` §二 前置步骤。
    - **是否冲突**：**不冲突**。纯派工引导，不改变任何判定状态机与退出码。
 3. **抄 gsd-core 的 plan-checker 独立校验思路**：
    - **抄什么**：执行前由零上下文独立子代理对计划进行验收标准完备性核查。
@@ -250,7 +250,7 @@
 5. **抄 disler/claude-code-hooks-mastery 的 PreToolUse 命令自检思路**：
    - **抄什么**：执行破坏性命令前的规则化参数安全拦截逻辑。
    - **落到哪个文件**：落入 `runner/` 启动进程时的参数白名单校验。
-   - **是否冲突**：**必须严格防护**！现有 `node-contract/SKILL.md` §零明确声明「没有钩子、没有拦截器」，且 `tools/` 改动必须走勘误分支。因此**绝不建立 `tools/hooks.ps1` 全局拦截器**，仅作为 runner 内部执行前的防御性检查，不违背零拦截器声明。
+   - **是否冲突**：**必须严格防护**！现有 `donegate/SKILL.md` §零明确声明「没有钩子、没有拦截器」，且 `tools/` 改动必须走勘误分支。因此**绝不建立 `tools/hooks.ps1` 全局拦截器**，仅作为 runner 内部执行前的防御性检查，不违背零拦截器声明。
 6. **抄 Aider 的 repomap 符号排序与 Token 预算节流算法**：
    - **抄什么**：基于 PageRank 与引用重要性排序压缩代码地图，放进固定预算。
    - **落到哪个文件**：落入已有的 `skill/check-symbols.mjs` 符号分析层。
@@ -265,7 +265,7 @@
    - **是否冲突**：**不冲突**。完美填补 M-19 规格空白，彻底防范 AI 凭空捏造审查意见。
 9. **抄 EGM 人格的反谄媚条款（Anti-Flattery）**：
    - **抄什么**：禁止默认同意、禁止形容词夸赞、先批后赞、必须列出最强反论、单次只问一个问题。
-   - **落到哪个文件**：落入 `node-contract-judge/SKILL.md` 判方执行规则。
+   - **落到哪个文件**：落入 `donegate-judge/SKILL.md` 判方执行规则。
    - **是否冲突**：**不冲突**。提升判方攻击性与独立性。
 10. **抄 EGM TEST.md 协议清单体例**：
     - **抄什么**：每个操作卡配套一份协议验证清单，写明真实执行每一步的预期现象。
@@ -294,7 +294,7 @@
 ## 九、要业主拍的一句话（严格限制在 3 条以内，仅限接入直接相关）
 
 1. **开源许可证铁律**：是否批准「**全项目外部顾问严格限定仅接 MIT / Apache-2.0 / ISC 宽松开源许可；凡 AGPL / GPL / 商业限制许可一律一票淘汰，变异测试正式以 Stryker (MIT) 替代 mutahunter (AGPL-3.0)**」？
-2. **适配器落盘与隔离规范**：是否批准「**所有外部适配器产物统一定位到仓库内的 `.node-contract/adapters/<工具名>/` 目录，并强制追加进 `.gitignore` 确保绝不污染版本库与设计包**」？
+2. **适配器落盘与隔离规范**：是否批准「**所有外部适配器产物统一定位到仓库内的 `.donegate/adapters/<工具名>/` 目录，并强制追加进 `.gitignore` 确保绝不污染版本库与设计包**」？
 3. **硬淘汰制与动作改变指标**：是否批准「**外部顾问实行硬淘汰制——拔掉或上游损坏必退 3，且在落地 3 批内必须至少有 1 次真正改变我方动作（如成功阻断非法变更），否则该接线立即拔除**」？
 
 ---

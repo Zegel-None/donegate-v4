@@ -115,8 +115,8 @@ const ok = (m) => console.log('  ✓ ' + m);
 
 console.log('一、卡口径（模板-INTENT × 门0 的 0.1）');
 const anchors = [
-  { file: 'node-contract/references/模板-INTENT.md', need: ['## 为什么做', '## 服务谁', '## 什么算成功', '## 明确不做什么', '冒烟命令：', '正好四个且与骨架逐字相同'] },
-  { file: 'node-contract/references/门0-起手.md', need: ['不以「不许」「必须」开头的行，记「未通过」', '一条有效条目都没有也记「未通过」'] }
+  { file: 'donegate/references/模板-INTENT.md', need: ['## 为什么做', '## 服务谁', '## 什么算成功', '## 明确不做什么', '冒烟命令：', '正好四个且与骨架逐字相同'] },
+  { file: 'donegate/references/门0-起手.md', need: ['不以「不许」「必须」开头的行，记「未通过」', '一条有效条目都没有也记「未通过」'] }
 ];
 for (const a of anchors) {
   const t = readMaybe(join(ROOT, ...a.file.split('/')));

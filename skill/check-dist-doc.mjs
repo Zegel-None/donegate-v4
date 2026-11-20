@@ -35,7 +35,7 @@ const collectLinks = (files) => {
 };
 
 // ── 实际值 ──
-const cards = readdirSync(join(ROOT, 'node-contract', 'references')).filter((x) => x.endsWith('.md'));
+const cards = readdirSync(join(ROOT, 'donegate', 'references')).filter((x) => x.endsWith('.md'));
 const actual = {};
 actual['操作卡'] = cards.length;
 actual['模板'] = cards.filter((x) => x.startsWith('模板-')).length;
@@ -44,7 +44,7 @@ actual['调研文件'] = readdirSync(join(ROOT, '参考'), { recursive: true }).
 actual['缺口'] = (readFileSync(join(ROOT, 'skill', '10-规格缺口定论（技能版）.md'), 'utf8').match(/^\| \*\*G-\d\d\*\* /gm) || []).length;
 
 // 卡片与路由器里指向包内其它目录的相对链接（所有以 .. 开头的）
-const cardLinks = collectLinks([...walkMd(join(ROOT, 'node-contract', 'references')), join(ROOT, 'node-contract', 'SKILL.md')]).filter((l) => l.to.startsWith('..'));
+const cardLinks = collectLinks([...walkMd(join(ROOT, 'donegate', 'references')), join(ROOT, 'donegate', 'SKILL.md')]).filter((l) => l.to.startsWith('..'));
 actual['外链'] = cardLinks.length;
 actual['外链指向设计'] = cardLinks.filter((l) => /^\.\.\/(\.\.\/)?设计\//.test(l.to)).length;
 
@@ -66,8 +66,8 @@ const deadIn = (dirs) => {
   rmSync(tmp, { recursive: true, force: true });
   return dead;
 };
-actual['两个目录死链'] = deadIn(['node-contract', 'node-contract-judge']);
-actual['四个目录死链'] = deadIn(['node-contract', 'node-contract-judge', '设计', 'skill']);
+actual['两个目录死链'] = deadIn(['donegate', 'donegate-judge']);
+actual['四个目录死链'] = deadIn(['donegate', 'donegate-judge', '设计', 'skill']);
 
 // ── README 里的声称 ──
 const claims = [];

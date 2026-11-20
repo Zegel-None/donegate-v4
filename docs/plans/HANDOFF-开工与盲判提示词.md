@@ -6,7 +6,7 @@
 
 ## 一、Lead 本地合入、签批与推送（本机执行）
 
-1. 确认 `.gitignore` 包含 `.node-contract/adapters/`。
+1. 确认 `.gitignore` 包含 `.donegate/adapters/`。
 2. 审阅 `skill/02-统一规范.md` §五 末尾两条新增的 V4 架构规则（砂浆适配器协议 v1、证据树哈希与仓库自包含），确认无误后将 `待签` 改为 `✓`。
 3. 在仓库根目录执行以下验证并推送：
 

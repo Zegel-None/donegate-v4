@@ -30,23 +30,23 @@
 
 ## 怎么装（两种，选一种）
 
-安装前你先认识一个词：技能根。DSH（DeepSeek Harness）从「技能根」目录加载技能，目录带上 `SKILL.md` 才算一个技能；所谓技能根，指直接子目录就是 `node-contract/` 与 `node-contract-judge/` 的那一层。两种方式的差别只是技能根放在哪，不是要不要多套一层：**多套一层，加载器永远扫不到，而且不留任何日志。**
+安装前你先认识一个词：技能根。DSH（DeepSeek Harness）从「技能根」目录加载技能，目录带上 `SKILL.md` 才算一个技能；所谓技能根，指直接子目录就是 `donegate/` 与 `donegate-judge/` 的那一层。两种方式的差别只是技能根放在哪，不是要不要多套一层：**多套一层，加载器永远扫不到，而且不留任何日志。**
 
 **方式 A（推荐）：整包解到一个固定目录，把它当技能根，写进 `customSkillDirs`。**
 
-1. 解压到例如 `D:\skills\node-contract-{{VERSION}}\`；解出来的那一层里应当直接看到 `node-contract/`、`设计/`、`tools/` 等目录。
+1. 解压到例如 `D:\skills\donegate-{{VERSION}}\`；解出来的那一层里应当直接看到 `donegate/`、`设计/`、`tools/` 等目录。
 2. 在 DSH 的 profile patch 文件（`%DSH_HOME%\profiles\web\cordis.patch.yml`，没有就新建）里加：
 
 ```yaml
 - id: skill
   config:
     customSkillDirs:
-      - D:\skills\node-contract-{{VERSION}}
+      - D:\skills\donegate-{{VERSION}}
 ```
 
 3. 重启 DSH 或等目录刷新。装好后，卡片（技能里的操作卡）里的相对链接天然全部可达，也不必往 `~/.dsh/skills/` 里塞 123 个调研文件。
 
-**方式 B：把包里的东西直接摊到 `%DSH_HOME%\skills\`（技能根本身）。** `~/.dsh/skills/` 下只有带 `SKILL.md` 的目录才算技能，别的只是普通文件，所以要把 `node-contract/`、`node-contract-judge/`、`设计/`、`skill/`、`参考/`、`归档/`、`tools/`、`README.md` 一起放进去，而不是把整个包目录再放进去，那就是多套一层。
+**方式 B：把包里的东西直接摊到 `%DSH_HOME%\skills\`（技能根本身）。** `~/.dsh/skills/` 下只有带 `SKILL.md` 的目录才算技能，别的只是普通文件，所以要把 `donegate/`、`donegate-judge/`、`设计/`、`skill/`、`参考/`、`归档/`、`tools/`、`README.md` 一起放进去，而不是把整个包目录再放进去，那就是多套一层。
 
 怎么选：你只想给自己这台机器用、不想改配置，选 B；想装到固定位置、多个项目共用、或不想往 `skills/` 塞调研文件，选 A（推荐）。
 
@@ -71,8 +71,8 @@ node skill/check-skills.mjs --root <技能根>   # 技能真的能被加载吗
 
 | 路径 | 是什么 |
 |---|---|
-| `node-contract/` | 写方技能：路由器加 15 张操作卡（门 0–5、交接包、状态与功能树，另外还有 6 张模板） |
-| `node-contract-judge/` | 判方技能：只能手打 `/node-contract-judge` 调起，材料受限、只答 pass/fail/unknown |
+| `donegate/` | 写方技能：路由器加 15 张操作卡（门 0–5、交接包、状态与功能树，另外还有 6 张模板） |
+| `donegate-judge/` | 判方技能：只能手打 `/donegate-judge` 调起，材料受限、只答 pass/fail/unknown |
 | `设计/` | 规则原文（02-规格、07-结论、adr 等）；卡片引用的规则节号在这里 |
 | `tools/` | 三条自检脚本，分别查结构、规则、文档腐化 |
 | `LICENSE`、`CHANGELOG.md` | MIT 授权文本与版本变更记录 |

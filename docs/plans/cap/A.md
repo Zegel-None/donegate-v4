@@ -9,7 +9,7 @@
 | A1 | `frozenHashOf(obligation)`：去 `frozenHash`/`teeth`/`signedBy` → `sortKeysDeep` 键名递归字典序 → `JSON.stringify` 紧凑 → UTF-8 SHA-256 hex | §2.4 的 `frozenHash`（"判据内容的哈希"）；G-09 精确化 | `skill/hash.mjs:33-36`，排序在 `:18-22`，sha 在 `:12` |
 | A2 | 为什么排 `signedBy` 不排 `scopeAck`：签名元数据不属内容；`scopeAck` 属内容（G-10 顺序：先确认→算哈希→签字） | ADR-003；G-10 | `skill/hash.mjs:25-32`、`skill/10-规格缺口定论（技能版）.md:197,202-203,232` |
 | A3 | 红测：换签名人不改哈希；改 `scopeAck` 必变哈希；键序无关 | 判据必须能红 | `skill/hash-fixtures.mjs:36-43`、`tests/hash.test.mjs:57-72` |
-| A4 | 三步算法逐字入卡（不许自己发明） | §15.1 2.2 | `node-contract/references/模板-contract.json.md:19-23` |
+| A4 | 三步算法逐字入卡（不许自己发明） | §15.1 2.2 | `donegate/references/模板-contract.json.md:19-23` |
 | A5 | `signedBy` 空着 = 未冻结，门 2 不过；`scopeAck.by` 不许是写方自己 | §2.4:149、§15.1:1115 | `模板-contract.json.md:25`、`门2-判据.md:17,32` |
 | A6 | 冻结不符 → **无法判断**（INV-06），不是「过期」 | ADR-003:20、§11.1:939 | `设计/adr/003-判据必须冻结且人签.md:20`、`设计/02-规格.md:939` |
 | A7 | 冻结**顺序**核验：`run.criteriaHash === frozen`；criteria 变了负样本必须被 ② 拒 | §8.2.2 ② | `tools/verify-spec.mjs:206-224`、负样本 2 在 `:283-302` |

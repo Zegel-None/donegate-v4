@@ -138,9 +138,9 @@ const ok = (m) => console.log('  ✓ ' + m);
 
 console.log('一、产品口径锚点（决策记录那条线：何时写 / 补记录不改哈希 / 判方例外附上）');
 const 锚点 = [
-  { file: 'node-contract/SKILL.md', need: ['7. **写决策记录**', '只在这一轮改了判据、边界或意图时写'] },
-  { file: 'node-contract/references/门0-起手.md', need: ['打开最近一条决策记录', '补记录，不要改哈希去凑'] },
-  { file: 'node-contract/references/判方材料包.md', need: ['把决策记录附进来', '§7.2'] }
+  { file: 'donegate/SKILL.md', need: ['7. **写决策记录**', '只在这一轮改了判据、边界或意图时写'] },
+  { file: 'donegate/references/门0-起手.md', need: ['打开最近一条决策记录', '补记录，不要改哈希去凑'] },
+  { file: 'donegate/references/判方材料包.md', need: ['把决策记录附进来', '§7.2'] }
 ];
 for (const a of 锚点) {
   const p = join(ROOT, ...a.file.split('/'));

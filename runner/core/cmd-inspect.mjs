@@ -1,11 +1,12 @@
 // 健康自检 H1–H3、项目总账与缺口盘点命令（status / gaps，<= 350 行聚焦子模块）
 import { existsSync, mkdirSync, rmSync, statfsSync, writeFileSync } from 'node:fs';
+import { spawn } from 'node:child_process';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readJsonStrict } from '../../skill/io.mjs';
 import { materialFingerprintOf } from '../../skill/hash.mjs';
 import { computeProjectStatus } from './gates.mjs';
-import { exportDashboardHtml } from './dashboard.mjs';
+import { exportDashboardHtml, openInSystemBrowser } from './dashboard.mjs';
 import { renderProgressBlock } from './progress.mjs';
 import { collectCodeFilesForCoverage, computeThreeColorEdges } from './graph-edges.mjs';
 
@@ -177,12 +178,27 @@ export function cmdStatus(projectRoot, opts = {}) {
     lines.push('```');
   }
 
-  if (opts.html) {
-    const outHtml = resolve(projectRoot, opts.html);
+  if (opts.html || opts.open || opts.serve) {
+    const outHtml = resolve(projectRoot, typeof opts.html === 'string' ? opts.html : join('.donegate', 'dashboard.html'));
     const { codeFiles } = collectCodeFilesForCoverage(projectRoot);
     const edges = computeThreeColorEdges(projectRoot, st.contracts.filter((c) => !c.retired), codeFiles);
     exportDashboardHtml(projectRoot, outHtml, { statusData: st, edges });
-    lines.push(`HTML 面板已写出：${relative(projectRoot, outHtml)}`);
+    if (opts.html) lines.push(`HTML 面板已写出：${relative(projectRoot, outHtml)}`);
+    if (opts.open || opts.serve) {
+      const srvScript = join(CMDB_REPO, 'runner', 'atlas', 'serve-atlas.mjs');
+      const drRes = exportDashboardHtml(projectRoot, outHtml, { statusData: st, edges });
+      const livePort = drRes.atlas?.project?.livePort || 43180;
+      try {
+        const ch = spawn(process.execPath, [srvScript, '--root', projectRoot, '--port', String(livePort)], { detached: true, stdio: 'ignore' });
+        ch.unref();
+      } catch { /* 非致命降级，不影响主状态 */ }
+      if (opts.open) {
+        openInSystemBrowser(`http://127.0.0.1:${livePort}/`);
+        lines.push(`已在浏览器打开全景沙盘（支持点右上角实时刷新）：http://127.0.0.1:${livePort}/ （离线副本：${relative(projectRoot, outHtml)}）`);
+      } else {
+        lines.push(`全景沙盘实时刷新服务已就绪：http://127.0.0.1:${livePort}/`);
+      }
+    }
   }
 
   return { exitCode: 0, stdout: lines.join('\n'), status: st, health };

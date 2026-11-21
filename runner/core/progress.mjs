@@ -440,7 +440,7 @@ export function renderProgressBlock(projectRoot, opts = {}) {
     const dr = exportDashboardHtml(projectRoot, dashOut, { statusData: snap.statusData, totalPct: snap.totalPct });
     if (dr.ok) {
       const hash = opts.focusContractId ? `#focus=${opts.focusContractId}` : '';
-      lines.push(`全景看板：.donegate/dashboard.html${hash}（浏览器打开可折叠/搜索/查 1-Hop 依赖）`);
+      lines.push(`全景看板：.donegate/dashboard.html${hash}（双击用浏览器打开：大白话查看全部功能、前后配合与支线进度）`);
     }
   }
 

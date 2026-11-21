@@ -16,13 +16,13 @@ Upstream: **未推送**——两仓的 `origin/main` 仍停在接手前的提交
 本轮完成了清理运行痕迹后的全仓独立复核与加固：
 1. 修复了 `runner/core/gates.mjs` 缺少 `criteriaHash` 比对的证据防伪洞，补齐了 `G-10` 禁止写方/AI 自签校验、门 `0.3` 真实缺口前三位传入、门 `2.5` 排除 `human` 判据与门 `2.6` 项目级 `spansContracts` 判定；
 2. 补齐了本仓五个契约（共 22 条判据，全部保持 `provisional: true` 待业主签字）的 `正常/边界/异常` 三类输入覆盖、`spansContracts` 与 `breakPatch`，并在 `decisions/` 新增记录写入当前 `INTENT.md` 与 `CONSTRAINTS.md` 哈希；
-3. 修正了 `ledger.json` 中 11 块未接线 `advisory` 砖头的 `actionsChanged: 0` 淘汰记账，补齐了 18 套适配器负样本夹具的「退出码 + `stderr` 原因」双重断言，新增 `skill/check-ai-habits.mjs` 六项硬门禁并入 `--self-check`（共 20 项全绿）。
+3. 修正了 `ledger.json` 中 11 块未接线 `advisory` 砖头的 `actionsChanged: 0` 淘汰记账，补齐了 18 套适配器负样本夹具的「退出码 + `stderr` 原因」双重断言，新增 `skill/check-ai-habits.mjs` 六项硬门禁并入 `--self-check`（共 21 项全绿）。
 
 **注意（净仓读数口径）**：因 `.donegate/` 运行痕迹不入版本库，任何刚克隆或刚清理过的干净仓库在重跑采证前，`donegate status` 现算读数必然是 **「本轮 22 项：通过 0、未通过 0、未验证 22、过期 0、无法判断 0、不稳定 0」**，`donegate gaps` 为 **27 条**（22 条 `unverified` + 5 条 `orphan-contract`）。
 
 ## Decisions made (with rationale)
 
-完整的十三条决策记录在 `decisions/` 里（只许新增，由 `check-decisions.mjs` 守 `INV-13`），核心结论如下：
+完整的十四条决策记录在 `decisions/` 里（只许新增，由 `check-decisions.mjs` 守 `INV-13`），核心结论如下：
 
 - **给砖头声明加「挂靠」门禁（`check-brick-liveness`）**：防止 `checkedBy` 指向不存在契约时孤儿声明静默全绿。
 - **十八块砖按「只接有用的」分层**：接线 7 块硬底线砖（`brick-observations` 8 条判据），其余 11 块显式登记为 `advisory` 且在 `ledger.json` 如实记 `actionsChanged: 0` 接受三批淘汰考核。
@@ -40,7 +40,7 @@ Upstream: **未推送**——两仓的 `origin/main` 仍停在接手前的提交
 | 本仓契约 | 5 个、共 22 条判据（全部 `provisional: true` 未冻结，三类输入与 `breakPatch` 已备齐） |
 | 外部砖头 | 22 块（已接线 7 块、advisory 15 块） |
 | 门禁脚本 | 22 个 `skill/check-*.mjs` + 3 个 `tools/*.mjs` |
-| 提交前自检 | **20 项**（`node skill/check-escapes.mjs --self-check` 全绿） |
+| 提交前自检 | **21 项**（`node skill/check-escapes.mjs --self-check` 全绿） |
 
 ## In progress
 
@@ -61,7 +61,7 @@ Upstream: **未推送**——两仓的 `origin/main` 仍停在接手前的提交
 ```bash
 git status --porcelain                                        # 期望输出为空（干净树）
 git branch --show-current                                     # 期望 deepseek
-node skill/check-escapes.mjs --self-check                     # 期望 20 项全过，末行 RESULT: PASS
+node skill/check-escapes.mjs --self-check                     # 期望 21 项全过，末行 RESULT: PASS
 node skill/check-escapes.mjs --self-check --project .         # 期望 PASS，并打印项目级漏网与 status 核查通过
 node runner/self-test.mjs                                     # 期望 11/11 符合预期
 node runner/donegate-fixtures.mjs                             # 期望十二条命令端到端 PASS

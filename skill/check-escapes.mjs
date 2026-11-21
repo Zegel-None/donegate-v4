@@ -428,6 +428,7 @@ if (has('--self-check')) {
     ['skill/check-module-integrity.mjs', ['--red-self-test']],
     ['skill/install-hooks.mjs', ['--red-self-test']],
     ['skill/new-adapter.mjs', ['--self-test']],
+    ['runner/atlas-fixtures.mjs', []],
     ['skill/gen-feature-overview.mjs', ['--check']],
     ['skill/check-escapes.mjs', []],
     ['skill/check-escapes.mjs', ['--red-self-test']],

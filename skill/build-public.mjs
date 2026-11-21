@@ -35,6 +35,8 @@ const PAYLOAD = [
   ['runner/run-criterion.mjs', '判据执行器：三件套哈希链与脏树校验'],
   ['runner/run-stage.mjs', '阶段执行入口'],
   ['runner/core', '判定核内部实现：防篡改账本、六道门、隔离探测、三色图'],
+  ['runner/atlas', '活体全景沙盘：全栈功能盘点、跨语言调用桥接、支线雷达与谷歌风双主题实时刷新工作台'],
+  ['runner/atlas-fixtures.mjs', '全景沙盘全栈测绘与实时刷新自检夹具'],
   ['skill/adapters', '砂浆层：外部工具适配器（Mortar Protocol v1.1）'],
   ['adapters.registry.json', '适配器注册表（冻结 stage / checkedBy / 盲区）'],
   ['ledger.json', '砖头入网台账（3 批硬淘汰制）'],

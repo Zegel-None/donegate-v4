@@ -516,7 +516,7 @@ export function auditModuleIntegrity(rootDir, opts = {}) {
 
 
   // M6：公共原语反手搓门禁与核心子模块行数棘轮
-  const CORE_SPLIT_RE = /^runner\/core\/(?:cmd-[a-z-]+|commands-[ab]|gates|project-loader|state-calc|gate-checks|graph-edges)\.mjs$/;
+  const CORE_SPLIT_RE = /^runner\/(?:core\/(?:cmd-[a-z-]+|commands-[ab]|gates|project-loader|state-calc|gate-checks|graph-edges)|atlas\/[a-z-]+)\.mjs$/;
   for (const [f, info] of parsedMap.entries()) {
     const rel = relative(rootDir, f).split(sep).join('/');
     const rawSrc = readFileSync(f, 'utf8');

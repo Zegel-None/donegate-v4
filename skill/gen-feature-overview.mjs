@@ -151,7 +151,8 @@ const SHARED_LIBS = [
   ['skill/io.mjs', '严格 UTF-8（自动剥 BOM）JSON 与文本安全读取'],
   ['skill/fs-walk.mjs', '跨平台受控目录递归遍历与扩展名过滤'],
   ['skill/assert.mjs', '零依赖自检与夹具计数器断言原语'],
-  ['skill/schema-lite.mjs', '零依赖契约与 JSON 对象结构校验']
+  ['skill/schema-lite.mjs', '零依赖契约与 JSON 对象结构校验'],
+  ['runner/atlas/humanize.mjs', '全景沙盘大白话翻译器与一键发给 AI 自然语言指令生成器']
 ];
 function extractExports(relFile) {
   const full = join(ROOT, relFile);

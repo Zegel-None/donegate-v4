@@ -1,52 +1,65 @@
-// 生成 DSH Bundle 的 package.json、Windows/POSIX 自适应 cordis.patch.yml 与服务端入口（<= 220 行）
+// 生成符合 DSH 创造模式 (dsh-doc) 规范的 package.json、Windows/POSIX 自适应 cordis.patch.yml 与服务端入口（<= 220 行）
 import { normalizeSlashes, toSafeFileUrl } from './win-paths.mjs';
+
+export const DSH_BUNDLE_NAME = '@local/dsh-donegate';
 
 export function renderDshBundlePackageJson() {
   return JSON.stringify({
-    name: 'dsh-donegate',
+    name: DSH_BUNDLE_NAME,
     version: '0.4.0',
     private: true,
     license: 'MIT',
-    description: 'DoneGate V4 (完结门) native Web UI bundle for DeepSeek Harness: visual kanban, deterministic workflow gates, and Quote-driven Super-Agent dispatch.',
+    description: 'DoneGate V4 workbench bundle for DeepSeek Harness Web UI: visual kanban, deterministic workflow gates, and quote-driven Super-Agent dispatch.',
+    icon: './icon.svg',
     type: 'module',
     main: 'lib/index.js',
     exports: {
       '.': './lib/index.js',
       './client': './lib/client.js',
+      './locale/*.json': './locale/*.json',
+      './icon': './icon.svg',
+      './cordis.patch.yml': './cordis.patch.yml',
       './package.json': './package.json'
     },
-    files: ['lib', 'cordis.patch.yml', 'skills'],
+    files: [
+      'lib',
+      'cordis.patch.yml',
+      'locale/*.json',
+      'docs',
+      'icon.svg',
+      'skills'
+    ],
     dsh: {
       bundle: {
         patch: './cordis.patch.yml'
       },
       client: {
         platform: 'web',
+        immediately: true,
         inject: [
           '@deepseek-ai/dsh-client-locale',
-          '@deepseek-ai/dsh-client-ui-renderer',
+          '@deepseek-ai/dsh-client-ui-sessions',
           '@deepseek-ai/dsh-client-ui-conversation',
           '@deepseek-ai/dsh-client-ui-slots'
         ]
-      },
-      manifestVersion: 1
+      }
     },
     engines: {
       node: '>=22.19.0 || >=24.0.0',
-      dsh: '>=0.2.1-alpha.2'
+      dsh: '^0.2.2-alpha.2'
     }
   }, null, 2) + '\n';
 }
 
 export function renderDshBundleCordisPatch(projectRoot) {
   const safeRoot = normalizeSlashes(projectRoot);
-  return `# DoneGate V4 (完结门) DSH Web Bundle 配置层（自动识别 Windows pwsh-sandbox 与 Linux/macOS bash-sandbox）
+  return `# DoneGate V4 (完结门) DSH Web Bundle 编排补丁（遵循 dsh-doc 规范，自动适配 Windows pwsh-sandbox 与 Linux/macOS bash-sandbox）
 - insert:
     - id: dsh-donegate
-      name: dsh-donegate
+      name: '${DSH_BUNDLE_NAME}'
       config:
         projectRoot: "${safeRoot}"
-    - id: dsh-donegate-router-preset
+    - id: preset-donegate-router
       name: '@deepseek-ai/dsh-agent-preset'
       config:
         id: dsh-donegate-router
@@ -85,7 +98,7 @@ export function renderDshBundleCordisPatch(projectRoot) {
                   modelSelection: true
                   modelDiscovery: true
                   agentPreset: dsh-donegate-worker
-    - id: dsh-donegate-worker-preset
+    - id: preset-donegate-worker
       name: '@deepseek-ai/dsh-agent-preset'
       config:
         id: dsh-donegate-worker
@@ -133,7 +146,7 @@ export function renderDshBundleCordisPatch(projectRoot) {
             name: '@deepseek-ai/dsh-skill-filesystem'
           - id: tool-skill
             name: '@deepseek-ai/dsh-tool-skill'
-    - id: dsh-donegate-judge-preset
+    - id: preset-donegate-judge
       name: '@deepseek-ai/dsh-agent-preset'
       config:
         id: dsh-donegate-judge
@@ -158,8 +171,7 @@ export function renderDshBundleCordisPatch(projectRoot) {
 export function renderDshHostIndexJs(projectRoot) {
   const routesModuleUrl = toSafeFileUrl(`${normalizeSlashes(projectRoot).replace(/\/+$/, '')}/runner/dsh/host-routes.mjs`);
   const cleanRoot = normalizeSlashes(projectRoot);
-  return `// DSH 0.2.2-rc.5 Host 端插件入口（自动通过 file:// URL 安全加载 Windows/POSIX 下的完结门内核路由）
-export const name = 'dsh-donegate';
+  return `// DSH 0.2.2-rc.5 Host 端插件入口（遵循 dsh-doc 单一 apply 导出规范，通过 file:// URL 安全加载 Windows/POSIX 完结门路由）
 export const inject = ['webServer'];
 
 export async function apply(ctx, config) {
@@ -192,9 +204,6 @@ export async function apply(ctx, config) {
   });
 
   ctx.effect(() => () => { disposeRoute(); });
-  if (ctx.logger && typeof ctx.logger.info === 'function') {
-    ctx.logger.info('dsh-donegate mounted at /donegate/api/* (projectRoot=%s)', root);
-  }
 }
 `;
 }

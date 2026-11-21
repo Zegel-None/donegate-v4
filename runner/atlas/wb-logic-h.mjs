@@ -1,6 +1,8 @@
 // 工作台交互逻辑分片 H（零外网依赖单文件工作台分片模块，严格 <= 300 行）
 export function buildWbLogicH() {
   return [
+  "          </div>",
+  "        `;",
   "        footEl.innerHTML = `<button type=\"button\" class=\"ghost-btn w-full justify-center\" data-rail-tab=\"workflows\">返回工作流方案包</button>`;",
   "        return;",
   "      }",
@@ -243,8 +245,6 @@ export function buildWbLogicH() {
   "                        type=\"button\"",
   "                        data-action=\"toggle-slot\"",
   "                        data-node=\"${esc(node.id)}\"",
-  "                        data-idx=\"${idx}\"",
-  "                        data-tip=\"点击圆点开关该转接功能（关闭后对应接口与连线变灰）\"",
-  "                        class=\"w-3.5 h-3.5 rounded-full flex items-center justify-center shrink-0 hover:scale-110\""
+  "                        data-idx=\"${idx}\""
   ].join('\n');
 }

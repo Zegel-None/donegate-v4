@@ -6,11 +6,12 @@
 //   M2 · 相对导入存在性与磁盘真实大小写匹配（readdirSync 逐级核对）：防 Windows NTFS 大小写不敏感掩盖 Linux 崩溃；
 //   M3 · 跨文件 ESM 具名导出绑定对齐：防小模型改了被调方函数名却漏改 import { fn } 调用方；
 //   M4 · 幻觉 npm 包与非法 node: 内置子路径拦截：未在 package.json 声明且不在 node:module builtinModules 即判红；
-//   M5 · 全仓受控 JSON / JSONL 配置与台账语法校验：防小模型手改 JSON 留尾逗号、塞 // 注释或截断大括号。
+//   M5 · 全仓受控 JSON / JSONL 配置与台账语法校验：防小模型手改 JSON 留尾逗号、塞 // 注释或截断大括号；
+//   M6 · 公共原语防手搓与核心子模块体积棘轮：具体适配器必须委托 _shared.mjs（<=90 行、禁直引 crypto/child_process），非底座禁手搓 createHash("sha256")，runner/core 拆分子模块 <=350 行。
 //
 // 用法：
 //   node skill/check-module-integrity.mjs [--root <项目根>]     核验指定项目源码与配置树
-//   node skill/check-module-integrity.mjs --red-self-test       真实仓库核验 + 6 组小模型断链必红夹具
+//   node skill/check-module-integrity.mjs --red-self-test       真实仓库核验 + 7 组小模型断链与手搓必红夹具
 //
 // 退出码（§八 四值）：0 全部通过 / 1 检出语法、路径大小写、导出断链、幻觉依赖或坏 JSON / 3 目录不可读
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -513,6 +514,48 @@ export function auditModuleIntegrity(rootDir, opts = {}) {
     }
   }
 
+
+  // M6：公共原语反手搓门禁与核心子模块行数棘轮
+  const CORE_SPLIT_RE = /^runner\/core\/(?:cmd-[a-z-]+|commands-[ab]|gates|project-loader|state-calc|gate-checks|graph-edges)\.mjs$/;
+  for (const [f, info] of parsedMap.entries()) {
+    const rel = relative(rootDir, f).split(sep).join('/');
+    const rawSrc = readFileSync(f, 'utf8');
+    const lines = rawSrc.split(/\r?\n/).length;
+
+    if (/^skill\/adapters\/(?!_)[^/]+\.mjs$/.test(rel)) {
+      if (lines > 90) {
+        fails.push(`M6 具体适配器超长疑似手搓样板 (${rel})：当前 ${lines} 行 > 上限 90 行（请委托 ./_shared.mjs 的 runMortarAdapter）`);
+      }
+      if (!info.imports.some((imp) => imp.spec === './_shared.mjs')) {
+        fails.push(`M6 具体适配器未调用公共底座 (${rel})：必须从 ./_shared.mjs 导入 runMortarAdapter`);
+      }
+      for (const imp of info.imports) {
+        if (/^(?:node:)?(?:crypto|child_process)$/.test(imp.spec)) {
+          fails.push(`M6 具体适配器越权直引底层模块 (${rel} -> "${imp.spec}")：请统一通过 ./_shared.mjs 调用`);
+        }
+      }
+      if (/status['"]\s*,\s*['"]--porcelain/.test(rawSrc)) {
+        fails.push(`M6 具体适配器重复手写脏树检查 (${rel})：git status --porcelain 已由 ./_shared.mjs 统一接管`);
+      }
+    }
+
+    if (/^(?:runner|skill)\/.*\.mjs$/.test(rel) &&
+        rel !== 'skill/hash.mjs' &&
+        rel !== 'skill/adapters/_shared.mjs' &&
+        !/(?:-fixtures\.mjs$|^skill\/pilot-|^skill\/check-module-integrity\.mjs$|^skill\/check-commit-hygiene\.mjs$)/.test(rel)) {
+      const stripped = rawSrc.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
+      if (/\bcreateHash\s*\(\s*['"]sha256['"]\s*\)/.test(stripped)) {
+        fails.push(`M6 禁止业务脚本重复手搓 SHA-256 (${rel})：请复用 skill/hash.mjs 的 sha256() 或 _shared.mjs 的 shaBytes()`);
+      }
+    }
+
+    if (CORE_SPLIT_RE.test(rel) && lines > 350) {
+      fails.push(`M6 核心拆分子模块行数回潮 (${rel})：当前 ${lines} 行 > 上限 350 行`);
+    } else if (/^runner\/core\/[^/]+\.mjs$/.test(rel) && lines > 500) {
+      fails.push(`M6 核心目录模块超上限 (${rel})：当前 ${lines} 行 > 上限 500 行`);
+    }
+  }
+
   return { exitCode: fails.length > 0 ? 1 : 0, fails, scannedFiles: jsFiles.length, jsonFilesCount: jsonFiles.length };
 }
 
@@ -579,11 +622,23 @@ function runRedSelfTest(rootDir) {
     const r6 = auditModuleIntegrity(p6);
     t('必红样本 6 (M5)：JSON 配置含尾逗号或注释语法损坏 → 必红退 1',
       r6.exitCode === 1 && r6.fails.some((x) => x.startsWith('M5')));
+
+    const p7 = mkProj('handroll', {
+      'skill/adapters/_shared.mjs': 'export function runMortarAdapter() {}\n',
+      'skill/adapters/rogue.mjs': 'import { spawnSync } from "node:child_process";\nexport const x = spawnSync;\n',
+      'runner/dup-hash.mjs': 'import { createHash } from "node:crypto";\nexport const h = (s) => createHash("sha256").update(s).digest("hex");\n'
+    });
+    const r7 = auditModuleIntegrity(p7);
+    t('必红样本 7 (M6)：适配器绕过 _shared.mjs 直引 child_process 或业务层重复手搓 createHash("sha256") → 必红退 1',
+      r7.exitCode === 1 &&
+      r7.fails.some((x) => x.includes('未调用公共底座')) &&
+      r7.fails.some((x) => x.includes('越权直引底层模块')) &&
+      r7.fails.some((x) => x.includes('重复手搓 SHA-256')));
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
 
-  console.log(bad === 0 ? '\nRESULT: PASS 零依赖模块完整性门禁与 6 个必红样本全过' : `\nRESULT: FAIL ${bad} 项未过`);
+  console.log(bad === 0 ? '\nRESULT: PASS 零依赖模块完整性门禁与 7 个必红样本全过' : `\nRESULT: FAIL ${bad} 项未过`);
   return bad === 0 ? 0 : 1;
 }
 

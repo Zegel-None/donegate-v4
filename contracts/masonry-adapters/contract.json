@@ -24,7 +24,7 @@
       ],
       "servesSuccessCriterion": "给判定核接一块新外部工具，只需新增一个适配器与三处登记，不改判定核一行代码。",
       "breakPatch": {
-        "file": "skill/adapters/stryker-teeth.mjs",
+        "file": "skill/adapters/_shared.mjs",
         "from": "entry.protocolVersion !== '1.1'",
         "to": "entry.protocolVersion === '1.1'"
       }
@@ -70,7 +70,7 @@
       ],
       "servesSuccessCriterion": "给判定核接一块新外部工具，只需新增一个适配器与三处登记，不改判定核一行代码。",
       "breakPatch": {
-        "file": "skill/adapters/stryker-teeth.mjs",
+        "file": "skill/adapters/_shared.mjs",
         "from": "if (!registryId) fail(2",
         "to": "if (registryId) fail(2"
       }

@@ -427,6 +427,7 @@ if (has('--self-check')) {
     ['skill/check-commit-hygiene.mjs', ['--red-self-test']],
     ['skill/check-module-integrity.mjs', ['--red-self-test']],
     ['skill/install-hooks.mjs', ['--red-self-test']],
+    ['skill/new-adapter.mjs', ['--self-test']],
     ['skill/gen-feature-overview.mjs', ['--check']],
     ['skill/check-escapes.mjs', []],
     ['skill/check-escapes.mjs', ['--red-self-test']],

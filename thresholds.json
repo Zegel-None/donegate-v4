@@ -1,0 +1,42 @@
+{
+  "maxConstraints": 12,
+  "maxPermanentConstraints": 6,
+  "maxTempConstraintDays": 90,
+  "intentReviewDays": 60,
+  "timeoutSec": 600,
+  "maxOutputChars": 262144,
+  "coverageFullPct": 60,
+  "coverageMinPct": 30,
+  "criterionValidDays": 90,
+  "maxContracts": 8,
+  "maxResliceCount": 3,
+  "maxCriteriaPerFileRatio": 2,
+  "maxNewCriteriaPerRound": 3,
+  "minSignoffSecPerCriterion": 20,
+  "unstableStreak": 3,
+  "maxDiffLines": 400,
+  "maxCommitCodeLines": 300,
+  "maxCommitFiles": 8,
+  "maxFileLines": 700,
+  "bannedPatterns": [
+    {
+      "id": "adapter-no-raw-node-primitives",
+      "pattern": "from\\s+['\"](?:node:)?(?:crypto|child_process)['\"]",
+      "pathRegex": "^skill/adapters/(?!_)[^/]+\\.mjs$",
+      "message": "具体适配器禁止直引 node:crypto 或 node:child_process，请统一调用 ./_shared.mjs 的 runMortarAdapter"
+    },
+    {
+      "id": "no-duplicate-sha256",
+      "pattern": "createHash\\s*\\(\\s*['\"]sha256['\"]\\s*\\)",
+      "pathRegex": "^(?:runner|skill)/.*\\.mjs$",
+      "excludePathRegex": "^(?:skill/hash\\.mjs|skill/adapters/_shared\\.mjs)$",
+      "message": "禁止重复手搓 SHA-256，请复用 skill/hash.mjs 的 sha256() 或 _shared.mjs 的 shaBytes()"
+    },
+    {
+      "id": "adapter-no-inline-porcelain",
+      "pattern": "status['\"]\\s*,\\s*['\"]--porcelain",
+      "pathRegex": "^skill/adapters/(?!_)[^/]+\\.mjs$",
+      "message": "具体适配器禁止重复手写 git status --porcelain，脏树门禁已由 ./_shared.mjs 统一接管"
+    }
+  ]
+}

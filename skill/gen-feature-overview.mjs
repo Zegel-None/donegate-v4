@@ -143,6 +143,32 @@ const selfCheckItems = (() => {
   return (block.match(/^\s*\['/gm) || []).length;
 })();
 
+
+// ── 8b. 公共组件与原语导出自动提取（防止业务层重复手搓）──
+const SHARED_LIBS = [
+  ['skill/adapters/_shared.mjs', '砂浆适配器公共底座：9 步协议流、脏树/禁词/越权传参/哈希落盘（具体适配器必调，禁直引 crypto/child_process）'],
+  ['skill/hash.mjs', 'SHA-256、契约冻结哈希与材料集归一化指纹（全仓禁重复手写 createHash）'],
+  ['skill/io.mjs', '严格 UTF-8（自动剥 BOM）JSON 与文本安全读取'],
+  ['skill/fs-walk.mjs', '跨平台受控目录递归遍历与扩展名过滤'],
+  ['skill/assert.mjs', '零依赖自检与夹具计数器断言原语'],
+  ['skill/schema-lite.mjs', '零依赖契约与 JSON 对象结构校验']
+];
+function extractExports(relFile) {
+  const full = join(ROOT, relFile);
+  if (!existsSync(full)) return [];
+  const src = readFileSync(full, 'utf8');
+  const names = new Set();
+  for (const m of src.matchAll(/^export\s+(?:async\s+)?function\s+([A-Za-z0-9_$]+)/gm)) names.add(m[1] + '()');
+  for (const m of src.matchAll(/^export\s+(?:const|let)\s+([A-Za-z0-9_$]+)/gm)) names.add(m[1]);
+  return [...names];
+}
+const sharedRows = SHARED_LIBS.map(([relFile, roleDesc]) => ({
+  relFile,
+  exports: extractExports(relFile),
+  lines: lineCount(join(ROOT, relFile)),
+  roleDesc
+}));
+
 // ── 组装 ──
 const L = [];
 L.push('# 功能总览（自动生成，不要手改）');
@@ -206,12 +232,24 @@ L.push(`| \`skill/wiring-baseline.json\` | 欠账 ${pawns.pending} 条 / advisor
 L.push(`| \`escapes.jsonl\` | ${pawns.escapes} 条 | 全绿之后仍漏掉的 bug 与其根因门禁 |`);
 L.push(`| \`decisions/\` | ${decisions.length} 份 | 运行期决策：为什么这么定、什么条件下翻案 |`);
 L.push('');
-L.push('## 八、怎么用这一页');
+L.push('## 八、公共组件与原语速查表（禁止业务层重复手搓）');
+L.push('');
+L.push('写新适配器、门禁或子模块前**先查下表**；新建砂浆适配器直接运行脚手架 `node skill/new-adapter.mjs <tool> --stage <N>`（生成约 31 行填空模板，自动接入 `_shared.mjs`）。`M6` 与 `C6` 门禁在提交前与自检时机械拦截绕过公共库的手搓写法。');
+L.push('');
+L.push('| 公共模块 | 行数 | 自动提取的导出接口 | 职责与防手搓红线 |');
+L.push('|---|---|---|---|');
+for (const sr of sharedRows) {
+  L.push(`| \`${sr.relFile}\` | ${sr.lines} | ${sr.exports.map((e) => '\`' + e + '\`').join('、')} | ${sr.roleDesc} |`);
+}
+L.push('| `skill/new-adapter.mjs` | ' + lineCount(join(ROOT, 'skill/new-adapter.mjs')) + ' | CLI 脚手架（`--self-test`） | 一键生成 ≤45 行薄适配器模板，零直引底层模块 |');
+L.push('');
+L.push('## 九、怎么用这一页');
 L.push('');
 L.push('1. **想知道项目有什么功能**：读第一、二、三节；要细节顺着路径点进去。');
 L.push('2. **想知道某块砖够不够格**：读第五节与 `bricks/<tool>/capabilities.json`。');
-L.push('3. **想知道哪些事还没做完**：跑 `node runner/donegate.mjs gaps`，不要看这一页（这一页不记状态）。');
-L.push('4. **加了东西之后**：重跑本生成器；忘记重跑时 `--self-check` 会红。');
+L.push('3. **想写新适配器或新门禁脚本**：先查第八节公共原语表或跑 `node skill/new-adapter.mjs <tool>`，严禁重复手搓协议样板或哈希函数。');
+L.push('4. **想知道哪些事还没做完**：跑 `node runner/donegate.mjs gaps`，不要看这一页（这一页不记状态）。');
+L.push('5. **加了东西之后**：重跑本生成器；忘记重跑时 `--self-check` 会红。');
 L.push('');
 
 const out = L.join('\n');

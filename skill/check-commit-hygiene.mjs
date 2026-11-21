@@ -14,7 +14,7 @@
 //   node skill/check-commit-hygiene.mjs --range <A..B> [--root <dir>]   # 检查指定提交区间
 //   node skill/check-commit-hygiene.mjs --quarantine [--root <dir>]     # 将未跟踪野文件安全移入 .donegate/quarantine/<ts>/（附还原清单，绝不直删）
 //   node skill/check-commit-hygiene.mjs --clean-scratch [--root <dir>]  # 清空法定一次性草稿箱 .donegate/scratch/
-//   node skill/check-commit-hygiene.mjs --red-self-test                 # 构造 10 组小模型翻车/合规样本验证有牙
+//   node skill/check-commit-hygiene.mjs --red-self-test                 # 构造 11 组小模型翻车/合规样本验证有牙
 //
 // 退出码（§八 四值）：0 通过 / 1 检出超量、作弊、省略删码、冲突或未认领野文件 / 2 逃生口滥用 / 3 环境或 git 读取错误
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
@@ -63,14 +63,15 @@ const ALLOW_MARKER_RE = /(?:\/\/|#)\s*dg-allow\s*:(.*)$/;
 
 function loadBudgets(projectRoot) {
   const p = join(projectRoot, 'thresholds.json');
-  if (!existsSync(p)) return { ...DEFAULT_HYGIENE_BUDGETS, allowedRootDirs: [] };
+  if (!existsSync(p)) return { ...DEFAULT_HYGIENE_BUDGETS, allowedRootDirs: [], bannedPatterns: [] };
   const r = readJsonStrict(p);
-  if (!r.ok || !r.value) return { ...DEFAULT_HYGIENE_BUDGETS, allowedRootDirs: [] };
+  if (!r.ok || !r.value) return { ...DEFAULT_HYGIENE_BUDGETS, allowedRootDirs: [], bannedPatterns: [] };
   return {
     maxCommitCodeLines: Number(r.value.maxCommitCodeLines) || DEFAULT_HYGIENE_BUDGETS.maxCommitCodeLines,
     maxCommitFiles: Number(r.value.maxCommitFiles) || DEFAULT_HYGIENE_BUDGETS.maxCommitFiles,
     maxFileLines: Number(r.value.maxFileLines) || DEFAULT_HYGIENE_BUDGETS.maxFileLines,
-    allowedRootDirs: Array.isArray(r.value.allowedRootDirs) ? r.value.allowedRootDirs.map(String) : []
+    allowedRootDirs: Array.isArray(r.value.allowedRootDirs) ? r.value.allowedRootDirs.map(String) : [],
+    bannedPatterns: Array.isArray(r.value.bannedPatterns) ? r.value.bannedPatterns : []
   };
 }
 
@@ -202,6 +203,23 @@ export function auditCommitDiff(projectRoot, opts = {}) {
   const abuses = [];
   const bypasses = [];
 
+  const compiledBanned = [];
+  for (const rule of (budgets.bannedPatterns || [])) {
+    if (!rule || typeof rule.pattern !== 'string' || !rule.pattern) continue;
+    try {
+      compiledBanned.push({
+        id: rule.id || rule.pattern,
+        re: new RegExp(rule.pattern, rule.flags || ''),
+        pathRe: rule.pathRegex ? new RegExp(rule.pathRegex) : null,
+        excludeRe: rule.excludePathRegex ? new RegExp(rule.excludePathRegex) : null,
+        message: rule.message || '命中项目公共库防手搓禁令'
+      });
+    } catch (e) {
+      abuses.push(`thresholds.json bannedPatterns 正则配置损坏 [${rule.id || rule.pattern}]（退 2）：${e.message}`);
+    }
+  }
+
+
   // C5a（工作区未跟踪根级野目录巡检，仅在 staged 模式且未显式关闭时执行）
   if (mode === 'staged' && opts.checkUntracked !== false) {
     for (const u of listUntrackedFiles(projectRoot)) {
@@ -325,6 +343,44 @@ export function auditCommitDiff(projectRoot, opts = {}) {
           const hasDec = files.some((x) => x.isNew && x.path.startsWith('decisions/'));
           if (!hasDec && !budgetBypassed) {
             fails.push(`C2 疑似删断言凑绿 (${p})：删除了 ${removedAsserts} 处断言但仅新增 ${addedAsserts} 处（确需废弃无效断言请同步新增 decisions/ 记录说明）`);
+          }
+        }
+      }
+    }
+
+
+    // C6：防绕过公共库手搓硬门禁（内置适配器/哈希防线 + 用户项目 thresholds.json bannedPatterns）
+    if (!isFixture) {
+      const isConcreteAdapter = /^skill\/adapters\/(?!_)[^/]+\.mjs$/.test(p);
+      if (isConcreteAdapter && existsSync(absFile)) {
+        const adpLines = readFileSync(absFile, 'utf8').split(/\r?\n/).length;
+        if (adpLines > 90) {
+          fails.push(`C6 具体适配器行数超限 (${p})：当前 ${adpLines} 行 > 上限 90 行（请复用 ./_shared.mjs 的 runMortarAdapter）`);
+        }
+      }
+      for (const line of f.added) {
+        if (/^\s*(?:\/\/|\*|\/\*|#)/.test(line)) continue;
+        if (isConcreteAdapter && /from\s+['"](?:node:)?(?:crypto|child_process)['"]/.test(line)) {
+          const al = checkAllowComment(line);
+          if (al.abuse) abuses.push(`C6 ${p} 逃生口 dg-allow 缺少具体理由（退 2）：${line.trim()}`);
+          else if (al.allowed) bypasses.push({ rule: 'C6:adapter-primitive', file: p, reason: al.reason });
+          else fails.push(`C6 反手搓拦截 (${p})：具体适配器禁止直引 node:crypto 或 node:child_process，请调 ./_shared.mjs → ${line.trim().slice(0, 90)}`);
+        }
+        if (/^(?:runner|skill)\/.*\.mjs$/.test(p) && p !== 'skill/hash.mjs' && p !== 'skill/adapters/_shared.mjs' &&
+            /\bcreateHash\s*\(\s*['"]sha256['"]\s*\)/.test(line)) {
+          const al = checkAllowComment(line);
+          if (al.abuse) abuses.push(`C6 ${p} 逃生口 dg-allow 缺少具体理由（退 2）：${line.trim()}`);
+          else if (al.allowed) bypasses.push({ rule: 'C6:dup-sha256', file: p, reason: al.reason });
+          else fails.push(`C6 反手搓拦截 (${p})：禁止重复手搓 createHash('sha256')，请复用 skill/hash.mjs 的 sha256() → ${line.trim().slice(0, 90)}`);
+        }
+        for (const bp of compiledBanned) {
+          if (bp.pathRe && !bp.pathRe.test(p)) continue;
+          if (bp.excludeRe && bp.excludeRe.test(p)) continue;
+          if (bp.re.test(line)) {
+            const al = checkAllowComment(line);
+            if (al.abuse) abuses.push(`C6 ${p} 逃生口 dg-allow 缺少具体理由（退 2）：${line.trim()}`);
+            else if (al.allowed) bypasses.push({ rule: `C6:${bp.id}`, file: p, reason: al.reason });
+            else fails.push(`C6 公共库防手搓拦截 [${bp.id}] (${p})：${bp.message} → ${line.trim().slice(0, 90)}`);
           }
         }
       }
@@ -484,11 +540,37 @@ function runRedSelfTest() {
     const rAllow = auditCommitDiff(dAllow, { budgetBypassReason: '' });
     t('正样本 (合规逃生口)：带具体理由放行退 0 且写入 hygiene-bypasses.jsonl 留痕',
       rAllow.exitCode === 0 && existsSync(join(dAllow, '.donegate/hygiene-bypasses.jsonl')));
+
+    const dHandroll = makeRepo('handroll', true);
+    const c1Hr = JSON.parse(readFileSync(join(dHandroll, 'contracts/c1/contract.json'), 'utf8'));
+    c1Hr.scope.push('skill/adapters/');
+    writeFileSync(join(dHandroll, 'contracts/c1/contract.json'), JSON.stringify(c1Hr));
+    writeFileSync(join(dHandroll, 'thresholds.json'), JSON.stringify({
+      bannedPatterns: [{
+        id: 'use-shared-http',
+        pattern: String.raw`\bfetch\s*\(`,
+        pathRegex: '^src/',
+        excludePathRegex: '^src/shared/',
+        message: '请调用 src/shared/http.mjs 的 request()，禁止业务层裸调 fetch'
+      }]
+    }));
+    mkdirSync(join(dHandroll, 'src/shared'), { recursive: true });
+    mkdirSync(join(dHandroll, 'skill/adapters'), { recursive: true });
+    writeFileSync(join(dHandroll, 'src/shared/http.mjs'), 'export const request = (u) => fetch(u);\n');
+    writeFileSync(join(dHandroll, 'src/page.mjs'), 'export const load = () => fetch("/api/items");\n');
+    writeFileSync(join(dHandroll, 'skill/adapters/custom.mjs'), 'import { spawnSync } from "node:child_process";\nexport const a = spawnSync;\n');
+    spawnSync('git', ['-C', dHandroll, 'add', '.']);
+    const rHandroll = auditCommitDiff(dHandroll, { budgetBypassReason: '' });
+    t('必红样本 9 (C6)：适配器直引 child_process 或业务代码绕过项目公共库命中 bannedPatterns（且白名单目录放行）→ 必红退 1',
+      rHandroll.exitCode === 1 &&
+      rHandroll.fails.some((f) => f.includes('具体适配器禁止直引')) &&
+      rHandroll.fails.some((f) => f.includes('use-shared-http') && f.includes('src/page.mjs')) &&
+      !rHandroll.fails.some((f) => f.includes('(src/shared/http.mjs)')), rHandroll.fails.join('；'));
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
 
-  console.log(bad === 0 ? '\nRESULT: PASS 提交前小模型防翻车门禁与 10 组红绿样本全过' : `\nRESULT: FAIL ${bad} 项未过`);
+  console.log(bad === 0 ? '\nRESULT: PASS 提交前小模型防翻车门禁与 11 组红绿样本全过' : `\nRESULT: FAIL ${bad} 项未过`);
   return bad === 0 ? 0 : 1;
 }
 

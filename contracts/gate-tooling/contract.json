@@ -6,6 +6,7 @@
     "skill/check-escapes.mjs",
     "skill/check-ai-habits.mjs",
     "skill/install-hooks.mjs",
+    "skill/new-adapter.mjs",
     "skill/check-commit-hygiene.mjs",
     "skill/check-module-integrity.mjs",
     "skill/check-declarations.mjs",
@@ -137,8 +138,8 @@
         "exitCode": 0
       },
       "required": true,
-      "claim": "面向小模型的提交前量级预算、测试反作弊与反空壳门禁 7 组红绿样本全部成立",
-      "observable": "退出码 0，stdout 末行为 RESULT: PASS 提交前小模型防翻车门禁与 7 组红绿样本全过",
+      "claim": "面向小模型的提交前量级预算、测试反作弊、反空壳与反手搓门禁 11 组红绿样本全部成立",
+      "observable": "退出码 0，stdout 末行为 RESULT: PASS 提交前小模型防翻车门禁与 11 组红绿样本全过",
       "scope": "行级 diff 模式扫描，跨多行复杂语义欺骗仍由 teeth 变异实验与门 5 复核兜底",
       "inputClasses": [
         "异常"

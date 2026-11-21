@@ -55,6 +55,7 @@ const PAYLOAD = [
   ['skill/check-commit-hygiene.mjs', '门禁：小模型每轮提交前量级预算、逐 diff 反作弊与反空壳拦截'],
   ['skill/check-module-integrity.mjs', '门禁：零依赖跨文件 ESM 导出绑定、大小写路径与幽灵依赖校验'],
   ['skill/install-hooks.mjs', '辅助：一键部署 .githooks/pre-commit 自动提交前硬拦截'],
+  ['skill/new-adapter.mjs', '辅助：填空式薄适配器脚手架生成器（自动委托 _shared.mjs）'],
   ['skill/check-declarations.mjs', '门禁：砂浆协议九字段校验'],
   ['skill/check-escapes.mjs', '门禁：漏网之鱼识别、根因回归门禁与 GitHub Issue 反馈助手'],
   ['skill/check-forge-cards.mjs', '门禁：工坊技能能否加载、五张卡是否齐全且链接可达'],

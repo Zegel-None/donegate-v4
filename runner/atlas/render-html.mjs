@@ -1,8 +1,9 @@
-// 零外网依赖单文件工作台 HTML 拼装器（汇聚无界无限画布、100步撤销重做、开发流、项目看板与全元素点选，<= 150 行）
+// 零外网依赖单文件工作台 HTML 拼装器（汇聚无界无限画布、100步撤销重做、DSH原生引用胶囊、悬停扁条与两行验真微卡，<= 150 行）
 import { buildWbStyleA } from './wb-style-a.mjs';
 import { buildWbStyleB } from './wb-style-b.mjs';
 import { buildWbStyleC } from './wb-style-c.mjs';
 import { buildWbStyleD } from './wb-style-d.mjs';
+import { buildWbDshStyle } from './wb-dsh-style.mjs';
 import { buildWbDomA } from './wb-dom-a.mjs';
 import { buildWbDomB } from './wb-dom-b.mjs';
 import { buildWbLogicA } from './wb-logic-a.mjs';
@@ -31,7 +32,9 @@ import { buildWbLogicW } from './wb-logic-w.mjs';
 import { buildWbLogicX } from './wb-logic-x.mjs';
 import { buildWbHistoryScript } from './wb-history.mjs';
 import { buildViewsScript } from './ui-views.mjs';
+import { buildWbDshBridge } from './wb-dsh-bridge.mjs';
 import { buildShellScript } from './ui-shell.mjs';
+import { buildWbDshShell } from './wb-dsh-shell.mjs';
 
 function escapeHtml(s) {
   return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -45,7 +48,8 @@ export function renderAtlasWorkbenchHtml(atlas) {
     buildWbStyleA(),
     buildWbStyleB(),
     buildWbStyleC(),
-    buildWbStyleD()
+    buildWbStyleD(),
+    buildWbDshStyle()
   ].join('\n');
 
   const domText = [
@@ -81,7 +85,9 @@ export function renderAtlasWorkbenchHtml(atlas) {
     buildWbLogicX(),
     buildWbHistoryScript(),
     buildViewsScript(),
-    buildShellScript()
+    buildWbDshBridge(),
+    buildShellScript(),
+    buildWbDshShell()
   ].join('\n');
 
   return [
@@ -90,7 +96,7 @@ export function renderAtlasWorkbenchHtml(atlas) {
     '<head>',
     '  <meta charset="UTF-8">',
     '  <meta name="viewport" content="width=device-width, initial-scale=1.0">',
-    `  <title>${projName} · 完结门工作台（项目看板与开发流）</title>`,
+    `  <title>${projName} · 完结门工作台（DeepSeek Harness Web 视图）</title>`,
     '  <style>',
     cssText,
     '  </style>',

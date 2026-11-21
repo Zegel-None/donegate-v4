@@ -1,6 +1,8 @@
 // 工作台交互逻辑分片 J（零外网依赖单文件工作台分片模块，严格 <= 300 行）
 export function buildWbLogicJ() {
   return [
+  "        const lw = dom ? dom.offsetWidth : (n.w || 252);",
+  "        const lh = dom ? dom.offsetHeight : (n.h || 156);",
   "        minX = Math.min(minX, lx);",
   "        minY = Math.min(minY, ly);",
   "        maxX = Math.max(maxX, lx + lw);",
@@ -243,8 +245,6 @@ export function buildWbLogicJ() {
   "    // ============================================================================",
   "    // 11. 连线渲染",
   "    // ============================================================================",
-  "    function getPinWorldPos(nodeId, dir, slotId) {",
-  "      const pin = document.querySelector(`[data-port-dir=\"${dir}\"][data-port-node=\"${nodeId}\"][data-port-slot=\"${slotId}\"]`);",
-  "      const world = document.getElementById('canvas-world');"
+  "    function getPinWorldPos(nodeId, dir, slotId) {"
   ].join('\n');
 }

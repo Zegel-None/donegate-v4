@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { sha256 } from '../../skill/hash.mjs';
 import { exportDashboardHtml, openInSystemBrowser } from '../core/dashboard.mjs';
 import { readSavedWorkbenchState } from './hydrate-workbench.mjs';
+import { createDoneGateWebRouteHandler } from '../dsh/host-routes.mjs';
 
 const THIS_FILE = fileURLToPath(import.meta.url);
 
@@ -85,6 +86,7 @@ export function startAtlasHttpServer(projectRoot, opts = {}) {
   const idleMs = (opts.idleExitSec ?? 7200) * 1000;
   let idleTimer = null;
 
+  const handleDshRoute = createDoneGateWebRouteHandler(root);
   const touchIdle = (srv) => {
     if (idleMs <= 0) return;
     if (idleTimer) clearTimeout(idleTimer);
@@ -98,6 +100,12 @@ export function startAtlasHttpServer(projectRoot, opts = {}) {
     if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
 
     const url = (req.url || '/').split('?')[0];
+    if (url.startsWith('/donegate/api/')) {
+      const subPath = '/' + url.slice('/donegate/api/'.length);
+      const ok = await handleDshRoute(req, res, subPath);
+      if (!ok) sendJson(res, 404, { ok: false, reason: '未知完结门接口: ' + subPath });
+      return;
+    }
     if (url === '/api/ping') {
       sendJson(res, 200, { ok: true, pid: process.pid, root });
       return;

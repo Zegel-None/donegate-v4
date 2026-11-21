@@ -1,6 +1,6 @@
 // 项目活体全景账本拼装器：合并全栈入口、跨语言调用链、Git 分支雷达与契约状态，产出 atlas.json / PROJECT-MAP.md / project.c4（<= 300 行）
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { computeProjectStatus } from '../core/gates.mjs';
 import { readMaybe } from '../../skill/io.mjs';
 import { sha256 } from '../../skill/hash.mjs';
@@ -15,6 +15,7 @@ import {
 import { scanProjectEntries, walkSourceTree } from './scan-entries.mjs';
 import { scanCrossLanguageGraph } from './scan-graph.mjs';
 import { scanGitBranchRadar, scanSpecsAndBeads } from './scan-branches.mjs';
+import { hydrateWorkbenchData } from './hydrate-workbench.mjs';
 
 function inferDomainKey(relPath) {
   const parts = relPath.split('/').filter(Boolean);
@@ -48,7 +49,6 @@ export function buildProjectAtlas(projectRoot, opts = {}) {
     staleDays: st.thresholds?.branchStaleDays || 14
   });
 
-  // Map contracts & scopes
   const activeContracts = (st.contracts || []).filter((c) => !c.retired);
   const summaryById = new Map((st.contractSummaries || []).map((cs) => [cs.id, cs]));
   const findOwnerContract = (relFile) => activeContracts.find((c) => (c.scope || []).some((s) => {
@@ -56,7 +56,6 @@ export function buildProjectAtlas(projectRoot, opts = {}) {
     return ns.endsWith('/') ? relFile.startsWith(ns) : (relFile === ns || relFile.startsWith(ns + '/'));
   })) || null;
 
-  // Map branches touching each file
   const branchesByFile = new Map();
   for (const b of gitRadar.branches) {
     if (b.isDefault) continue;
@@ -72,7 +71,6 @@ export function buildProjectAtlas(projectRoot, opts = {}) {
     entriesByMod.get(ep.modulePath).push(ep);
   }
 
-  // Indegree for dead-module hint
   const inDegree = new Map();
   for (const e of graphData.edges) inDegree.set(e.to, (inDegree.get(e.to) || 0) + 1);
 
@@ -164,7 +162,6 @@ export function buildProjectAtlas(projectRoot, opts = {}) {
     activeBranches: [...d.activeBranches]
   }));
 
-  // Enrich edges with contract boundary health (solid / red-undeclared / http-bridge)
   const modByPath = new Map(modules.map((m) => [m.path, m]));
   const declaredPairs = new Set();
   for (const c of activeContracts) {
@@ -190,7 +187,6 @@ export function buildProjectAtlas(projectRoot, opts = {}) {
     };
   });
 
-  // Enrich branches with human domain titles & AI prompts
   const domTitleByKey = new Map(domains.map((d) => [d.key, d.humanTitle]));
   const enrichedBranches = gitRadar.branches.map((b) => {
     const humanDomains = b.touchedDomains.map((k) => domTitleByKey.get(k) || k);
@@ -200,8 +196,8 @@ export function buildProjectAtlas(projectRoot, opts = {}) {
   });
 
   const governedCount = modules.filter((m) => !m.isWild).length;
-  return {
-    schemaVersion: '1.0',
+  const baseAtlas = {
+    schemaVersion: '1.1',
     generatedAt: new Date().toISOString(),
     project: {
       name: projectName,
@@ -225,6 +221,8 @@ export function buildProjectAtlas(projectRoot, opts = {}) {
     contracts: st.contractSummaries || [],
     rawContracts: st.contracts || []
   };
+  baseAtlas.workbench = hydrateWorkbenchData(root, baseAtlas);
+  return baseAtlas;
 }
 
 export function renderLikeC4Model(atlas) {

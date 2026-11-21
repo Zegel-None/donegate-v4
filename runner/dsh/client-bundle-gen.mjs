@@ -19,14 +19,6 @@ export function renderDshClientBundleJs() {
     "dock.dismiss": "Dismiss"
   };
 
-  function DoneGateIcon(props) {
-    var sz = (props && props.size) || 16;
-    return h("svg", { width: sz, height: sz, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true },
-      h("rect", { x: 3, y: 4, width: 18, height: 16, rx: 3 }),
-      h("path", { d: "M8 12l2.5 2.5L16 9" })
-    );
-  }
-
   function createDockStore() {
     var state = { items: [], expanded: false };
     var subs = new Set();
@@ -35,12 +27,12 @@ export function renderDshClientBundleJs() {
       subscribe: function (fn) { subs.add(fn); return function () { subs.delete(fn); }; },
       setItems: function (items) {
         state = { items: Array.isArray(items) ? items : [], expanded: state.expanded };
-        subs.forEach(function (fn) { try { fn(); } catch (_e) {} });
+        subs.forEach(function (fn) { try { fn(); } catch (err) { void err; } });
       },
       setExpanded: function (expanded) {
         if (state.expanded === expanded) return;
         state = { items: state.items, expanded: Boolean(expanded) };
-        subs.forEach(function (fn) { try { fn(); } catch (_e) {} });
+        subs.forEach(function (fn) { try { fn(); } catch (err) { void err; } });
       }
     };
   }

@@ -36,3 +36,8 @@ npm test
 node runner/self-test.mjs
 node runner/dsh-fixtures.mjs
 ```
+
+## 5. 新增开源项目适配器、画布卡片与开发流的标准做法
+
+- 接入任何 GitHub 开源项目（含带 UI 工具、代码/SBOM 生成器、状态机/容器服务、无二进制规则/技能库、多工具覆盖族归并）或新增多阶段开发流时，**必须先读内置技能 `donegate-forge/SKILL.md` 与 `donegate-forge/references/卡-普适提取与卡片封装.md`**。
+- 优先用 `node skill/new-adapter.mjs <tool> --archetype <形态>` 生成薄适配器与 `bricks/<tool>/capabilities.json` 卡片配置，新增开发流直接写声明式 `workflows/<id>.workflow.json`，无需硬改 `runner/atlas/wb-*.mjs` 前端画布源码。

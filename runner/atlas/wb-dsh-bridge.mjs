@@ -25,7 +25,9 @@ function resolveNodeScopeMeta(node) {
   if (!node) return { contracts: [], scopes: [], firstFile: 'runner/donegate.mjs' };
   const folders = typeof resolveNodeFolders === 'function' ? resolveNodeFolders(node) : [];
   const scopes = [...new Set(folders.map((f) => f.dir).filter(Boolean))].slice(0, 4);
-  const firstFile = (folders[0] && folders[0].file) ? folders[0].file : ((scopes[0] ? scopes[0] + '/index.mjs' : 'runner/donegate.mjs'));
+  const modPath = (node.entryPath) || (Array.isArray(node.modules) && node.modules[0] && node.modules[0].path) || '';
+  const folderFile = (folders[0] && folders[0].file && !String(folders[0].file).includes('anti-slop')) ? folders[0].file : '';
+  const firstFile = modPath || folderFile || (node.tplId === 'tpl-anti-slop' || node.id === 'n-guard' ? 'skill/check-commit-hygiene.mjs' : 'runner/donegate.mjs');
   const contracts = Array.isArray(node.contracts) && node.contracts.length
     ? node.contracts
     : (node.contractId ? [node.contractId] : ['verdict-core']);

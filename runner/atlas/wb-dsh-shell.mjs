@@ -3,6 +3,19 @@ export function buildWbDshShell() {
   const fn = function initDoneGateDshIntegration() {
     document.body.classList.add(IS_DSH_EMBED ? 'is-dsh-embed' : 'has-dsh-dock');
     state.rightOpen = false;
+    const hostTheme = DSH_URL_PARAMS.get('theme');
+    if (IS_DSH_EMBED && (hostTheme === 'dark' || hostTheme === 'light')) {
+      state.theme = hostTheme;
+      applyThemeClasses(hostTheme);
+    }
+    if (IS_DSH_EMBED && window.innerWidth < 820) { state.leftOpen = false; }
+    window.addEventListener('resize', () => {
+      if (IS_DSH_EMBED && window.innerWidth < 780 && state.leftOpen) {
+        state.leftOpen = false;
+        renderLeftDrawer();
+        requestAnimationFrame(fitCanvas);
+      }
+    });
     const hint = document.getElementById('subtle-canvas-hint');
     if (hint) hint.textContent = 'Alt+单击任意卡片/连线/按钮累加引用 · 双击文字改名';
     const world = document.getElementById('canvas-world');

@@ -85,7 +85,13 @@ export function renderDshClientBundleJs() {
         };
       }, [sessionId, inputActions, openRightResource]);
 
-      var src = "/donegate/api/canvas?dsh=1&sessionId=" + encodeURIComponent(sessionId);
+      var isDarkHost = true;
+      try {
+        var bg = window.getComputedStyle(document.body).backgroundColor || "";
+        var m = bg.match(/\d+/g);
+        if (m && m.length >= 3) isDarkHost = (Number(m[0]) + Number(m[1]) + Number(m[2])) < 380;
+      } catch (err) { void err; }
+      var src = "/donegate/api/canvas?dsh=1&theme=" + (isDarkHost ? "dark" : "light") + "&sessionId=" + encodeURIComponent(sessionId);
       return h("div", {
         style: {
           width: "100%",

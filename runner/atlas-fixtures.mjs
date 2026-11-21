@@ -1,4 +1,4 @@
-// 全栈项目活体全景沙盘（Project Atlas）端到端自检夹具：覆盖 TS/Next + Python/FastAPI + 跨栈桥接 + 撞车雷达 + 明暗主题 + 实时刷新服务
+// 全栈项目活体全景工作台（开发流 + 项目看板 + 全元素点选 + 实时服务）端到端自检夹具
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -117,7 +117,7 @@ try {
   });
   git(proj, ['checkout', '-q', 'main']);
 
-  // 2. 执行全景盘点与断言
+  // 2. 执行全景盘点与工作台注水断言
   const atlas = buildProjectAtlas(proj);
 
   const epCheckout = atlas.entrypoints.find((e) => e.kind === 'web-page' && e.routePath === '/checkout');
@@ -151,25 +151,41 @@ try {
   c.check('自动汇聚 OpenSpec 已沉淀规格、在研变更提案与 Beads 待办任务',
     atlas.specs.settled.length === 1 && atlas.specs.activeChanges.length === 1 && atlas.specs.beadsOpen.length === 1);
 
-  // 3. 核验谷歌风单文件离线 HTML（零外网链接 + 明亮/黑暗模式切换 + 刷新按钮 + 白话四视图 + 折叠技术细节）
+  const hostSb = atlas.workbench?.hostSandbox;
+  const webNode = hostSb?.nodes?.find((n) => (n.scopePaths || []).includes('apps/web/'));
+  const hasAdpCatalog = Array.isArray(atlas.workbench?.registeredTemplates) &&
+    atlas.workbench.registeredTemplates.some((t) => t.tplId === 'tpl-adp-stryker' && t.repoUrl.startsWith('https://github.com/'));
+  c.check('工作台按契约 scope[] 映射项目看板真实目录（ADR-005）并注入砂浆注册表开源积木与锁死版本',
+    Boolean(hostSb && hostSb.isHost === true && hostSb.readonly === false && webNode && webNode.contractIds.includes('shop-main') && hasAdpCatalog));
+
+  // 3. 核验零外网单文件工作台 HTML（项目看板 + 开发流 + 全元素点选 + 四模式整理 + 组合/合并互转 + 白话四视图）
   const stHtml = dispatchCommand(['status', '--html', '.donegate/dashboard.html'], proj);
   const htmlPath = join(proj, '.donegate', 'dashboard.html');
   const html = existsSync(htmlPath) ? readFileSync(htmlPath, 'utf8') : '';
   const hasExternalUrl = /<(?:script|link|img)\b[^>]*(?:src|href)\s*=\s*['"]https?:\/\//i.test(html);
-  c.check('生成谷歌风零外网单文件 HTML（含明亮/黑暗模式切换、刷新按钮、白话四视图与折叠技术层）',
+  c.check('生成零外网单文件工作台 HTML（含项目看板/开发流、全元素点选、四模式一键整理、组合合并互转与白话体检单）',
     stHtml.exitCode === 0 &&
     !hasExternalUrl &&
     html.includes('body.dark-mode') &&
     html.includes('toggleTheme()') &&
     html.includes('refreshBackendData()') &&
     html.includes('刷新最新数据') &&
+    html.includes('项目看板') &&
+    html.includes('开发流') &&
+    html.includes('会话常驻子代理') &&
+    html.includes('拓扑结构模式') &&
+    html.includes('S型紧凑模式') &&
+    html.includes('转为合并') &&
+    html.includes('转换为组合') &&
+    html.includes('在文件夹中打开') &&
+    html.includes('data-sel-text') &&
     html.includes('1. 项目有哪些功能') &&
     html.includes('复制这句话发给 AI 处理') &&
     html.includes('展开开发者技术细节') &&
     existsSync(join(proj, '.donegate/atlas.json')) &&
     existsSync(join(proj, '.donegate/project.c4')));
 
-  // 4. 真测「刷新最新数据」后台 API：新增代码文件后 POST /api/atlas/refresh 立即同步最新状态并回写磁盘
+  // 4. 真测后台实时服务：刷新重扫 + 工作台状态落盘 + 基于契约 scope 的安全目录解析与越界拦截
   const srvInfo = await startAtlasHttpServer(proj, { port: 0, idleExitSec: 30 });
   try {
     const beforeCount = atlas.project.moduleCount;
@@ -191,6 +207,44 @@ try {
         refreshed.atlas.entrypoints.some((e) => e.humanTitle === '发放优惠券') &&
         diskHtmlAfter.includes('发放优惠券')
       ));
+
+    const saveResp = await fetch(`${srvInfo.url}api/workbench/state`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        customPacks: { 'pack-u-e2e': { id: 'pack-u-e2e', name: '端到端持久化包', group: '客户端与全栈', nodes: [], links: [] } },
+        hostNodeLayouts: { [webNode.id]: { x: 188, y: 266, w: 310, h: 220, color: 'blue' } },
+        textOverrides: { 'chrome:agent-title': '专职验收子代理' }
+      })
+    });
+    const saveJson = await saveResp.json();
+    const rehydrated = buildProjectAtlas(proj);
+    const savedWeb = rehydrated.workbench.hostSandbox.nodes.find((n) => n.id === webNode.id);
+    c.check('工作台自定义开发包、卡片尺寸标尺坐标与文本改名实时持久化落盘且重扫不丢',
+      Boolean(
+        saveResp.ok &&
+        saveJson.ok &&
+        existsSync(join(proj, '.donegate/workbench-state.json')) &&
+        rehydrated.workbench.savedState.customPacks['pack-u-e2e']?.name === '端到端持久化包' &&
+        savedWeb?.x === 188 && savedWeb?.w === 310 &&
+        rehydrated.workbench.savedState.textOverrides['chrome:agent-title'] === '专职验收子代理'
+      ));
+
+    const folderResp = await fetch(`${srvInfo.url}api/workbench/open-folder`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ paths: ['apps/web/', 'services/api/orders.py', '../../../etc/passwd'], openOs: false })
+    });
+    const folderJson = await folderResp.json();
+    const rList = folderJson.resolved || [];
+    c.check('「在文件夹中打开」精确解析契约 scope[] 真实目录，并拦截越界路径穿越',
+      Boolean(
+        folderResp.ok &&
+        folderJson.ok &&
+        rList[0]?.exists === true && rList[0]?.blocked === false &&
+        rList[1]?.exists === true && rList[1]?.absPath?.endsWith('api') &&
+        rList[2]?.blocked === true && rList[2]?.absPath === null
+      ));
   } finally {
     srvInfo.server.close();
   }
@@ -198,10 +252,10 @@ try {
   // 5. 本仓自举导出冒烟
   const selfOut = join(tmp, 'self-dashboard.html');
   const selfRes = exportDashboardHtml(REPO, selfOut);
-  c.check('本仓自举导出离线全景沙盘 HTML 成功', selfRes.ok && existsSync(selfOut));
+  c.check('本仓自举导出离线全景工作台 HTML 成功', selfRes.ok && existsSync(selfOut));
 } finally {
   rmSync(tmp, { recursive: true, force: true });
 }
 
-c.summary('Project Atlas 全栈全景沙盘端到端自检');
+c.summary('Project Atlas 全栈工作台端到端自检');
 process.exit(c.bad > 0 ? 1 : 0);

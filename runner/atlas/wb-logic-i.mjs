@@ -1,6 +1,8 @@
 // 工作台交互逻辑分片 I（零外网依赖单文件工作台分片模块，严格 <= 300 行）
 export function buildWbLogicI() {
   return [
+  "                        data-tip=\"点击圆点开关该转接功能（关闭后对应接口与连线变灰）\"",
+  "                        class=\"w-3.5 h-3.5 rounded-full flex items-center justify-center shrink-0 hover:scale-110\"",
   "                      >",
   "                        <span class=\"w-1.5 h-1.5 rounded-full\" style=\"background: ${sl.wired ? '#16a34a' : 'var(--muted-wire)'};\"></span>",
   "                      </button>",
@@ -243,8 +245,6 @@ export function buildWbLogicI() {
   "        if (!n) return;",
   "        const dom = document.getElementById(`card-${id}`);",
   "        const lx = dom ? dom.offsetLeft : n.x;",
-  "        const ly = dom ? dom.offsetTop : n.y;",
-  "        const lw = dom ? dom.offsetWidth : (n.w || 252);",
-  "        const lh = dom ? dom.offsetHeight : (n.h || 156);"
+  "        const ly = dom ? dom.offsetTop : n.y;"
   ].join('\n');
 }

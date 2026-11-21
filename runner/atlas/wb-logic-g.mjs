@@ -1,6 +1,8 @@
 // 工作台交互逻辑分片 G（零外网依赖单文件工作台分片模块，严格 <= 300 行）
 export function buildWbLogicG() {
   return [
+  "",
+  "      const modeMeta = getCurrentTidyModeMeta();",
   "      renderAll();",
   "      if (!isSubset) {",
   "        requestAnimationFrame(fitCanvas);",
@@ -243,8 +245,6 @@ export function buildWbLogicG() {
   "        bodyEl.innerHTML = `",
   "          <div class=\"p-3 rounded-xl border flex flex-col gap-2 text-xs leading-relaxed\" style=\"background: var(--surface-soft); border-color: var(--border-subtle); color: var(--text-secondary);\">",
   "            <div class=\"font-semibold\" style=\"color: var(--text-main);\">Agent Native 界面看板（预留入口）</div>",
-  "            <div>此处预留用于下一阶段集成实时 UI 开发视图：展开后将占据左半屏展示正在开发的项目界面，直接点选界面任意组件即可在右侧会话子代理中口述调整尺寸、间距与配色。</div>",
-  "          </div>",
-  "        `;"
+  "            <div>此处预留用于下一阶段集成实时 UI 开发视图：展开后将占据左半屏展示正在开发的项目界面，直接点选界面任意组件即可在右侧会话子代理中口述调整尺寸、间距与配色。</div>"
   ].join('\n');
 }

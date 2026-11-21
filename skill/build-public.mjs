@@ -26,6 +26,7 @@ const OUT = resolve(outIdx >= 0 && argv[outIdx + 1]
 // 公开仓装什么：完整可运行的 DoneGate（技能 + 判定核 + 硬门禁 + 砂浆适配器 + 规则原文）；
 // 作者自己的调研过程分册（参考/17,18）、五轮评审记录（归档/）、试点流水与评分器（证据/、pilot-*.mjs）留在私有仓。
 const PAYLOAD = [
+  ['.gitignore', '忽略运行期产物 (.donegate / .dsh / node_modules)'],
   ['donegate', '写方技能：路由器 + 15 张精简实操卡'],
   ['donegate-judge', '判方技能：只能 /donegate-judge 调起，只答 pass/fail/unknown'],
   ['donegate-forge', '搭积木工坊：调研选型 → 按砂浆协议造适配器 → 三组必红夹具 → 登记与 3 批淘汰'],

@@ -6,7 +6,7 @@ description: >-
 disable-model-invocation: true
 ---
 
-# 节点契约 · 判方
+# DoneGate（完结门）· 判方
 
 写方递来复核包，你只答 `pass` / `fail` / `unknown` 三个值（这就是五项 rubric 的作答），没有第四个值，也不写「差不多」「建议再看看」。五项怎么判见 `../设计/02-规格.md` §七（7.1–7.4）；本卡只说三样：怎么操作、什么顺序、什么算过。
 

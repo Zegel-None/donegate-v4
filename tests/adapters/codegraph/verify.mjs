@@ -1,5 +1,4 @@
-// codegraph 砂浆适配器四组必红夹具 + 影响面联动引擎验证（Mortar Protocol v1.1 §七 / adapter-codegraph.md §四）
-// 用法：node tests/adapters/codegraph/verify.mjs
+// codegraph 砂浆适配器必红夹具 + 影响面联动引擎验证
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -7,15 +6,17 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createChecks } from '../../../skill/assert.mjs';
 import { propagateImpact } from '../../../runner/engine.mjs';
+import { IS_OFFLINE, createVersionStub, finishAdapterSuite, hasRealBinary } from '../fixture-stub.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const ADAPTER = join(REPO, 'skill/adapters/codegraph-impact.mjs');
 const c = createChecks();
 const tmp = mkdtempSync(join(tmpdir(), 'cg-adp-'));
+const hasCg = hasRealBinary('codegraph', ['--version']);
 
-function initCodegraphRepo(dir, files) {
+function initRepo(dir, files) {
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, '.gitignore'), '.codegraph/\n.donegate/\n');
+  writeFileSync(join(dir, '.gitignore'), '.codegraph/\n.donegate/\nraw-*.json\ntrunc-*.json\nmiss-*.json\n');
   writeFileSync(join(dir, 'adapters.registry.json'), readFileSync(join(REPO, 'adapters.registry.json'), 'utf8'));
   for (const [rel, content] of Object.entries(files)) {
     const abs = join(dir, rel);
@@ -27,8 +28,6 @@ function initCodegraphRepo(dir, files) {
   spawnSync('git', ['-C', dir, 'config', 'user.name', 'Fix']);
   spawnSync('git', ['-C', dir, 'add', '.']);
   spawnSync('git', ['-C', dir, '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'init']);
-  const cgCmd = process.platform === 'win32' ? ['cmd.exe', ['/d', '/c', 'codegraph', 'init', dir]] : ['codegraph', ['init', dir]];
-  spawnSync(cgCmd[0], cgCmd[1], { encoding: 'utf8', timeout: 60000 });
 }
 
 function kernelJudgeCycles(obs) {
@@ -36,62 +35,60 @@ function kernelJudgeCycles(obs) {
 }
 
 try {
-  // 1. inject-cycle：构造 a.mjs ↔ b.mjs 循环引用 → 适配器退 0 落盘 cycleCount: 1，判定核消费后必红 (exit 1)
-  const dCycle = join(tmp, 'cycle');
-  initCodegraphRepo(dCycle, {
-    'src/a.mjs': 'import { b } from "./b.mjs";\nexport function a() { return b() + 1; }\n',
-    'src/b.mjs': 'import { a } from "./a.mjs";\nexport function b() { return 2; }\nexport function c() { return a(); }\n'
-  });
-  const rCycle = spawnSync(process.execPath, [ADAPTER, '--root', dCycle, '--registry-id', 'codegraph@stage4', '--changed', 'src/a.mjs'], { encoding: 'utf8' });
-  const obsCycle = rCycle.status === 0 ? JSON.parse(readFileSync(join(dCycle, '.donegate/adapters/codegraph/observation.json'), 'utf8')) : null;
-  const claimCycle = rCycle.status === 0 ? JSON.parse(readFileSync(join(dCycle, '.donegate/adapters/codegraph/claim.json'), 'utf8')) : null;
-  c.check('inject-cycle：适配器退 0 且落盘 cycleCount>=1，核判必红 (exit 1)',
-    rCycle.status === 0 && claimCycle && Object.keys(claimCycle).length === 9 && obsCycle && obsCycle.cycleCount >= 1 && kernelJudgeCycles(obsCycle) === 1,
-    `exit=${rCycle.status} obs=${JSON.stringify(obsCycle)} err=${rCycle.stderr}`);
-
-  // 2. 传递影响面联动 L0 engine：x.mjs <- y.mjs <- z.mjs
-  const dImp = join(tmp, 'impact');
-  initCodegraphRepo(dImp, {
+  const stubBin = createVersionStub(tmp, 'codegraph', '1.6.3');
+  const dOff = join(tmp, 'offline');
+  initRepo(dOff, {
     'src/x.mjs': 'export function fnX() { return 1; }\n',
     'src/y.mjs': 'import { fnX } from "./x.mjs";\nexport function fnY() { return fnX() + 1; }\n',
     'src/z.mjs': 'import { fnY } from "./y.mjs";\nexport function fnZ() { return fnY() + 1; }\n'
   });
-  const rImp = spawnSync(process.execPath, [ADAPTER, '--root', dImp, '--registry-id', 'codegraph@stage4', '--changed', 'src/x.mjs'], { encoding: 'utf8' });
-  const obsImp = rImp.status === 0 ? JSON.parse(readFileSync(join(dImp, '.donegate/adapters/codegraph/observation.json'), 'utf8')) : null;
-  const prop = obsImp ? propagateImpact({
-    contracts: [
-      { id: 'c-x', scope: ['src/x.mjs'] },
-      { id: 'c-z', scope: ['src/z.mjs'] }
-    ],
+
+  // 离线正样本 + 环路映射与影响面传播
+  writeFileSync(join(dOff, 'raw-cyc.json'), JSON.stringify({ count: 1, cycles: [['src/x.mjs', 'src/y.mjs']] }));
+  writeFileSync(join(dOff, 'raw-imp.json'), JSON.stringify({ affected: [{ filePath: 'src/y.mjs' }, { filePath: 'src/z.mjs' }] }));
+  const rOff = spawnSync(process.execPath, [ADAPTER, '--root', dOff, '--registry-id', 'codegraph@stage4', '--bin', stubBin, '--changed', 'src/x.mjs', '--raw-cycles', 'raw-cyc.json', '--raw-impact', 'raw-imp.json'], { encoding: 'utf8' });
+  const obsOff = rOff.status === 0 ? JSON.parse(readFileSync(join(dOff, '.donegate/adapters/codegraph/observation.json'), 'utf8')) : null;
+  const claimOff = rOff.status === 0 ? JSON.parse(readFileSync(join(dOff, '.donegate/adapters/codegraph/claim.json'), 'utf8')) : null;
+  const prop = obsOff ? propagateImpact({
+    contracts: [{ id: 'c-x', scope: ['src/x.mjs'] }, { id: 'c-z', scope: ['src/z.mjs'] }],
     functions: [{ id: 'fn-end', title: '末端场景', contracts: ['c-z'] }],
-    changedFiles: obsImp.changedFiles,
-    impactedFiles: obsImp.impactedFiles
+    changedFiles: obsOff.changedFiles,
+    impactedFiles: obsOff.impactedFiles
   }) : null;
-  c.check('传递影响面：codegraph 检出 y.mjs/z.mjs 并触发 engine 将 c-z 标 pending-recheck',
-    rImp.status === 0 && obsImp && obsImp.cycleCount === 0 && obsImp.impactedFiles.includes('src/z.mjs') &&
-    prop && prop.pendingRecheckIds.includes('c-z') && prop.affectedScenarios.some((s) => s.id === 'fn-end'),
-    `exit=${rImp.status} obs=${JSON.stringify(obsImp)} err=${rImp.stderr}`);
+  c.check('离线环路与影响面联动：九字段齐、cycleCount=1 核判退 1、c-z 标 pending-recheck',
+    rOff.status === 0 && claimOff && Object.keys(claimOff).length === 9 && kernelJudgeCycles(obsOff) === 1 &&
+    obsOff.impactedFiles.includes('src/z.mjs') && prop && prop.pendingRecheckIds.includes('c-z'),
+    `exit=${rOff.status} err=${rOff.stderr}`);
 
-  // 3. missing-codegraph：二进制缺失 → 必退 3
-  const rMiss = spawnSync(process.execPath, [ADAPTER, '--root', dImp, '--registry-id', 'codegraph@stage4', '--bin', '__no_such_codegraph_xyz__'], { encoding: 'utf8' });
-  c.check('missing-codegraph：二进制缺失必退 3', rMiss.status === 3, `exit=${rMiss.status}`);
+  if (!IS_OFFLINE && hasCg) {
+    const dLive = join(tmp, 'live');
+    initRepo(dLive, {
+      'src/a.mjs': 'import { b } from "./b.mjs";\nexport function a() { return b() + 1; }\n',
+      'src/b.mjs': 'import { a } from "./a.mjs";\nexport function b() { return 2; }\nexport function c() { return a(); }\n'
+    });
+    const cgInit = process.platform === 'win32' ? ['cmd.exe', ['/d', '/c', 'codegraph', 'init', dLive]] : ['codegraph', ['init', dLive]];
+    spawnSync(cgInit[0], cgInit[1], { encoding: 'utf8', timeout: 60000 });
+    const cgSync = process.platform === 'win32' ? ['cmd.exe', ['/d', '/c', 'codegraph', 'sync', dLive]] : ['codegraph', ['sync', dLive]];
+    spawnSync(cgSync[0], cgSync[1], { encoding: 'utf8', timeout: 60000 });
+    const rLive = spawnSync(process.execPath, [ADAPTER, '--root', dLive, '--registry-id', 'codegraph@stage4', '--changed', 'src/a.mjs'], { encoding: 'utf8' });
+    const obsLive = rLive.status === 0 ? JSON.parse(readFileSync(join(dLive, '.donegate/adapters/codegraph/observation.json'), 'utf8')) : null;
+    c.check('live inject-cycle：真机检出环路并落九字段', rLive.status === 0 && obsLive && obsLive.cycleCount >= 1, rLive.stderr);
+  }
 
-  // 4. truncated-output：喂入截断 JSON 或缺字段 → 必退 3 并报缺字段
-  const truncPath = join(dImp, 'trunc-cycles.json');
-  writeFileSync(truncPath, '{"count": 1');
-  const rTrunc = spawnSync(process.execPath, [ADAPTER, '--root', dImp, '--registry-id', 'codegraph@stage4', '--dry-run', '--raw-cycles', truncPath], { encoding: 'utf8' });
-  c.check('truncated-output：截断 JSON 必退 3 并点名字段', rTrunc.status === 3 && /count|cycles/i.test(rTrunc.stderr), `exit=${rTrunc.status} err=${rTrunc.stderr}`);
-  const missKeyPath = join(dImp, 'miss-key.json');
-  writeFileSync(missKeyPath, JSON.stringify({ count: 0 }));
-  const rMissKey = spawnSync(process.execPath, [ADAPTER, '--root', dImp, '--registry-id', 'codegraph@stage4', '--dry-run', '--raw-cycles', missKeyPath], { encoding: 'utf8' });
-  c.check('missing-cycles-field：缺 cycles 必退 3 并点名 cycles', rMissKey.status === 3 && rMissKey.stderr.includes('cycles'), `exit=${rMissKey.status}`);
+  const rMiss = spawnSync(process.execPath, [ADAPTER, '--root', dOff, '--registry-id', 'codegraph@stage4', '--bin', '__no_such_codegraph_xyz__'], { encoding: 'utf8' });
+  c.check('missing-codegraph：二进制缺失必退 3 且点名不可用', rMiss.status === 3 && /codegraph/.test(rMiss.stderr), `exit=${rMiss.status} err=${rMiss.stderr}`);
 
-  // 5. invalid-registry-id：未登记 id → 必退 2
-  const rBadId = spawnSync(process.execPath, [ADAPTER, '--root', dImp, '--registry-id', 'unknown@stage4'], { encoding: 'utf8' });
-  c.check('invalid-registry-id：未登记 id 必退 2', rBadId.status === 2, `exit=${rBadId.status}`);
+  writeFileSync(join(dOff, 'trunc-cycles.json'), '{"count": 1');
+  const rTrunc = spawnSync(process.execPath, [ADAPTER, '--root', dOff, '--registry-id', 'codegraph@stage4', '--bin', stubBin, '--dry-run', '--raw-cycles', 'trunc-cycles.json'], { encoding: 'utf8' });
+  c.check('truncated-output：截断 JSON 必退 3 并点名字段', rTrunc.status === 3 && /截断或损坏/.test(rTrunc.stderr), `exit=${rTrunc.status} err=${rTrunc.stderr}`);
+
+  writeFileSync(join(dOff, 'miss-key.json'), JSON.stringify({ count: 0 }));
+  const rMissKey = spawnSync(process.execPath, [ADAPTER, '--root', dOff, '--registry-id', 'codegraph@stage4', '--bin', stubBin, '--dry-run', '--raw-cycles', 'miss-key.json'], { encoding: 'utf8' });
+  c.check('missing-cycles-field：缺 cycles 必退 3 并点名 cycles', rMissKey.status === 3 && rMissKey.stderr.includes('cycles'), `exit=${rMissKey.status} err=${rMissKey.stderr}`);
+
+  const rBadId = spawnSync(process.execPath, [ADAPTER, '--root', dOff, '--registry-id', 'unknown@stage4'], { encoding: 'utf8' });
+  c.check('invalid-registry-id：未登记 id 必退 2 且点名 registry-id', rBadId.status === 2 && /registry-id/.test(rBadId.stderr), `exit=${rBadId.status} err=${rBadId.stderr}`);
 } finally {
   rmSync(tmp, { recursive: true, force: true });
 }
-
-c.summary('codegraph 适配器夹具');
-process.exit(c.bad ? 1 : 0);
+finishAdapterSuite(c, 'codegraph 适配器夹具', !hasCg);

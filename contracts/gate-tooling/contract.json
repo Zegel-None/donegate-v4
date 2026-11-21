@@ -4,8 +4,12 @@
   "why": "它们把「文档自称」与「盘上事实」对齐；没有这一层，文档与台账会各自漂移而无人发现。",
   "scope": [
     "skill/check-escapes.mjs",
+    "skill/check-ai-habits.mjs",
+    "skill/install-hooks.mjs",
+    "skill/check-commit-hygiene.mjs",
     "skill/check-declarations.mjs",
     "skill/check-brick-liveness.mjs",
+    "skill/check-brick-capabilities.mjs",
     "skill/check-forge-cards.mjs",
     "skill/check-reviewpack.mjs",
     "skill/check-cards.mjs",
@@ -18,6 +22,7 @@
     "skill/check-citations.mjs",
     "skill/check-arch-graph.mjs",
     "skill/check-plan.mjs",
+    "skill/gen-feature-overview.mjs",
     "skill/io.mjs",
     "skill/hash.mjs",
     "skill/fs-walk.mjs",
@@ -33,37 +38,120 @@
       "id": "gate-selfcheck",
       "kind": "command",
       "command": "node skill/check-escapes.mjs --self-check",
-      "expect": { "exitCode": 0 },
+      "expect": {
+        "exitCode": 0
+      },
       "required": true,
       "claim": "提交前的全套自检能把本仓自己扫一遍且全绿",
       "observable": "退出码 0，stdout 末行为 RESULT: PASS 自我核查全绿",
       "scope": "不覆盖被跳过或尚未登记的检查项",
-      "inputClasses": ["正常"],
-      "servesSuccessCriterion": "每批改动收尾时，全套自检能从零跑通并把读数贴出来。"
+      "inputClasses": [
+        "正常"
+      ],
+      "spansContracts": [
+        "gate-tooling",
+        "publish-tooling",
+        "verdict-core"
+      ],
+      "servesSuccessCriterion": "每批改动收尾时，全套自检能从零跑通并把读数贴出来。",
+      "breakPatch": {
+        "file": "skill/check-escapes.mjs",
+        "from": "if (bad > 0) {",
+        "to": "if (bad >= 0) {"
+      }
     },
     {
       "id": "gate-cards",
       "kind": "command",
       "command": "node skill/check-cards.mjs",
-      "expect": { "exitCode": 0 },
+      "expect": {
+        "exitCode": 0
+      },
       "required": true,
       "claim": "写方技能的操作卡四段骨架、链接与定论落地均合规",
       "observable": "退出码 0，stdout 末行为 RESULT: PASS 五条单卡门禁",
       "scope": "不覆盖卡里写的流程是否与实际一致",
-      "inputClasses": ["边界"],
-      "servesSuccessCriterion": "每批改动收尾时，全套自检能从零跑通并把读数贴出来。"
+      "inputClasses": [
+        "边界"
+      ],
+      "servesSuccessCriterion": "每批改动收尾时，全套自检能从零跑通并把读数贴出来。",
+      "breakPatch": {
+        "file": "skill/check-cards.mjs",
+        "from": "if (fails === 0) { console.log('RESULT: PASS",
+        "to": "if (fails === -1) { console.log('RESULT: PASS"
+      }
     },
     {
       "id": "gate-reviewpack-fixtures",
       "kind": "command",
       "command": "node skill/check-reviewpack.mjs",
-      "expect": { "exitCode": 0 },
+      "expect": {
+        "exitCode": 0
+      },
       "required": true,
       "claim": "复核包五类白名单与七份夹具的判读全部符合预期（该红的红）",
       "observable": "退出码 0，stdout 含「7 份夹具判读全部符合预期」",
       "scope": "不覆盖真实复核包的内容质量，只覆盖结构判定",
-      "inputClasses": ["异常"],
-      "servesSuccessCriterion": "每批改动收尾时，全套自检能从零跑通并把读数贴出来。"
+      "inputClasses": [
+        "异常"
+      ],
+      "servesSuccessCriterion": "每批改动收尾时，全套自检能从零跑通并把读数贴出来。",
+      "breakPatch": {
+        "file": "skill/check-reviewpack.mjs",
+        "from": "if (fails === 0)",
+        "to": "if (fails === -1)"
+      }
+    },
+    {
+      "id": "gate-ai-habits-red",
+      "kind": "command",
+      "command": "node skill/check-ai-habits.mjs --red-self-test",
+      "expect": {
+        "exitCode": 0
+      },
+      "required": true,
+      "claim": "防 AI 惯犯六项门禁正样本全过且六组合成坏样本全部必红拦截",
+      "observable": "退出码 0，stdout 末行为 RESULT: PASS 防 AI 惯犯六项门禁与必红自检全过",
+      "scope": "不覆盖语义层需求优劣，只拦截交接失真、跳门自欺、跨文计数漂移、裸状态码假绿、淘汰虚报与旧入口分裂",
+      "inputClasses": [
+        "异常"
+      ],
+      "spansContracts": [
+        "gate-tooling",
+        "verdict-core",
+        "masonry-adapters"
+      ],
+      "servesSuccessCriterion": "每批改动收尾时，全套自检能从零跑通并把读数贴出来。",
+      "breakPatch": {
+        "file": "skill/check-ai-habits.mjs",
+        "from": "return bad === 0 ? 0 : 1;",
+        "to": "return 1;"
+      }
+    },
+    {
+      "id": "gate-commit-hygiene-red",
+      "kind": "command",
+      "command": "node skill/check-commit-hygiene.mjs --red-self-test",
+      "expect": {
+        "exitCode": 0
+      },
+      "required": true,
+      "claim": "面向小模型的提交前量级预算、测试反作弊与反空壳门禁 7 组红绿样本全部成立",
+      "observable": "退出码 0，stdout 末行为 RESULT: PASS 提交前小模型防翻车门禁与 7 组红绿样本全过",
+      "scope": "行级 diff 模式扫描，跨多行复杂语义欺骗仍由 teeth 变异实验与门 5 复核兜底",
+      "inputClasses": [
+        "异常"
+      ],
+      "spansContracts": [
+        "gate-tooling",
+        "verdict-core"
+      ],
+      "servesSuccessCriterion": "每批改动收尾时，全套自检能从零跑通并把读数贴出来。",
+      "breakPatch": {
+        "file": "skill/check-commit-hygiene.mjs",
+        "from": "return bad === 0 ? 0 : 1;",
+        "to": "return 1;"
+      }
     }
   ]
 }

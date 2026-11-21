@@ -3,10 +3,11 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { join, relative, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { readJsonStrict } from '../../skill/io.mjs';
+import { installGitHooks } from '../../skill/install-hooks.mjs';
 import { frozenHashOf, materialFingerprintOf, sha256 } from '../../skill/hash.mjs';
 import { verifyClaimInMemory } from '../../skill/check-declarations.mjs';
 import { appendChainEntry, readAndVerifyChain, verifyFreezeImplementRun } from './chain.mjs';
-import { DEFAULT_THRESHOLDS, computeProjectStatus, evaluateGate0, evaluateGate1, evaluateGate2, loadThresholds } from './gates.mjs';
+import { DEFAULT_THRESHOLDS, computeProjectStatus, evaluateGate0, evaluateGate1, evaluateGate2, isSelfWriterIdentity, loadThresholds } from './gates.mjs';
 import { buildSanitizedEnv, checkCommandBans, runIsolationProbes } from './isolation.mjs';
 import { renderProgressBlock, renderWorryBlock } from './progress.mjs';
 
@@ -50,6 +51,45 @@ function collectMaterialList(projectRoot, contract) {
   return list;
 }
 
+function buildGate0ActionHint(fails) {
+  const actions = [];
+  if (fails.some((f) => f.startsWith('0.1') || f.startsWith('链 F'))) actions.push('补齐 INTENT.md 四节与 CONSTRAINTS.md 合规约束');
+  if (fails.some((f) => f.startsWith('0.2'))) actions.push('在 decisions/ 最新决策记录中记入当前 INTENT.md 或 CONSTRAINTS.md 的 12 位哈希');
+  if (fails.some((f) => f.startsWith('0.3'))) actions.push('优先做 gaps 前 3 位的契约，或在本契约顶层填写 skipReason');
+  if (fails.some((f) => f.startsWith('0.4'))) actions.push('补齐 HANDOVER.md 六节及「### 接收方验收记录」四要素');
+  return actions.join('；') || '按门 0 失败项逐条补齐前置条件后再试';
+}
+
+function buildGate2ActionHint(fails, contractId) {
+  const actions = [];
+  if (fails.some((f) => f.startsWith('2.2'))) actions.push(`由人类裁方执行 contract freeze ${contractId} --by <裁方> 重新签字锁定判据`);
+  if (fails.some((f) => f.startsWith('2.4'))) actions.push('在契约 obligations 中补齐「正常 / 边界 / 异常」三类 inputClasses');
+  if (fails.some((f) => f.startsWith('2.5'))) actions.push(`先执行 teeth ${contractId} <判据id> 完成有牙实验并提交干净树`);
+  if (fails.some((f) => f.startsWith('2.6'))) actions.push('至少在一条跨模块判据上声明 spansContracts（≥2 个有效契约）');
+  if (fails.some((f) => f.startsWith('2.7'))) actions.push('核对每条判据 servesSuccessCriterion 与 INTENT.md 原文一致');
+  if (fails.some((f) => f.startsWith('2.8'))) actions.push('拆分本次变更使单轮代码加行数不超过 maxDiffLines');
+  if (fails.some((f) => f.startsWith('2.9'))) actions.push('人工勾选 alignment.json 全部条目');
+  if (fails.some((f) => f.startsWith('链 G'))) actions.push('人工复核 INTENT.md 并更新 <!-- reviewed: YYYY-MM-DD --> 标记');
+  return actions.join('；') || '按门 2 报错逐项修复后再执行 check';
+}
+
+function collectOrderedIncompleteContractGaps(projectRoot) {
+  const st = computeProjectStatus(projectRoot);
+  const gaps = [];
+  for (const c of st.contractSummaries) {
+    if (c.retired) continue;
+    if (c.obligations.length === 0) gaps.push({ contractId: c.id });
+    for (const o of c.obligations) {
+      if (o.state !== '通过' || o.pendingRecheck || o.subclass === 'A2' || o.subclass === 'A3') {
+        gaps.push({ contractId: c.id });
+      }
+    }
+    if (!c.signedOff && c.state === '通过') gaps.push({ contractId: c.id });
+  }
+  for (const oc of st.orphanContracts) gaps.push({ contractId: oc });
+  return gaps;
+}
+
 export function cmdInit(projectRoot) {
   if (existsSync(join(projectRoot, 'INTENT.md')) || existsSync(join(projectRoot, 'contracts'))) {
     return { exitCode: 3, stdout: '拒绝初始化：INTENT.md 或 contracts/ 已存在（§八 退 3，不覆盖）' };
@@ -75,10 +115,11 @@ export function cmdInit(projectRoot) {
   writeFileSync(join(projectRoot, 'thresholds.json'), JSON.stringify(DEFAULT_THRESHOLDS, null, 2) + '\n');
   writeFileSync(join(projectRoot, '.donegate', 'chain.jsonl'), '');
   writeFileSync(join(projectRoot, '.donegate', 'escapes.jsonl'), '');
+  installGitHooks(projectRoot);
 
   return {
     exitCode: 0,
-    stdout: '已初始化：\n  INTENT.md\n  CONSTRAINTS.md\n  thresholds.json\n  contracts/\n  functions/\n  decisions/\n  .donegate/chain.jsonl\n  .donegate/escapes.jsonl\n\n' +
+    stdout: '已初始化：\n  INTENT.md\n  CONSTRAINTS.md\n  thresholds.json\n  contracts/\n  functions/\n  decisions/\n  .donegate/chain.jsonl\n  .donegate/escapes.jsonl\n  .githooks/pre-commit\n\n' +
       renderProgressBlock(projectRoot, { headline: '✅ [1-1] 项目基线已初始化 · 总进度 {{PCT}}' })
   };
 }
@@ -116,6 +157,9 @@ export function cmdContractFreeze(projectRoot, opts) {
   const by = opts.by;
   if (!id) return { exitCode: 1, stderr: '缺少契约标识' };
   if (!by || !by.trim()) return { exitCode: 1, stderr: '缺少签字人 --by' };
+  if (isSelfWriterIdentity(by)) {
+    return { exitCode: 1, stderr: `G-10 禁止本轮写方自己或 AI 代签（--by="${by.trim()}" 无效，必须由人类裁方签字）` };
+  }
   const cPath = join(projectRoot, 'contracts', id, 'contract.json');
   const res = readJsonStrict(cPath);
   if (!res.ok) return { exitCode: res.error === 'parse' ? 2 : 3, stderr: '读取契约失败：' + cPath };
@@ -155,7 +199,7 @@ export function cmdContractFreeze(projectRoot, opts) {
     const app = appendChainEntry(projectRoot, {
       kind: 'signoff',
       contractId: id,
-      signedBy: by,
+      signedBy: by.trim(),
       attestation: opts.attest.trim(),
       signoffDurationSec,
       implementSeq: implEntry ? implEntry.seq : null,
@@ -189,10 +233,18 @@ export function cmdContractFreeze(projectRoot, opts) {
     if (o.kind === 'command' && (!o.command || typeof o.command !== 'string')) {
       return { exitCode: 1, stderr: `command 判据 ${o.id} 缺少 command` };
     }
+    if (o.scopeAck && isSelfWriterIdentity(o.scopeAck.by)) {
+      return { exitCode: 1, stderr: `G-10 判据 ${o.id} 的 scopeAck.by="${o.scopeAck.by}" 不许是本轮写方自己或 AI 代签` };
+    }
   }
   const nowIso = new Date().toISOString();
+  const today = nowIso.slice(0, 10);
   const criteriaHashes = {};
+  contract.provisional = false;
   for (const o of obs) {
+    if (!o.scopeAck || !o.scopeAck.by || !o.scopeAck.at) {
+      o.scopeAck = { by: by.trim(), at: today };
+    }
     o.frozenAt = nowIso;
     const h = frozenHashOf(o);
     o.frozenHash = h;
@@ -286,7 +338,8 @@ export function cmdCheck(projectRoot, opts) {
 
   // 门 0 → 门 1 → 门 2 → §8.2.2 冻结绑定串联校验（可通过 --skip-gates 显式跳过）
   if (!opts.skipGates) {
-    const g0 = evaluateGate0(projectRoot, id);
+    const gapsList = collectOrderedIncompleteContractGaps(projectRoot);
+    const g0 = evaluateGate0(projectRoot, id, gapsList);
     if (!g0.ok) {
       return {
         exitCode: 1,
@@ -295,7 +348,7 @@ export function cmdCheck(projectRoot, opts) {
             exitCode: 1, stage: 1, stageTitle: '立项与前置条件未齐',
             title: '门 0 起手校验未通过',
             reason: g0.fails.join('；'),
-            action: '补齐 INTENT.md 四节与 CONSTRAINTS.md 约束条文后再试'
+            action: buildGate0ActionHint(g0.fails)
           })
       };
     }
@@ -319,9 +372,9 @@ export function cmdCheck(projectRoot, opts) {
         stderr: `门 2 判据段未过：${g2.fails.join('；')}\n\n` +
           renderWorryBlock(projectRoot, {
             exitCode: g2.exitCode, stage: 2, stageTitle: `「${contract.title || id}」验收标准校验`,
-            title: '验收标准未锁定或内容已被改动',
+            title: '门 2 判据段校验未通过',
             reason: g2.fails.join('；'),
-            action: '执行 contract freeze 重新签字锁定判据'
+            action: buildGate2ActionHint(g2.fails, id)
           })
       };
     }

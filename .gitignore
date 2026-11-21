@@ -40,3 +40,4 @@ coverage/
 .donegate/chain.jsonl
 .donegate/dashboard.html
 .donegate/notes.jsonl
+.donegate/hygiene-bypasses.jsonl

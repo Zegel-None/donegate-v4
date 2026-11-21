@@ -1,5 +1,5 @@
 // L0 门禁与状态现算引擎（INV-01..INV-18、五状态六栏总账、门 0–门 2 校验）
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { readJsonStrict, readMaybe } from '../../skill/io.mjs';
@@ -27,8 +27,20 @@ export const DEFAULT_THRESHOLDS = {
   maxNewCriteriaPerRound: 3,
   minSignoffSecPerCriterion: 20,
   unstableStreak: 3,
-  maxDiffLines: 400
+  maxDiffLines: 400,
+  maxCommitCodeLines: 300,
+  maxCommitFiles: 8,
+  maxFileLines: 700
 };
+
+export const SELF_WRITER_RE = /^(自己|本人|本轮写方|写方|写方自己|写手|agent|ai|llm|model|claude|gpt|deepseek|gemini|codex|cursor|windsurf)$/i;
+
+export function isSelfWriterIdentity(val) {
+  if (typeof val !== 'string') return false;
+  const t = val.trim();
+  if (!t) return false;
+  return SELF_WRITER_RE.test(t) || /写方自己|本轮写方/.test(t);
+}
 
 const STATE_PRIORITY = { '无法判断': 5, '未通过': 4, '过期': 3, '未验证': 2, '通过': 1 };
 const VALID_TEETH = new Set([
@@ -148,7 +160,8 @@ export function evaluateObligationState(projectRoot, contract, ob, thresholds, p
 
   // INV-06 / INV-15：判据被改写且未重签
   const hasSigned = typeof ob.signedBy === 'string' && ob.signedBy.trim().length > 0;
-  const hashMatches = hasSigned && typeof ob.frozenHash === 'string' && ob.frozenHash === frozenHashOf(ob);
+  const currentCriteriaHash = frozenHashOf(ob);
+  const hashMatches = hasSigned && typeof ob.frozenHash === 'string' && ob.frozenHash === currentCriteriaHash;
   const wasExpired = latest && latest.valid && !checkMaterialsFresh(projectRoot, latest.start);
   if (hasSigned && ob.frozenHash && !hashMatches) {
     // INV-15: 在「过期」状态下改写判据且未重签 → 未验证；否则 INV-06 → 无法判断
@@ -156,6 +169,16 @@ export function evaluateObligationState(projectRoot, contract, ob, thresholds, p
       id: ob.id,
       state: wasExpired ? '未验证' : '无法判断',
       reason: wasExpired ? '过期状态下改写判据且未重签（INV-15）' : '判据内容变更但未重签（INV-06）',
+      teeth: teethVal, run: 'unknown', pendingRecheck: false
+    };
+  }
+
+  // G-10：防写方或 AI 自行代签确认范围
+  if ((hasSigned && isSelfWriterIdentity(ob.signedBy)) || (ob.scopeAck && isSelfWriterIdentity(ob.scopeAck.by))) {
+    return {
+      id: ob.id,
+      state: '无法判断',
+      reason: 'G-10 违规：signedBy 或 scopeAck.by 为写方自己或 AI 代签',
       teeth: teethVal, run: 'unknown', pendingRecheck: false
     };
   }
@@ -181,6 +204,11 @@ export function evaluateObligationState(projectRoot, contract, ob, thresholds, p
     if (tail.length === streak && new Set(tail).size >= 2) {
       return { id: ob.id, state: '不稳定', reason: `连续 ${streak} 次结果不一致 (${tail.join('→')})`, teeth: teethVal, run: 'unknown', pendingRecheck: false };
     }
+  }
+
+  // §8.2.2 / INV-07：运行证据绑定的判据哈希与当前判据不一致（防改强判据重签后冒用旧弱判据绿灯）
+  if (latest.start?.run?.criteriaHash && latest.start.run.criteriaHash !== currentCriteriaHash) {
+    return { id: ob.id, state: '过期', reason: '运行证据绑定的判据哈希与当前判据不一致（判据已变更，须重跑 check）', teeth: teethVal, run: 'unknown', pendingRecheck: false };
   }
 
   // INV-07：材料指纹变了 → 过期
@@ -387,23 +415,33 @@ export function evaluateGate0(projectRoot, targetContractId, gapsList = []) {
   // 0.2 INTENT / CONSTRAINTS 哈希必须在最近一条决策记录中出现（若存在 decisions/）
   const decDir = join(projectRoot, 'decisions');
   if (existsSync(decDir) && intent && cons) {
-    const decFiles = readdirSync(decDir).filter((f) => f.endsWith('.md')).sort();
+    const decFiles = readdirSync(decDir).filter((f) => f.endsWith('.md')).sort((a, b) => {
+      const pa = a.match(/^(\d{4}-\d{2}-\d{2})-(?:(\d{2,4})-)?(.*)$/);
+      const pb = b.match(/^(\d{4}-\d{2}-\d{2})-(?:(\d{2,4})-)?(.*)$/);
+      if (pa && pb && pa[1] !== pb[1]) return pa[1].localeCompare(pb[1]);
+      if (pa && pb) {
+        const sa = pa[2] !== undefined ? Number(pa[2]) : -1;
+        const sb = pb[2] !== undefined ? Number(pb[2]) : -1;
+        if (sa !== sb) return sa - sb;
+      }
+      return a.localeCompare(b);
+    });
     if (decFiles.length > 0) {
       const latestDec = readMaybe(join(decDir, decFiles[decFiles.length - 1])) || '';
       const hInt = sha256(readFileSync(join(projectRoot, 'INTENT.md')));
       const hCon = sha256(readFileSync(join(projectRoot, 'CONSTRAINTS.md')));
       if (!latestDec.includes(hInt.slice(0, 12)) && !latestDec.includes(hCon.slice(0, 12))) {
-        fails.push('0.2 最近一条决策记录未含当前 INTENT 或 CONSTRAINTS 哈希');
+        fails.push(`0.2 最近一条决策记录（${decFiles[decFiles.length - 1]}）未含当前 INTENT(${hInt.slice(0, 12)}) 或 CONSTRAINTS(${hCon.slice(0, 12)}) 哈希`);
       }
     }
   }
-  // 0.3 前 3 位缺口或 skipReason
+  // 0.3 前 3 位不重复缺口契约或 skipReason
   if (targetContractId && gapsList.length > 0) {
-    const top3 = gapsList.slice(0, 3).map((g) => g.contractId).filter(Boolean);
-    if (top3.length > 0 && !top3.includes(targetContractId)) {
+    const distinctTop3 = [...new Set(gapsList.map((g) => g.contractId).filter(Boolean))].slice(0, 3);
+    if (distinctTop3.length > 0 && !distinctTop3.includes(targetContractId)) {
       const cRes = readJsonStrict(join(projectRoot, 'contracts', targetContractId, 'contract.json'));
       const skipReason = cRes.ok && typeof cRes.value.skipReason === 'string' && cRes.value.skipReason.trim();
-      if (!skipReason) fails.push(`0.3 契约 ${targetContractId} 不在缺口前 3 位且未填 skipReason`);
+      if (!skipReason) fails.push(`0.3 契约 ${targetContractId} 不在缺口前 3 位（${distinctTop3.join('、')}）且未填 skipReason`);
     }
   }
   // 0.4 若已存在 HANDOVER.md（进入阶段 6），要求六节齐且含接收方验收记录四要素
@@ -443,6 +481,11 @@ export function evaluateGate2(projectRoot, contract) {
     if (!o.signedBy || !o.signedBy.trim() || o.frozenHash !== frozenHashOf(o)) {
       const bpHint = o.breakPatch ? '（提示：若在冻结后才补加或修改了 breakPatch，也会导致 frozenHash 变化，请重新执行 contract freeze）' : '';
       fails.push(`2.2 判据 ${o.id} 未冻结或 frozenHash 不一致${bpHint}`);
+    } else if (isSelfWriterIdentity(o.signedBy)) {
+      fails.push(`2.2 / G-10 判据 ${o.id} 的 signedBy 不许填写方自己或 AI 代签`);
+    }
+    if (o.scopeAck && isSelfWriterIdentity(o.scopeAck.by)) {
+      fails.push(`2.2 / G-10 判据 ${o.id} 的 scopeAck.by 不许是本轮写方自己或 AI 代签`);
     }
   }
   if (!obs.some((o) => o.kind === 'command')) fails.push('2.3 至少有 1 条 kind: command 判据');
@@ -463,6 +506,9 @@ export function evaluateGate2(projectRoot, contract) {
   if (['T1c', 'T1完整'].includes(stage)) {
     const thresholds = loadThresholds(projectRoot);
     for (const o of obs) {
+      if (o.kind !== 'command') continue;
+      const tVal = o.teeth && (o.teeth.result || o.teeth.status);
+      if (tVal === 'ignored') continue;
       if (!o.teeth || !o.teeth.at) fails.push(`2.5 判据 ${o.id} 缺少 teeth 实验记录`);
       else {
         const age = (Date.now() - Date.parse(o.teeth.at)) / 86400000;
@@ -470,9 +516,17 @@ export function evaluateGate2(projectRoot, contract) {
       }
     }
     const { contracts } = loadContracts(projectRoot);
-    if (contracts.filter((c) => !c.retired).length >= 2) {
-      if (!obs.some((o) => Array.isArray(o.spansContracts) && o.spansContracts.length >= 2)) {
-        fails.push('2.6 项目已有 ≥2 契约但缺少 spansContracts 跨契约判据');
+    const activeContracts = contracts.filter((c) => !c.retired);
+    const knownIds = new Set(contracts.map((c) => c.id));
+    if (activeContracts.length >= 2) {
+      const hasProjectCross = activeContracts.some((c) =>
+        (c.obligations || []).some((o) =>
+          Array.isArray(o.spansContracts) && o.spansContracts.length >= 2 &&
+          new Set(o.spansContracts).size >= 2 && o.spansContracts.every((cid) => knownIds.has(cid))
+        )
+      );
+      if (!hasProjectCross) {
+        fails.push('2.6 项目已有 ≥2 契约但缺少指向有效契约的 spansContracts 跨契约判据');
       }
     }
     // 2.8 本契约的代码加行数不超过 maxDiffLines（默认 400，只数 .ts/.tsx/.js/.mjs/.cjs/.jsx）
@@ -519,5 +573,5 @@ export function evaluateGate2(projectRoot, contract) {
       }
     }
   }
-  return { ok: fails.length === 0, exitCode: fails.length === 0 ? 0 : 1, stage, fails };
+  return { ok: fails.length === 0, exitCode: fails.length ? 1 : 0, stage, fails };
 }

@@ -20,7 +20,12 @@
       "observable": "observation.countsByStatus 的 Pending/Timeout/NoCoverage/CompileError/RuntimeError 全为 0，且 Survived ≤ 冻结基线",
       "scope": "不覆盖上游 Stryker 版本行为差异，不覆盖未被变异覆盖的文件",
       "inputClasses": ["正常"],
-      "servesSuccessCriterion": "外部砖头挖出来的观测必须能被机器判成红或绿，而不只是落一份没人认领的声明。"
+      "servesSuccessCriterion": "外部砖头挖出来的观测必须能被机器判成红或绿，而不只是落一份没人认领的声明。",
+      "breakPatch": {
+        "file": "skill/check-brick-observations.mjs",
+        "from": "if (survived > SURVIVED_MAX)",
+        "to": "if (survived >= 0)"
+      }
     },
     {
       "id": "codegraph-no-cycles",
@@ -32,7 +37,12 @@
       "observable": "observation.cycleCount === 0，且与 cycles 数组长度一致",
       "scope": "只覆盖静态 import 图，不覆盖运行期反射或动态拼接",
       "inputClasses": ["正常"],
-      "servesSuccessCriterion": "外部砖头挖出来的观测必须能被机器判成红或绿，而不只是落一份没人认领的声明。"
+      "servesSuccessCriterion": "外部砖头挖出来的观测必须能被机器判成红或绿，而不只是落一份没人认领的声明。",
+      "breakPatch": {
+        "file": "skill/check-brick-observations.mjs",
+        "from": "return n === 0 ? { ok: true, detail: '0 条循环依赖环路' }",
+        "to": "return n === -1 ? { ok: true, detail: '0 条循环依赖环路' }"
+      }
     },
     {
       "id": "codegraph-impact-exists",
@@ -44,7 +54,13 @@
       "observable": "observation.impactedFiles 每一项在盘上 existsSync 为真",
       "scope": "不判断影响面算得全不全（那是门 5 与 codegraph sync 的边界）",
       "inputClasses": ["边界"],
-      "servesSuccessCriterion": "外部砖头挖出来的观测必须能被机器判成红或绿，而不只是落一份没人认领的声明。"
+      "spansContracts": ["brick-observations", "verdict-core"],
+      "servesSuccessCriterion": "外部砖头挖出来的观测必须能被机器判成红或绿，而不只是落一份没人认领的声明。",
+      "breakPatch": {
+        "file": "skill/check-brick-observations.mjs",
+        "from": "if (missing.length > 0)",
+        "to": "if (missing.length >= 0)"
+      }
     },
     {
       "id": "gitleaks-no-secrets",
@@ -56,7 +72,12 @@
       "observable": "observation.findingCount === 0，且与 findings 数组长度一致",
       "scope": "不覆盖自定义私有协议凭据与运行期注入的密钥",
       "inputClasses": ["异常"],
-      "servesSuccessCriterion": "外部砖头挖出来的观测必须能被机器判成红或绿，而不只是落一份没人认领的声明。"
+      "servesSuccessCriterion": "外部砖头挖出来的观测必须能被机器判成红或绿，而不只是落一份没人认领的声明。",
+      "breakPatch": {
+        "file": "skill/check-brick-observations.mjs",
+        "from": "return n === 0 ? { ok: true, detail: '0 条疑似密钥' }",
+        "to": "return n === -1 ? { ok: true, detail: '0 条疑似密钥' }"
+      }
     },
     {
       "id": "depcruise-no-violations",
@@ -66,9 +87,14 @@
       "required": true,
       "claim": "模块边界规则零违例，且真的巡航到了模块（防空跑假绿）",
       "observable": "observation.violationCount === 0 且与 violations 长度一致，observation.modulesCount > 0",
-      "scope": "只覆盖 .dependency-cruiser.js 里声明的四条规则，不覆盖运行期动态 import 与 DI",
+      "scope": "只覆盖 .dependency-cruiser.cjs 里声明的四条规则，不覆盖运行期动态 import 与 DI",
       "inputClasses": ["边界"],
-      "servesSuccessCriterion": "外部砖头挖出来的观测必须能被机器判成红或绿，而不只是落一份没人认领的声明。"
+      "servesSuccessCriterion": "外部砖头挖出来的观测必须能被机器判成红或绿，而不只是落一份没人认领的声明。",
+      "breakPatch": {
+        "file": "skill/check-brick-observations.mjs",
+        "from": "if (Number(o.modulesCount || 0) === 0)",
+        "to": "if (Number(o.modulesCount || 0) >= 0)"
+      }
     },
     {
       "id": "osv-no-high-severity",
@@ -80,7 +106,12 @@
       "observable": "observation.severityCounts 的 HIGH、CRITICAL、UNKNOWN 三者均为 0（MODERATE/LOW 不作判据）",
       "scope": "不覆盖未披露零日漏洞，不覆盖漏洞库离线导致的漏报（后者适配器退 3）",
       "inputClasses": ["异常"],
-      "servesSuccessCriterion": "外部砖头挖出来的观测必须能被机器判成红或绿，而不只是落一份没人认领的声明。"
+      "servesSuccessCriterion": "外部砖头挖出来的观测必须能被机器判成红或绿，而不只是落一份没人认领的声明。",
+      "breakPatch": {
+        "file": "skill/check-brick-observations.mjs",
+        "from": "if (high + crit > 0)",
+        "to": "if (high + crit >= 0)"
+      }
     },
     {
       "id": "knip-no-unlisted-deps",
@@ -92,7 +123,12 @@
       "observable": "observation.unlistedDepsCount === 0，且与 unlistedDeps 数组长度一致",
       "scope": "不判未使用的导出与死文件（那是建议，不是底线）",
       "inputClasses": ["正常"],
-      "servesSuccessCriterion": "外部砖头挖出来的观测必须能被机器判成红或绿，而不只是落一份没人认领的声明。"
+      "servesSuccessCriterion": "外部砖头挖出来的观测必须能被机器判成红或绿，而不只是落一份没人认领的声明。",
+      "breakPatch": {
+        "file": "skill/check-brick-observations.mjs",
+        "from": "return n === 0 ? { ok: true, detail: '0 个未声明依赖",
+        "to": "return n === -1 ? { ok: true, detail: '0 个未声明依赖"
+      }
     },
     {
       "id": "biome-no-errors",
@@ -104,7 +140,12 @@
       "observable": "observation.errors === 0；warnings 仅作建议不入判据；不许通过改 biome 配置或加豁免来压低",
       "scope": "不覆盖语义正确性，也不要求 warning 清零；不覆盖基线内的历史债清理",
       "inputClasses": ["正常"],
-      "servesSuccessCriterion": "外部砖头挖出来的观测必须能被机器判成红或绿，而不只是落一份没人认领的声明。"
+      "servesSuccessCriterion": "外部砖头挖出来的观测必须能被机器判成红或绿，而不只是落一份没人认领的声明。",
+      "breakPatch": {
+        "file": "skill/check-brick-observations.mjs",
+        "from": "if (o.errors > BIOME_ERRORS_MAX)",
+        "to": "if (o.errors >= 0)"
+      }
     }
   ]
 }

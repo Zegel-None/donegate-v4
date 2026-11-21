@@ -20,18 +20,14 @@ import { fileURLToPath } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, '..');
 
-// 有牙基线：Stryker 当前存活变异体 3 个（2026-11-20 实测 57/60）。**只许降不许升**。
-// 为什么不一刀切到 0：这 3 个存活是已知欠账（对应判据尚未覆盖的分支），一刀切会让判据恒红，
-// 恒红的判据等于没有判据。要降它就去补测试，然后把这里的数字改小。
-const SURVIVED_MAX = 3;
+// 有牙棘轮基线：Stryker 存活变异体基线 3 个（2026-11-20 实测 57/60；单判据 teeth --tier B 仍严格按 02-规格 §6.1 Survived===0 判 killed）。
+// 本常量由 check-ai-habits.mjs H5 棘轮守卫监督：**只许降不许升（上限 ≤ 3）**。
+export const SURVIVED_MAX = 3;
 
-// Biome error 基线：**2026-11-20 已清零到 0**（此前 19 个：11 个是 biome 未遵守 .gitignore 把生成物
-// dashboard.html 当源码的虚报，已在适配器加 VCS 开关修正；7 个是本仓 skill/ 下的写法问题，已改写；
-// 最后 1 个在 tools/（发布物），以勘误形式修掉，行为等价）。
-// 从今往后 error 必须为 0；**不许改 biome.json 把规则调松**，也不许加 `# nosec` / `@ts-ignore` 式豁免。
-const BIOME_ERRORS_MAX = 0;
+// Biome error 基线：**2026-11-20 已清零到 0**。从今往后 error 必须为 0；由 H5 棘轮守卫锁死 === 0。
+export const BIOME_ERRORS_MAX = 0;
 
-const RULES = {
+export const RULES = {
   'stryker-no-survivors': {
     tool: 'stryker',
     why: '变异体存活说明测试没牙：改坏了代码它抓不住',
@@ -128,8 +124,6 @@ const RULES = {
   }
 };
 
-// 未接线的砖：观测挖出来了，但**不构成判据**（只挖有用的，不什么都判）。
-// 每条都必须写清为什么「有用」程度不够——这份清单就是「为什么没接线」的答案，不许留空理由。
 export const ADVISORY = {
   jscpd: '克隆对数属重构建议（当前 3 组微克隆），没有「必须为 0」的业务底线；作为旁注给人看。',
   'fuck-u-code': '复杂度是结构性建议，不代表业务正确性；作为热点清单供人选重构目标。',
@@ -144,58 +138,60 @@ export const ADVISORY = {
   trivy: '本仓没有 Dockerfile/IaC 清单，misconfig 扫描无对象。'
 };
 
-const arg = (k, d = null) => {
-  const i = process.argv.indexOf(k);
-  return i >= 0 && process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[i + 1] : d;
-};
-const root = resolve(arg('--root', REPO));
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const arg = (k, d = null) => {
+    const i = process.argv.indexOf(k);
+    return i >= 0 && process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[i + 1] : d;
+  };
+  const root = resolve(arg('--root', REPO));
 
-if (process.argv.includes('--list')) {
-  console.log(`接线的义务（${Object.keys(RULES).length} 条）：`);
-  for (const [id, r] of Object.entries(RULES)) console.log(`  · ${id}  [${r.tool}]  ${r.why}`);
-  console.log(`\n不接线（advisory，${Object.keys(ADVISORY).length} 块砖）：`);
-  for (const [tool, why] of Object.entries(ADVISORY)) console.log(`  · ${tool}: ${why}`);
-  process.exit(0);
-}
+  if (process.argv.includes('--list')) {
+    console.log(`接线的义务（${Object.keys(RULES).length} 条）：`);
+    for (const [id, r] of Object.entries(RULES)) console.log(`  · ${id}  [${r.tool}]  ${r.why}`);
+    console.log(`\n不接线（advisory，${Object.keys(ADVISORY).length} 块砖）：`);
+    for (const [tool, why] of Object.entries(ADVISORY)) console.log(`  · ${tool}: ${why}`);
+    process.exit(0);
+  }
 
-const obId = arg('--obligation');
-if (!obId) { console.error('用法：--obligation <id> 或 --list'); process.exit(3); }
-const rule = RULES[obId];
-if (!rule) {
-  const adv = ADVISORY[obId];
-  console.error(adv ? `${obId} 是 advisory（不构成判据）：${adv}` : `未知义务：${obId}`);
-  console.log(`RESULT: 无法判断 ${obId} 不是一条已登记的判据`);
-  process.exit(3);
-}
+  const obId = arg('--obligation');
+  if (!obId) { console.error('用法：--obligation <id> 或 --list'); process.exit(3); }
+  const rule = RULES[obId];
+  if (!rule) {
+    const adv = ADVISORY[obId];
+    console.error(adv ? `${obId} 是 advisory（不构成判据）：${adv}` : `未知义务：${obId}`);
+    console.log(`RESULT: 无法判断 ${obId} 不是一条已登记的判据`);
+    process.exit(3);
+  }
 
-const obsPath = join(root, '.donegate', 'adapters', rule.tool, 'observation.json');
-if (!existsSync(obsPath)) {
-  console.log(`RESULT: 无法判断 还没有 ${rule.tool} 的观测（先跑 run-stage 采证）：${obsPath}`);
-  process.exit(3);
-}
-let obs;
-try { obs = JSON.parse(readFileSync(obsPath, 'utf8')); } catch (e) {
-  console.error(`观察文件 JSON 损坏：${obsPath}（${e.message}）`);
-  console.log('RESULT: FAIL 观测损坏属事故（退 2）');
-  process.exit(2);
-}
-if (!obs || typeof obs !== 'object' || Array.isArray(obs)) {
-  console.error('observation.json 顶层必须是对象');
-  console.log('RESULT: FAIL 观测结构非法（退 2）');
-  process.exit(2);
-}
+  const obsPath = join(root, '.donegate', 'adapters', rule.tool, 'observation.json');
+  if (!existsSync(obsPath)) {
+    console.log(`RESULT: 无法判断 还没有 ${rule.tool} 的观测（先跑 run-stage 采证）：${obsPath}`);
+    process.exit(3);
+  }
+  let obs;
+  try { obs = JSON.parse(readFileSync(obsPath, 'utf8')); } catch (e) {
+    console.error(`观察文件 JSON 损坏：${obsPath}（${e.message}）`);
+    console.log('RESULT: FAIL 观测损坏属事故（退 2）');
+    process.exit(2);
+  }
+  if (!obs || typeof obs !== 'object' || Array.isArray(obs)) {
+    console.error('observation.json 顶层必须是对象');
+    console.log('RESULT: FAIL 观测结构非法（退 2）');
+    process.exit(2);
+  }
 
-let verdict;
-try { verdict = rule.check(obs, { root }); } catch (e) {
-  console.error('断言执行异常：' + e.message);
-  console.log('RESULT: FAIL 断言执行异常属事故（退 2）');
-  process.exit(2);
+  let verdict;
+  try { verdict = rule.check(obs, { root }); } catch (e) {
+    console.error('断言执行异常：' + e.message);
+    console.log('RESULT: FAIL 断言执行异常属事故（退 2）');
+    process.exit(2);
+  }
+  if (verdict.ok) {
+    console.log(`RESULT: PASS ${obId} — ${verdict.detail}`);
+    process.exit(0);
+  }
+  console.error(`${obId}（${rule.why}）`);
+  console.error('  ' + verdict.detail);
+  console.log('RESULT: FAIL ' + obId + ' 不成立');
+  process.exit(1);
 }
-if (verdict.ok) {
-  console.log(`RESULT: PASS ${obId} — ${verdict.detail}`);
-  process.exit(0);
-}
-console.error(`${obId}（${rule.why}）`);
-console.error('  ' + verdict.detail);
-console.log('RESULT: FAIL ' + obId + ' 不成立');
-process.exit(1);

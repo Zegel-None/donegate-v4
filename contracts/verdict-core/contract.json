@@ -6,7 +6,26 @@
   "owner": "业主",
   "provisional": true,
   "dependsOn": ["gate-tooling"],
+  "skipReason": "作为全仓 L0 判定核底座优先校验（被其余工具链与门禁共同依赖）",
   "obligations": [
+    {
+      "id": "core-twelve-commands-e2e",
+      "kind": "command",
+      "command": "node runner/donegate-fixtures.mjs",
+      "expect": { "exitCode": 0 },
+      "required": true,
+      "claim": "十二条 CLI 命令端到端闭环（冻结、检查、有牙、总账、复核包、签收、退役）按规格运行",
+      "observable": "退出码 0，stdout 含「DoneGate 十二条命令端到端」全部通过",
+      "scope": "不覆盖外部砂浆工具真机二进制调用",
+      "inputClasses": ["正常"],
+      "spansContracts": ["verdict-core", "gate-tooling"],
+      "servesSuccessCriterion": "判定核能用一条命令从盘上材料现算这一轮的结论。",
+      "breakPatch": {
+        "file": "runner/donegate.mjs",
+        "from": "if (cmd === 'status')",
+        "to": "if (cmd === '__broken_status__')"
+      }
+    },
     {
       "id": "core-cli-help",
       "kind": "command",
@@ -15,9 +34,14 @@
       "required": true,
       "claim": "判定核帮助可打印，且不执行任何命令、不落盘",
       "observable": "退出码 0，stdout 含「十二条命令」与「四值退出码」",
-      "scope": "不覆盖各命令的业务正确性，只覆盖入口可执行",
-      "inputClasses": ["正常"],
-      "servesSuccessCriterion": "判定核能用一条命令从盘上材料现算这一轮的结论。"
+      "scope": "不覆盖各命令的业务正确性，只覆盖入口无副作用边界",
+      "inputClasses": ["边界"],
+      "servesSuccessCriterion": "判定核能用一条命令从盘上材料现算这一轮的结论。",
+      "breakPatch": {
+        "file": "runner/donegate.mjs",
+        "from": "exitCode: pos.length === 0 && !flags.help ? 3 : 0",
+        "to": "exitCode: 1"
+      }
     },
     {
       "id": "core-self-test",
@@ -25,11 +49,16 @@
       "command": "node runner/self-test.mjs",
       "expect": { "exitCode": 0 },
       "required": true,
-      "claim": "判定核自带夹具全过（哈希链、门禁与四值退出码）",
-      "observable": "退出码 0，stdout 末行为 RESULT: PASS",
+      "claim": "判定核自带红测夹具全过（自述撒谎退 2、坏类型退 2、脏树禁进门 4 退 3、三件套互哈希链成立）",
+      "observable": "退出码 0，stdout 含「11/11 符合预期」",
       "scope": "不覆盖跨契约集成与外部砖头",
-      "inputClasses": ["正常"],
-      "servesSuccessCriterion": "判定核能用一条命令从盘上材料现算这一轮的结论。"
+      "inputClasses": ["异常"],
+      "servesSuccessCriterion": "判定核能用一条命令从盘上材料现算这一轮的结论。",
+      "breakPatch": {
+        "file": "runner/run-criterion.mjs",
+        "from": "process.exit(2);",
+        "to": "process.exit(0);"
+      }
     }
   ]
 }

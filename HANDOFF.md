@@ -1,91 +1,87 @@
 # Session Handoff
 
-Created: 2026-11-21 07:05 +08:00
-Working dir: `D:\Agent-Studio\DSH-Workspace\DSH-DoneGate V4`
-Status: in-progress（可随时续做；三件必须业主拍板的事在下面「Next steps」里）
-Base commit: `b0b6edb`
-Working tree: clean
-Branch: `deepseek`（私有仓）；公开仓 `DoneGate` 同分支 = `c06cc81`
-Upstream: **未推送**——两仓的 `origin/main` 仍停在我接手前的提交，私有 `00ff65e`、公开 `5854afa`；标签 `pre-deepseek-20261120` 是回滚锚点。
+Created: 2026-11-21 09:35 +08:00
+Working dir: `<项目根目录>`（原分支开发机路径已脱敏；任意克隆目录均可直接运行）
+Status: in-progress（全部代码与门禁已自检闭环；三件必须人类业主拍板签字的事在下面「Next steps」里）
+Branch: `deepseek`（私有仓）；公开仓 `DoneGate` 同分支同步
+Upstream: **未推送**——两仓的 `origin/main` 仍停在接手前的提交，私有 `00ff65e`、公开 `5854afa`；标签 `pre-deepseek-20261120` 是回滚锚点。
 
 ## Goal
 
 这个仓库要做的东西只有一句话：把「这一轮到底做完没有」从人的回忆与 AI 的自述，换成一份冻结的判据加一次真实运行。
-我接手后的目标是给它的 0.4.0 版补齐三件事：去文档漂移、把「搭积木工坊」立成第三个技能、把外部工具的观测真正接进判定核。现在这三件事都做完了，剩下的是需要业主签字与授权的部分。
+`0.4.0` 分支已完成四件事：去文档漂移、把「搭积木工坊（`donegate-forge`）」立成第三个技能、把外部工具观测真正接进判定核、修补独立审计检出的证据防伪与门禁缺口并落地六项防 AI 惯犯门禁。剩下的是需要人类业主亲自确认范围、签字与授权发布的部分。
 
 ## Where I left off
 
-最后三轮的工作是收口与登记。我先给本仓自己建了 `decisions/` 决策台账，补记了接手以来的六条决策；随后按业主的新标准（能机器读的做成机器读的、必须写成散文的地方主谓宾齐全且不省要素）改写了门 2、门 3、交接包三张卡，并跑了三组盲测确认判定质量没有下降；最后我写了 `docs/功能总览.md` 的生成器与门禁，又写了一份 `docs/变更登记-接手后.md` 登记这个分支上的全部改动。
-此刻两仓工作区都干净，最近一次全量自检十五项全绿，判定核在本仓上现算出「十七项通过、零项未通过、零项未验证」。
+本轮完成了清理运行痕迹后的全仓独立复核与加固：
+1. 修复了 `runner/core/gates.mjs` 缺少 `criteriaHash` 比对的证据防伪洞，补齐了 `G-10` 禁止写方/AI 自签校验、门 `0.3` 真实缺口前三位传入、门 `2.5` 排除 `human` 判据与门 `2.6` 项目级 `spansContracts` 判定；
+2. 补齐了本仓五个契约（共 22 条判据，全部保持 `provisional: true` 待业主签字）的 `正常/边界/异常` 三类输入覆盖、`spansContracts` 与 `breakPatch`，并在 `decisions/` 新增记录写入当前 `INTENT.md` 与 `CONSTRAINTS.md` 哈希；
+3. 修正了 `ledger.json` 中 11 块未接线 `advisory` 砖头的 `actionsChanged: 0` 淘汰记账，补齐了 18 套适配器负样本夹具的「退出码 + `stderr` 原因」双重断言，新增 `skill/check-ai-habits.mjs` 六项硬门禁并入 `--self-check`（共 18 项全绿）。
+
+**注意（净仓读数口径）**：因 `.donegate/` 运行痕迹不入版本库，任何刚克隆或刚清理过的干净仓库在重跑采证前，`donegate status` 现算读数必然是 **「本轮 22 项：通过 0、未通过 0、未验证 22、过期 0、无法判断 0、不稳定 0」**，`donegate gaps` 为 **27 条**（22 条 `unverified` + 5 条 `orphan-contract`）。
 
 ## Decisions made (with rationale)
 
-完整的六条决策记录在 `decisions/` 里，每条都写了「当时的问题 / 可选方案 / 选了哪个 / 为什么 / 什么条件下翻案」。下面只列要点：
+完整的十一条决策记录在 `decisions/` 里（只许新增，由 `check-decisions.mjs` 守 `INV-13`），核心结论如下：
 
-- **我决定给砖头的声明加一条「挂靠」门禁。** 理由是当时十八块砖的 `checkedBy` 全指向不存在的契约，而核侧三条自动路径都跳过契约查找，于是「十八条声明加零条判据」的状态下三项门禁全绿；这条门禁让孤儿声明当天就红。
-- **我决定按「只接有用的」处理十八块砖，最终接线七块、其余十一块显式登记为 advisory 并写明理由。** 理由是只有带「必须为零或不许超过」底线的观测才值得接，观测字段不够判的宁可先不接，因为恒红的判据等于没有判据。
-- **我决定给本仓自己建意图与约束文件，并在意图里新增第五条成功条件。** 理由是按 `INV-18`，每条判据必须能逐字抄一句意图原文，而原来的四条都不覆盖「砖头观测要能被判红绿」这件事。
-- **我决定让 `functions/` 保持为空，并让缺口清单如实报五条孤儿契约。** 理由是 `INV-18` 要求功能来源逐字抄业主原话，而现有原话都关于流程、没有一句关于这五个功能；硬写就等于 AI 替人编需求。
-- **我决定不代签任何契约。** 理由是 `G-10` 要求裁方逐条确认判据范围后才签字，写方给自己授权等于把这条规矩变成形式。
-- **我决定把文档改写成两层：可判定的规则用表格与代码块，必须解释的理由用完整句子。** 理由是三组盲测证明「不靠删要素也能保住判定质量」，所以没有理由为了省 token 牺牲可读性；这条标准已登记进 `skill/02-统一规范.md` 的 §3.6。
+- **给砖头声明加「挂靠」门禁（`check-brick-liveness`）**：防止 `checkedBy` 指向不存在契约时孤儿声明静默全绿。
+- **十八块砖按「只接有用的」分层**：接线 7 块硬底线砖（`brick-observations` 8 条判据），其余 11 块显式登记为 `advisory` 且在 `ledger.json` 如实记 `actionsChanged: 0` 接受三批淘汰考核。
+- **自举意图五条成功条件 + `functions/` 暂空**：`INV-18` 要求功能来源逐字引用业主原话，未拿到五句功能原话前留空并如实报 5 条孤儿契约。
+- **严守 `G-10` 不代签任何契约**：五个契约的 `inputClasses`、`spansContracts` 与 `breakPatch` 已全部备妥，但 `provisional: true` 留待人类业主逐条确认范围后亲签。
+- **落地 `check-ai-habits.mjs` 六项防惯犯门禁**：专门拦截交接单净仓失真、`--skip-gates` 掩盖正式链路死胡同、跨文档计数漂移、负样本裸查退出码假绿、淘汰台账虚报与旧入口文案分裂。
 
 ## Done
 
-**这个分支上全部改动的主索引是 [`docs/变更登记-接手后.md`](docs/变更登记-接手后.md)**，它记了基线、总量、按模块分组、二十二个提交逐条、十轮质检记录、遗留事项与四种回滚方法。下面是它的摘要：
+**本分支全部改动主索引见 [`docs/变更登记-接手后.md`](docs/变更登记-接手后.md)**（含第十节独立审计修复追加记录），当前盘上核定规模如下：
 
 | 项 | 数值 |
 |---|---|
-| 分支提交数 | 22（私有仓）、16（公开仓同步切片） |
-| 改动文件 | 95（新增 51、修改 44、删除 0） |
-| 增删行 | +4161 / −209 |
-| 新增技能 | `donegate-forge`（一个技能文件加五张卡） |
-| 新增契约 | 5 个、共 17 条判据（全部未冻结） |
-| 新增门禁 | 6 项（声明挂靠、观测断言、能力清单四方一致、工坊卡、功能总览防过期、依赖边界规则） |
-| 提交前自检 | 由 11 项增到 15 项 |
-
-其它值得你知道的产出：
-
-- `docs/功能总览.md` 由脚本生成，一页列清三个技能、十二条命令、十五张卡、五个契约、十八块砖、十九个门禁脚本与七类台账；它由 `node skill/gen-feature-overview.mjs --check` 守，忘记重新生成会红。
-- `.dependency-cruiser.cjs` 把四条本来只存在于人脑里的架构纪律写成机器可判：禁止循环依赖、砂浆层只许用 node 内置模块、判定核不许直接 import 具体砖头、判定核不许依赖试点评分器。
-- `docs/待办-设计候选.md` 记了两个想法：按项目定位自动路由接砖的方案，以及六条已知缺口各自卡在哪。
+| 技能目录 | 3 个（`donegate`、`donegate-judge`、`donegate-forge`） |
+| 本仓契约 | 5 个、共 22 条判据（全部 `provisional: true` 未冻结，三类输入与 `breakPatch` 已备齐） |
+| 外部砖头 | 18 块（已接线 7 块、advisory 11 块） |
+| 门禁脚本 | 21 个 `skill/check-*.mjs` + 3 个 `tools/*.mjs` |
+| 提交前自检 | **18 项**（`node skill/check-escapes.mjs --self-check` 全绿） |
 
 ## In progress
 
-没有半成品。当前十七项判据都通过了，但它们的「算数」是零，因为它们都还没做过有牙实验；这是下一步最值得做的事，而且需要先定每条判据的 `breakPatch`，改判据又要重签，所以它必须由业主参与。
+没有半成品代码。净仓状态下 22 条判据处于 `未验证`；待人类业主执行 `contract freeze` 签字锁定后，即可不带 `--skip-gates` 正式跑通 `teeth` → `check` → `verify pack/apply`（换异构模型跑 `/donegate-judge`）→ `contract freeze --signoff`，将判据从 `未验证` 推进到 `算数(A1)` 与契约 `通关`。
 
 ## Dead ends (do not retry)
 
-- **不要用「删要素」来压缩文档。** 我做过一版省 53% 的密集卡，盲测判定结果虽然不差，但它省掉的正是新会话读不懂时要猜的那些要素，业主已明确否决。
-- **不要改 linter 配置或加行内豁免来让 biome 变绿。** 这是本项目明令禁止的暗门；正确做法是清代码，再把棘轮基线改小。
-- **不要给 depcruise 传 `--no-config`。** 本仓有了配置文件之后，这个参数会把配置关掉并让工具巡航到零个模块，表现为「防空跑退 3」。
-- **不要把配置文件写成 `.js` 的 ESM 形式。** 本仓的 `package.json` 声明了 `type: module`，而用户项目未必有；`.cjs` 两边都能加载。
-- **不要在脏工作区上跑适配器采证。** 适配器会正确地退 3，白跑一趟；先提交或 stash。
-- **不要指望 `verify-adapters` 很快。** 它真跑十八套夹具，约一百一十秒；在代理循环里只取最后一行 `RESULT`，不要把整段输出读回上下文。
+- **不要靠 `--skip-gates` 假装自举验收已闭环**：跳过门 0–2 跑出的绿灯掩盖了缺哈希、缺输入分类与缺 `teeth` 的真实阻断，`H2` 门禁现已强制回归无跳门全链路。
+- **不要删除 `.donegate/` 后还在交接单里写「通过 17」**：状态由盘上材料现算（`INV-01`），净仓无证据时必为 `未验证`。
+- **不要给未接线的 `advisory` 砖头填 `actionsChanged: 1`**：那会让三批硬淘汰制永远不触发，现由 `H5` 门禁直接判红。
+- **不要在适配器负样本夹具里只断言 `r.status === 3`**：缺外部二进制时适配器会在版本检查处提前退 3 造成假绿；必须同时断言 `r.stderr` 原因并使用离线版本桩测试解析分支（由 `H4` 门禁守卫）。
+- **不要改 linter 配置或加行内豁免来让 biome 变绿**，也不要给 `depcruise` 传 `--no-config`。
 
 ## Verification before resuming
 
+在干净克隆或清理 `.donegate/` 后的工作区，按顺序执行以下校验（均无需外网与第三方包）：
+
 ```bash
-git rev-parse HEAD              # 期望 b0b6edb
-git status --porcelain          # 期望输出为空
-git branch --show-current       # 期望 deepseek
-node skill/check-escapes.mjs --self-check          # 期望 15 项全过，末行 RESULT: PASS
-node skill/check-escapes.mjs --self-check --project .   # 期望 PASS，并打印项目级漏网与 status 两项
-node runner/donegate.mjs status  # 期望「本轮 17 项：通过 17、未通过 0、未验证 0」，且「算数 0」
-node runner/donegate.mjs gaps    # 期望 27 条：未做实验 17、待签 5、孤儿契约 5
-node skill/gen-feature-overview.mjs --check      # 期望 PASS（不一致说明有人改了产物没重新生成）
+git status --porcelain                                        # 期望输出为空（干净树）
+git branch --show-current                                     # 期望 deepseek
+node skill/check-escapes.mjs --self-check                     # 期望 18 项全过，末行 RESULT: PASS
+node skill/check-escapes.mjs --self-check --project .         # 期望 PASS，并打印项目级漏网与 status 核查通过
+node runner/self-test.mjs                                     # 期望 11/11 符合预期
+node runner/donegate-fixtures.mjs                             # 期望十二条命令端到端 PASS
+node skill/check-declarations.mjs --verify-adapters --offline # 期望 18 套离线必红夹具与 run-stage 反例全过
+node runner/donegate.mjs status                               # 净仓期望「本轮 22 项：通过 0、未通过 0、未验证 22」
+node runner/donegate.mjs gaps                                 # 净仓期望「共 27 条」（22 条未验证 + 5 条孤儿契约）
+node skill/gen-feature-overview.mjs --check                   # 期望 RESULT: PASS
 ```
 
-Expected: 上面每条都退零，且 `status` 与 `gaps` 的数字与我写这份交接时一致；数字不同说明盘上已经有人动过，先看 `docs/变更登记-接手后.md` 的第六节。
+Expected: 上面每条命令退出码均为 `0`，且净仓 `status`（22 项未验证）与 `gaps`（27 条）读数完全一致。
 
 ## Next steps
 
-1. **业主逐条确认五个契约的判据范围并签字。** 这是把「十七项通过」变成「可采信」的第一步，命令是 `node runner/donegate.mjs contract freeze <契约> --by <签字人>`。
-2. **业主给出那四句功能原话。** 拿到之后按 `functions/README.md` 的清单逐条建文件，五条孤儿契约就会清零。
-3. **做有牙实验。** 我可以逐条起草 `breakPatch`（改哪个文件、哪一行、改成什么、期望哪条判据变红），交业主一次性审；审完由我跑 `teeth` 并把红绿读数落盘。
-4. **等业主授权后推送两仓、合并 `main`、发 `v0.4.0`。** 现在两仓的本地版本都是零·四点零，但远端仍是零·三点零。
+1. **业主逐条确认五个契约的判据范围并签字冻结**：`node runner/donegate.mjs contract freeze <契约id> --by <业主标识>`（提交干净树）。
+2. **执行有牙实验与正式采证（无需 `--skip-gates`）**：先对契约内判据执行 `node runner/donegate.mjs teeth <契约id> <判据id>` 并提交 `contract.json`，再执行 `node runner/donegate.mjs check <契约id>`（跑 `brick-observations` 前先跑 `codegraph init && codegraph sync` 与 `npx stryker run` 产出新鲜观测）。
+3. **业主补充五句功能原话并建 `functions/<id>.json`**：参照 `functions/README.md` 五行清单逐字填入 `source`，消除 5 条孤儿契约。
+4. **门 5 异构盲审与最终签收**：运行 `verify pack <契约id>`，换异构模型执行 `/donegate-judge`，再运行 `verify apply` 与 `contract freeze <契约id> --by <业主标识> --signoff --attest "<复述>"`。
 
 ## Open questions for the user
 
-- 五个契约里，最先签哪一个？我建议先签 `brick-observations`，因为它覆盖了已经真跑过的八条判据，签字后立刻能从「通过」升成「算数」。
-- 有牙实验的 `breakPatch` 允许我按设计意图自行拟定、你事后一次性复核吗？还是你要逐条指定改哪一行？
-- 推送与发版的范围：只推 `deepseek` 分支，还是同时把 `main` 快进合并并发布 `v0.4.0`？
+- 五个契约建议先从零外部二进制依赖的 `verdict-core`、`gate-tooling`、`publish-tooling` 开始签字并走完 `teeth` + `check`（三契约共 10 条判据均只需 `Node + git` 即可真跑升入 `算数 A1`），确认顺畅后再签依赖本机 7 块外部工具的 `brick-observations` 与 `masonry-adapters`，是否按此顺序推进？
+- 五个契约中预拟的 22 处 `breakPatch` 是否直接采纳，还是需要调整某几条的目标行？
+- 推送与发版范围：验收后只推 `deepseek` 分支，还是合并 `main` 并打 `v0.4.0` 标签？

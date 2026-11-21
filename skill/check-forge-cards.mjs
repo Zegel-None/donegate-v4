@@ -1,17 +1,12 @@
-// 工坊技能门禁：donegate-forge 的 SKILL.md 与五张卡是否可加载、可点击、可照做。
+// 工坊技能门禁：donegate-forge 的 SKILL.md 与五张卡是否可加载、可点击、顺序自洽、可照做。
 // 为什么单独一个脚本、不塞进 check-cards.mjs：check-cards 守的是 donegate 那十六份产物，
 // 它的应存在清单与定论落地锚点都是给写方卡写的；把工坊卡混进去会让两边互相绑死，
 // 改一边的清单就动到另一边的门禁。所以另起一个，只守工坊。
 //
 // 用法：
-//   node skill/check-forge-cards.mjs            默认：卡口径 + 自带必红样本
+//   node skill/check-forge-cards.mjs            默认：卡口径 + 自带 1 个好样本与 7 个必红样本
 //   node skill/check-forge-cards.mjs --dir <目录>  审另一份工坊目录（默认 donegate-forge/）
 // 退出码（§八 四值）：0 全过 / 1 有卡不合格 / 3 目录读不出。
-//
-// 诚实边界：
-//   1. 只查结构（章节齐、链接可达、frontmatter 可解析、无禁用措辞、字数在区间内），
-//      不判断卡里写的流程对不对——那要靠拿它真接一块砖（见卡-首批示范）。
-//   2. 必红样本是本脚本自己造的（临时目录），只证明判据形状没坏，不证明真实卡写得好。
 
 import { readFileSync, existsSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
@@ -22,7 +17,6 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..');
 
 const SKILL_NAME = 'donegate-forge';
-// 四张流程卡必须四段齐；示范卡允许省略入口条件与步骤（它是例子，不是工序）。
 const CARDS = [
   { file: '卡-选型调研.md', full: true },
   { file: '卡-适配器实现.md', full: true },
@@ -30,9 +24,16 @@ const CARDS = [
   { file: '卡-准入与登记.md', full: true },
   { file: '卡-首批示范.md', full: false }
 ];
+const STEP_ANCHORS = [
+  '1. **栈盘点与缺口框定**',
+  '2. **候选调研**',
+  '3. **选型判定**',
+  '4. **造适配器**',
+  '5. **三组必红夹具**',
+  '6. **登记与准入**'
+];
 const 四段 = ['## 入口条件', '## 步骤', '## 出口判据', '## 延伸阅读'];
 const 示范段 = ['## 出口判据', '## 延伸阅读'];
-// 与 check-cards 同一份禁用措辞：这些是设计包早已撤回的旧说法，出现即说明卡在抄老文档。
 const 禁用措辞 = ['六种模式', '不许是空心断言', '五道门', '门 6', '门6', '通过三分'];
 const MIN_CJK = 300;
 const MAX_CJK = 2600;
@@ -81,41 +82,48 @@ export function auditForge(dir) {
     if (!body.trim()) fails.push('SKILL.md 正文为空');
   }
 
-  // ② 五张卡必须存在，且 SKILL.md 里有指向它们的链接
+  // ② 五张卡必须存在、链接顺序递增，且六步闭环顺序不被打乱
   let cardCount = 0;
   let linkCount = 0;
+  let prevCardIdx = -1;
   for (const c of CARDS) {
     const p = join(dir, 'references', c.file);
     if (!existsSync(p)) { fails.push('缺卡：references/' + c.file); continue; }
     cardCount++;
     const t = readFileSync(p, 'utf8');
 
-    // ③ 骨架章节
     for (const s of (c.full ? 四段 : 示范段)) {
       if (!t.includes(s)) fails.push(`${c.file} 缺「${s}」`);
     }
-
-    // ④ 禁用旧措辞
     for (const w of 禁用措辞) {
       if (t.includes(w)) fails.push(`${c.file} 出现禁用措辞「${w}」`);
     }
-
-    // ⑤ 链接可达
     for (const u of links(t)) {
       linkCount++;
       if (!existsSync(resolve(dirname(p), u))) fails.push(`${c.file} → 死链 ${u}`);
     }
-
-    // ⑥ 字数（防「一句话卡」与「抄整份规格」两头）
     const n = cjk(prose(t));
     if (n < MIN_CJK) fails.push(`${c.file} 正文只有 ${n} 汉字，少于 ${MIN_CJK}（卡太薄，照做不了）`);
     if (n > MAX_CJK) fails.push(`${c.file} 正文 ${n} 汉字，超过 ${MAX_CJK}（在抄规格，应该只引节号）`);
 
-    // ⑦ SKILL.md 必须能点开这张卡
-    if (!skillText.includes(c.file)) fails.push(`SKILL.md 没有指向 ${c.file} 的链接`);
+    const idxInSkill = skillText.indexOf(c.file);
+    if (idxInSkill < 0) fails.push(`SKILL.md 没有指向 ${c.file} 的链接`);
+    else {
+      if (idxInSkill < prevCardIdx) fails.push(`SKILL.md 路由卡顺序被打乱：${c.file} 出现在前序卡之前`);
+      prevCardIdx = idxInSkill;
+    }
   }
 
-  // ⑧ SKILL.md 自身链接也要可达
+  let prevStepIdx = -1;
+  for (const step of STEP_ANCHORS) {
+    const si = skillText.indexOf(step);
+    if (si < 0) fails.push(`SKILL.md 缺少六步固定动作锚点「${step}」`);
+    else {
+      if (si < prevStepIdx) fails.push(`SKILL.md 六步顺序被打乱：「${step}」位置倒置`);
+      prevStepIdx = si;
+    }
+  }
+
   for (const u of links(skillText)) {
     linkCount++;
     if (!existsSync(resolve(dirname(skillPath), u))) fails.push(`SKILL.md → 死链 ${u}`);
@@ -124,7 +132,7 @@ export function auditForge(dir) {
   return { fails, links: linkCount, cards: cardCount };
 }
 
-// ── 必红样本：在临时目录造一份好工坊，再逐项破坏，每次只该红一处 ──
+// ── 1 个好样本 + 7 个必红负样本（逐项破坏，每次必红） ──
 function runRedSelfTest() {
   const tmp = mkdtempSync(join(tmpdir(), 'forge-cards-'));
   let bad = 0;
@@ -135,8 +143,9 @@ function runRedSelfTest() {
     mkdirSync(join(d, 'references'), { recursive: true });
     const cardBody = body(['## 入口条件\n占位', '## 步骤\n占位', '## 出口判据\n占位', '## 延伸阅读\n占位']);
     const linkLines = CARDS.map((c) => '- [references/' + c.file + '](references/' + c.file + ')').join('\n');
+    const stepLines = STEP_ANCHORS.map((s) => s + ' 说明。').join('\n');
     const made = {
-      'SKILL.md': '---\nname: ' + SKILL_NAME + '\ndescription: >-\n  工坊。\n---\n\n# 工坊\n\n' + linkLines + '\n',
+      'SKILL.md': '---\nname: ' + SKILL_NAME + '\ndescription: >-\n  工坊。\n---\n\n# 工坊\n\n' + linkLines + '\n\n' + stepLines + '\n',
       'references/卡-选型调研.md': cardBody,
       'references/卡-适配器实现.md': cardBody,
       'references/卡-三组必红夹具.md': cardBody,
@@ -153,28 +162,38 @@ function runRedSelfTest() {
 
   try {
     const good = build();
-    t('好样本：五卡齐、章节齐、链接可达 → 0', auditForge(good).fails.length === 0, JSON.stringify(auditForge(good).fails));
+    t('好样本：五卡齐、章节齐、六步顺序正确、链接可达 → 0', auditForge(good).fails.length === 0, JSON.stringify(auditForge(good).fails));
 
     const noCard = build((m) => { delete m['references/卡-准入与登记.md']; });
-    t('缺一张卡 → 必红', auditForge(noCard).fails.some((f) => f.includes('缺卡')));
+    t('必红样本 1：缺一张卡 → 必红', auditForge(noCard).fails.some((f) => f.includes('缺卡')));
 
     const noSection = build((m) => { m['references/卡-适配器实现.md'] = body(['## 入口条件\n占位', '## 步骤\n占位', '## 出口判据\n占位']); });
-    t('卡缺「延伸阅读」→ 必红', auditForge(noSection).fails.some((f) => f.includes('缺「## 延伸阅读」')));
+    t('必红样本 2：卡缺「延伸阅读」→ 必红', auditForge(noSection).fails.some((f) => f.includes('缺「## 延伸阅读」')));
 
     const deadLink = build((m) => { m['SKILL.md'] += '\n[坏链](./不存在的卡.md)\n'; });
-    t('SKILL.md 有死链 → 必红', auditForge(deadLink).fails.some((f) => f.includes('死链')));
+    t('必红样本 3：SKILL.md 有死链 → 必红', auditForge(deadLink).fails.some((f) => f.includes('死链')));
 
     const plainDesc = build((m) => { m['SKILL.md'] = m['SKILL.md'].replace(/description: >-\n  工坊。/, 'description: 工坊。NOT for: 别的。'); });
-    t('description 不是块标量 → 必红', auditForge(plainDesc).fails.some((f) => f.includes('块标量')));
+    t('必红样本 4：description 不是块标量 → 必红', auditForge(plainDesc).fails.some((f) => f.includes('块标量')));
 
     const stale = build((m) => { m['references/卡-三组必红夹具.md'] = body(['## 入口条件\n占位', '## 步骤\n占位', '## 出口判据\n占位', '## 延伸阅读\n占位']).replace('这是一段', '五道门 这是一段'); });
-    t('出现禁用措辞「五道门」→ 必红', auditForge(stale).fails.some((f) => f.includes('禁用措辞')));
+    t('必红样本 5：出现禁用措辞「五道门」→ 必红', auditForge(stale).fails.some((f) => f.includes('禁用措辞')));
 
     const thin = build((m) => { m['references/卡-准入与登记.md'] = '## 入口条件\n## 步骤\n## 出口判据\n## 延伸阅读\n太短。\n'; });
-    t('卡太薄（<300 汉字）→ 必红', auditForge(thin).fails.some((f) => f.includes('少于')));
+    t('必红样本 6：卡太薄（<300 汉字）→ 必红', auditForge(thin).fails.some((f) => f.includes('少于')));
+
+    const scrambled = build((m) => {
+      m['SKILL.md'] = m['SKILL.md']
+        .replace('2. **候选调研** 说明。', '__TMP__')
+        .replace('5. **三组必红夹具** 说明。', '2. **候选调研** 说明。')
+        .replace('__TMP__', '5. **三组必红夹具** 说明。');
+    });
+    t('必红样本 7：六步闭环顺序被打乱 → 必红', auditForge(scrambled).fails.some((f) => f.includes('顺序被打乱')));
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
+  const realAudit = auditForge(join(ROOT, SKILL_NAME));
+  t('真实工坊目录 donegate-forge/ 校验通过 → 0', realAudit.fails.length === 0, JSON.stringify(realAudit.fails));
   console.log(bad === 0 ? '\nRESULT: PASS 工坊卡自检 + 7 个必红样本全过' : `\nRESULT: FAIL ${bad} 项未过`);
   return bad === 0 ? 0 : 1;
 }

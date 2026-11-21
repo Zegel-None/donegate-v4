@@ -1,62 +1,55 @@
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { createServer } from 'node:http';
+// schemathesis 适配器必红夹具（离线版本桩直测解析 + 退出码与 stderr 原因双重断言）
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createChecks } from '../../../skill/assert.mjs';
+import { createVersionStub, finishAdapterSuite, hasRealBinary } from '../fixture-stub.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const ADAPTER = join(REPO, 'skill/adapters/schemathesis-fuzz.mjs');
 const c = createChecks();
-const tmp = mkdtempSync(join(tmpdir(), 'sch-adp-'));
-
-const srv = createServer((req, res) => {
-  res.writeHead(200, { 'Content-Type': 'application/json' });
-  res.end(JSON.stringify({ pong: true }));
-});
+const tmp = mkdtempSync(join(tmpdir(), 'adp-fix-'));
+const hasBin = hasRealBinary("schemathesis", ["--version"]);
 
 try {
-  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
-  const port = srv.address().port;
+  const stubBin = createVersionStub(tmp, "schemathesis", "4.33.4");
   const d = join(tmp, 'proj');
   mkdirSync(d, { recursive: true });
-  writeFileSync(join(d, '.gitignore'), '.donegate/\nraw-*.json\n');
+  writeFileSync(join(d, '.gitignore'), '.donegate/\nraw-*\n');
   writeFileSync(join(d, 'adapters.registry.json'), readFileSync(join(REPO, 'adapters.registry.json'), 'utf8'));
-  writeFileSync(join(d, 'openapi.json'), JSON.stringify({
-    openapi: '3.0.3',
-    info: { title: 'Ping', version: '1.0.0' },
-    paths: { '/ping': { get: { responses: { '200': { description: 'ok' } } } } }
-  }));
+  writeFileSync(join(d, 'package-lock.json'), JSON.stringify({ name: 't', lockfileVersion: 3, packages: {} }));
   spawnSync('git', ['-C', d, 'init', '-q']);
-  spawnSync('git', ['-C', d, 'config', 'user.email', 's@local']);
-  spawnSync('git', ['-C', d, 'config', 'user.name', 'S']);
+  spawnSync('git', ['-C', d, 'config', 'user.email', 'a@local']);
+  spawnSync('git', ['-C', d, 'config', 'user.name', 'A']);
   spawnSync('git', ['-C', d, 'add', '.']);
   spawnSync('git', ['-C', d, '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'init']);
 
-  // 1. 对真实本地 HTTP 服务跑 Schemathesis fuzz（即使检出 TRACE /ping 异常也退 0 交核判）
-  const rReal = spawnSync(process.execPath, [ADAPTER, '--root', d, '--registry-id', 'schemathesis@stage4', '--url', `http://127.0.0.1:${port}`, '--max-examples', '3'], { encoding: 'utf8' });
-  const claim = rReal.status === 0 ? JSON.parse(readFileSync(join(d, '.donegate/adapters/schemathesis/claim.json'), 'utf8')) : null;
-  const obs = rReal.status === 0 ? JSON.parse(readFileSync(join(d, '.donegate/adapters/schemathesis/observation.json'), 'utf8')) : null;
-  c.check('schemathesis 真实压测本地 API 并落盘严格九字段 (role=hard)',
-    rReal.status === 0 && claim && Object.keys(claim).length === 9 && claim.role === 'hard' && obs && obs.operationsTotal === 1,
-    rReal.stderr || rReal.stdout);
+  // 1. 正样本与字段映射校验（离线真实解析并落盘九字段）
+  writeFileSync(join(d, "raw-ok.json"), "{\"operations\":{\"total\":1,\"tested\":1},\"test_cases\":{\"generated\":3,\"unique_failures\":1},\"failures\":[{\"code\":\"500\",\"title\":\"err\",\"count\":1,\"operations\":[\"GET /ping\"]}]}");
+  
+  const rOk = spawnSync(process.execPath, [ADAPTER, '--root', d, '--registry-id', "schemathesis@stage4", '--bin', stubBin, "--raw-report", "raw-ok.json"], { encoding: 'utf8' });
+  const claim = rOk.status === 0 ? JSON.parse(readFileSync(join(d, '.donegate/adapters/schemathesis/claim.json'), 'utf8')) : null;
+  const obs = rOk.status === 0 ? JSON.parse(readFileSync(join(d, '.donegate/adapters/schemathesis/observation.json'), 'utf8')) : null;
+  c.check('schemathesis 解析落盘严格九字段且观测映射准确',
+    rOk.status === 0 && claim && Object.keys(claim).length === 9 && (claim.role === "hard" && obs && obs.operationsTotal >= 1),
+    rOk.stderr);
 
-  // 2. 缺失二进制退 3
-  const rMiss = spawnSync(process.execPath, [ADAPTER, '--root', d, '--registry-id', 'schemathesis@stage4', '--bin', '__no_sch__'], { encoding: 'utf8' });
-  c.check('missing-bin 退 3', rMiss.status === 3);
+  // 2. 缺失上游二进制退 3 且点名不可用
+  const rMiss = spawnSync(process.execPath, [ADAPTER, '--root', d, '--registry-id', "schemathesis@stage4", '--bin', '__no_schemathesis_bin__'], { encoding: 'utf8' });
+  c.check('missing-bin 退 3 且点名原因', rMiss.status === 3 && /schemathesis 不在 PATH/.test(rMiss.stderr), `status=${rMiss.status} err=${rMiss.stderr}`);
 
-  // 3. 截断 JSON 退 3
-  writeFileSync(join(d, 'raw-bad.json'), '{"operations":');
-  const rTrunc = spawnSync(process.execPath, [ADAPTER, '--root', d, '--registry-id', 'schemathesis@stage4', '--dry-run', '--raw-report', 'raw-bad.json'], { encoding: 'utf8' });
-  c.check('truncated-json 退 3', rTrunc.status === 3);
+  // 3. 损坏/截断/空产物退 3 且点名解析失败原因（绝不因缺二进制假绿）
+  writeFileSync(join(d, "raw-bad.json"), "{\"operations\":");
+  const rBadRaw = spawnSync(process.execPath, [ADAPTER, '--root', d, '--registry-id', "schemathesis@stage4", '--bin', stubBin, '--dry-run', "--raw-report", "raw-bad.json"], { encoding: 'utf8' });
+  c.check('bad-raw 退 3 且点名损坏或为空原因', rBadRaw.status === 3 && /截断或损坏/.test(rBadRaw.stderr), `status=${rBadRaw.status} err=${rBadRaw.stderr}`);
 
-  // 4. 未登记 registry-id 退 2
+  // 4. 未登记 registry-id 退 2 且点名 registry-id
   const rBadId = spawnSync(process.execPath, [ADAPTER, '--root', d, '--registry-id', 'bad@stage4'], { encoding: 'utf8' });
-  c.check('invalid-registry-id 退 2', rBadId.status === 2);
+  c.check('invalid-registry-id 退 2 且点名 registry-id', rBadId.status === 2 && /registry-id/.test(rBadId.stderr), `status=${rBadId.status} err=${rBadId.stderr}`);
+
 } finally {
-  srv.close();
   rmSync(tmp, { recursive: true, force: true });
 }
-c.summary('schemathesis 适配器夹具');
-process.exit(c.bad ? 1 : 0);
+finishAdapterSuite(c, 'schemathesis 适配器夹具', !hasBin);

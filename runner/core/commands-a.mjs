@@ -97,7 +97,7 @@ export function cmdInit(projectRoot) {
   mkdirSync(join(projectRoot, 'contracts'), { recursive: true });
   mkdirSync(join(projectRoot, 'functions'), { recursive: true });
   mkdirSync(join(projectRoot, 'decisions'), { recursive: true });
-  mkdirSync(join(projectRoot, '.donegate'), { recursive: true });
+  mkdirSync(join(projectRoot, '.donegate', 'scratch'), { recursive: true });
 
   writeFileSync(join(projectRoot, 'INTENT.md'), [
     '# 项目意图', '',

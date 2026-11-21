@@ -239,6 +239,58 @@
       "blindSpots": [
         "只检出任一给定模式的结构匹配，不判断该模式是否代表缺陷；不覆盖未指定语言"
       ]
+    },
+    {
+      "id": "ruff@stage4",
+      "tool": "ruff",
+      "stage": 4,
+      "role": "soft",
+      "checkedBy": "c01/crit-python-lint",
+      "entry": "skill/adapters/ruff-lint.mjs",
+      "protocolVersion": "1.1",
+      "testedToolRange": ">=0.15.0 <1.0.0",
+      "blindSpots": [
+        "只覆盖单文件 Python AST 静态规则，不覆盖跨文件参数类型失配与运行时逻辑错误"
+      ]
+    },
+    {
+      "id": "pyright@stage4",
+      "tool": "pyright",
+      "stage": 4,
+      "role": "soft",
+      "checkedBy": "c01/crit-python-types",
+      "entry": "skill/adapters/pyright-types.mjs",
+      "protocolVersion": "1.1",
+      "testedToolRange": ">=1.1.350 <2.0.0",
+      "blindSpots": [
+        "未加类型注解的动态反射调用与 Any 透传无法静态检出类型错误"
+      ]
+    },
+    {
+      "id": "typos@stage4",
+      "tool": "typos",
+      "stage": 4,
+      "role": "soft",
+      "checkedBy": "c01/crit-no-typos",
+      "entry": "skill/adapters/typos-check.mjs",
+      "protocolVersion": "1.1",
+      "testedToolRange": ">=1.20.0 <2.0.0",
+      "blindSpots": [
+        "仅识别已知常见拼写错词表，无法检出拼写成另一个合法英文单词的语义错用"
+      ]
+    },
+    {
+      "id": "actionlint@stage4",
+      "tool": "actionlint",
+      "stage": 4,
+      "role": "hard",
+      "checkedBy": "c01/crit-workflow-valid",
+      "entry": "skill/adapters/actionlint-ci.mjs",
+      "protocolVersion": "1.1",
+      "testedToolRange": ">=1.7.0 <2.0.0",
+      "blindSpots": [
+        "仅静态校验工作流语法、内置上下文类型与公开 Action 元数据，不验证远端 Runner 真实密钥与网络连通性"
+      ]
     }
   ]
 }

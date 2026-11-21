@@ -134,6 +134,34 @@
       "wiredAtBatch": 2,
       "actionsChanged": 0,
       "note": "advisory（模式由调用方按需指定，暂未固化为本仓判据，接受 3 批硬淘汰考核）"
+    },
+    {
+      "brick": "ruff",
+      "registryId": "ruff@stage4",
+      "wiredAtBatch": 3,
+      "actionsChanged": 0,
+      "note": "advisory（本仓无 Python 业务主体；供 Python 用户项目拦截小模型 F821 未定义名与语法截断，接受 3 批硬淘汰考核）"
+    },
+    {
+      "brick": "pyright",
+      "registryId": "pyright@stage4",
+      "wiredAtBatch": 3,
+      "actionsChanged": 0,
+      "note": "advisory（本仓无 Python 业务主体；供 Python 用户项目拦截小模型跨文件属性幻觉与参数类型失配，接受 3 批硬淘汰考核）"
+    },
+    {
+      "brick": "typos",
+      "registryId": "typos@stage4",
+      "wiredAtBatch": 3,
+      "actionsChanged": 0,
+      "note": "advisory（未配本仓专属 _typos.toml 缩写白名单前作旁注观测，防小模型标识符拼写滑移，接受 3 批硬淘汰考核）"
+    },
+    {
+      "brick": "actionlint",
+      "registryId": "actionlint@stage4",
+      "wiredAtBatch": 3,
+      "actionsChanged": 0,
+      "note": "advisory（本仓无 .github/workflows 目录；供含 CI 的项目拦截小模型编造 Action 参数与表达式错误，接受 3 批硬淘汰考核）"
     }
   ]
 }

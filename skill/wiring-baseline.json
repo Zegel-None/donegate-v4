@@ -58,6 +58,26 @@
       "id": "trivy@stage4",
       "tool": "trivy",
       "reason": "本仓没有 Dockerfile/IaC 清单，misconfig 扫描无对象。"
+    },
+    {
+      "id": "ruff@stage4",
+      "tool": "ruff",
+      "reason": "本仓无 Python 业务主体；供 Python 用户项目拦截小模型缩进截断、F821 未定义符号与裸 except。"
+    },
+    {
+      "id": "pyright@stage4",
+      "tool": "pyright",
+      "reason": "本仓无 Python 业务主体；供 Python 用户项目拦截小模型编造对象属性、传错参数个数与跨模块返回类型失配。"
+    },
+    {
+      "id": "typos@stage4",
+      "tool": "typos",
+      "reason": "未配置项目专属 _typos.toml 缩写白名单前先作旁注观测，防领域缩写误报；用户项目配齐词表后可接零容忍判据。"
+    },
+    {
+      "id": "actionlint@stage4",
+      "tool": "actionlint",
+      "reason": "本仓当前无 .github/workflows 目录；供含 CI 工作流的用户项目拦截小模型编造 Action 参数与表达式错误。"
     }
   ]
 }

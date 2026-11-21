@@ -23,6 +23,7 @@ import { fileURLToPath } from 'node:url';
 import { dispatchCommand } from '../runner/donegate.mjs';
 import { appendProgressNote, renderProgressBlock, renderWorryBlock, verifyProjectNotes } from '../runner/core/progress.mjs';
 import { walkByExt } from './fs-walk.mjs';
+import { cleanScratchDir } from './check-commit-hygiene.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..');
@@ -424,6 +425,7 @@ if (has('--self-check')) {
     ['skill/check-decisions.mjs', []],
     ['skill/check-ai-habits.mjs', ['--red-self-test']],
     ['skill/check-commit-hygiene.mjs', ['--red-self-test']],
+    ['skill/check-module-integrity.mjs', ['--red-self-test']],
     ['skill/install-hooks.mjs', ['--red-self-test']],
     ['skill/gen-feature-overview.mjs', ['--check']],
     ['skill/check-escapes.mjs', []],
@@ -478,6 +480,9 @@ if (has('--self-check')) {
     }
     process.exit(1);
   }
+  const targetCleanupRoot = projOpt ? resolve(projOpt) : ROOT;
+  const scCleaned = cleanScratchDir(targetCleanupRoot);
+  if (scCleaned.cleaned > 0) console.log(`  ✓ 已自动清空 .donegate/scratch/ 一次性草稿 ${scCleaned.cleaned} 项`);
   console.log('RESULT: PASS 自我核查全绿，可安全提交生效');
   if (projOpt && existsSync(join(resolve(projOpt), 'INTENT.md')) && existsSync(join(resolve(projOpt), '.donegate', 'chain.jsonl'))) {
     console.log('\n' + renderProgressBlock(resolve(projOpt), { headline: '✅ 自我核查全绿（可安全提交生效） · 总进度 {{PCT}}' }));

@@ -7,6 +7,7 @@
     "skill/check-ai-habits.mjs",
     "skill/install-hooks.mjs",
     "skill/check-commit-hygiene.mjs",
+    "skill/check-module-integrity.mjs",
     "skill/check-declarations.mjs",
     "skill/check-brick-liveness.mjs",
     "skill/check-brick-capabilities.mjs",

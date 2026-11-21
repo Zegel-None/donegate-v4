@@ -135,7 +135,11 @@ export const ADVISORY = {
   playwright: '本仓没有 Web E2E 用例，判据只能恒为「无法判断」；有前端的用户项目里才有意义。',
   maestro: '本仓没有移动端 App 与模拟器，同上。',
   schemathesis: '本仓没有运行中的 HTTP 服务可供压测，判据无法产生证据。',
-  trivy: '本仓没有 Dockerfile/IaC 清单，misconfig 扫描无对象。'
+  trivy: '本仓没有 Dockerfile/IaC 清单，misconfig 扫描无对象。',
+  ruff: '本仓无 Python 业务主体；供 Python 用户项目拦截小模型缩进截断、F821 未定义符号与裸 except。',
+  pyright: '本仓无 Python 业务主体；供 Python 用户项目拦截小模型编造对象属性、传错参数个数与跨模块返回类型失配。',
+  typos: '未配置项目专属 _typos.toml 缩写白名单前先作旁注观测，防领域缩写误报。',
+  actionlint: '本仓当前无 .github/workflows 目录；供含 CI 工作流的用户项目拦截小模型编造 Action 参数与表达式错误。'
 };
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

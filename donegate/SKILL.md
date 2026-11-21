@@ -195,3 +195,9 @@ node "skill/check-skills.mjs"    本技能到底能不能被加载
 2. **严控单次提交量级（小步快跑）**：单次 `git commit` 新增代码不得超过 **300 行**、涉及代码文件不得超过 **8 个**、单个源码文件总长不得超过 **700 行**（可在 `thresholds.json` 调整）；超限必须拆分成多次可独立跑绿的小提交，严禁攒上千行一次性盲交。
 3. **严禁改测试凑绿与留空壳代码**：暂存区 diff 中禁止新增 `.skip` / `.only` / `.todo`、恒真假断言（`expect(true).toBe(true)`）、linter 强行豁免（`eslint-disable` / `biome-ignore` / `@ts-ignore`）、净删既有断言、未完成占位符（`TODO` / `FIXME` / `Not implemented`）或空 `catch {}` 吞异常。
 4. **逃生口必须留痕备查**：确属清理临时文件等合理特例时，只许写 `// dg-allow: <至少6字具体原因>`，系统会自动记入 `.donegate/hygiene-bypasses.jsonl`；写无理由敷衍词直接判协议事故（退 `2`）。
+
+## 十一、小模型施工防翻车纪律（草稿箱、契约认领与单轮预算）
+
+1. **一次性试验脚本只准放 `.donegate/scratch/`**：调错或试跑严禁在仓库根私建 `_xxx/`、`tmp/` 等野目录；凡放入 `.donegate/scratch/` 的临时文件会在 `check-escapes.mjs --self-check` 全绿后自动清空。
+2. **新增业务源码必须先挂入契约 `scope[]`**：在已有活跃契约的项目中，新创建的业务代码文件必须归属至少一个未退役 `contracts/<id>/contract.json` 的 `scope`；未认领的未跟踪野文件可跑 `node <DoneGate根>/skill/check-commit-hygiene.mjs --quarantine` 安全移入 `.donegate/quarantine/` 隔离留底（绝不直接物理删除）。
+3. **严禁懒惰省略注释与超量提交**：禁止用 `// ... existing code ...` 或 `# 其余代码保持不变` 省略原文件逻辑；单次提交严控 `≤ 300` 行新增代码、`≤ 8` 个代码文件、单文件总长 `≤ 700` 行，提交前跑通 `check-module-integrity.mjs` 与 `--self-check`。

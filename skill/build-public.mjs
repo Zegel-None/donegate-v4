@@ -26,21 +26,22 @@ const OUT = resolve(outIdx >= 0 && argv[outIdx + 1]
 // 公开仓装什么：完整可运行的 DoneGate（技能 + 判定核 + 硬门禁 + 砂浆适配器 + 规则原文）；
 // 作者自己的调研过程分册（参考/17,18）、五轮评审记录（归档/）、试点流水与评分器（证据/、pilot-*.mjs）留在私有仓。
 const PAYLOAD = [
-  ['donegate', '写方技能：路由器 + 15 张操作卡'],
+  ['donegate', '写方技能：路由器 + 15 张精简实操卡'],
   ['donegate-judge', '判方技能：只能 /donegate-judge 调起，只答 pass/fail/unknown'],
   ['donegate-forge', '搭积木工坊：调研选型 → 按砂浆协议造适配器 → 三组必红夹具 → 登记与 3 批淘汰'],
+  ['install-dsh-web.cmd', 'Windows 一键构建并安装 DeepSeek Harness Web 插件包脚本（CRLF + UTF-8）'],
   ['runner/README.md', '判定核说明'],
   ['runner/donegate.mjs', '判定核 CLI：12 条命令总入口'],
   ['runner/engine.mjs', '判定核引擎：影响面传播与分类器'],
   ['runner/run-criterion.mjs', '判据执行器：三件套哈希链与脏树校验'],
   ['runner/run-stage.mjs', '阶段执行入口'],
+  ['runner/self-test.mjs', '判定核红测自检夹具'],
   ['runner/core', '判定核内部实现：防篡改账本、六道门、隔离探测、三色图'],
-  ['runner/atlas', '活体全景沙盘：全栈功能盘点、跨语言调用桥接、支线雷达与谷歌风双主题实时刷新工作台'],
-  ['runner/atlas-fixtures.mjs', '全景沙盘全栈测绘与实时刷新自检夹具'],
+  ['runner/atlas', '完结门无限画布工作台：项目看板、确定性开发流与 DSH 引用胶囊联动'],
+  ['runner/atlas-fixtures.mjs', '工作台全栈测绘与实时刷新自检夹具'],
   ['runner/dsh', 'DeepSeek Harness Web 原生插件包装配、Quote 引用编解码、Windows 路径与确定性工作流引擎'],
   ['runner/dsh-fixtures.mjs', 'DSH Web 创造模式插件包、Windows 路径与客户端插槽 VM 自检夹具'],
-  ['install-dsh-web.cmd', 'Windows 一键构建并安装 DSH Web 插件包脚本（CRLF + UTF-8）'],
-  ['skill/adapters', '砂浆层：外部工具适配器（Mortar Protocol v1.1）'],
+  ['skill/adapters', '砂浆层：22 块外部确定性工具适配器（Mortar Protocol v1.1）'],
   ['adapters.registry.json', '适配器注册表（冻结 stage / checkedBy / 盲区）'],
   ['ledger.json', '砖头入网台账（3 批硬淘汰制）'],
   ['batches.jsonl', '砖头批次记录'],
@@ -51,12 +52,7 @@ const PAYLOAD = [
   ['skill/hash.mjs', 'SHA-256 与归一化指纹'],
   ['skill/io.mjs', '严格 JSON 读写'],
   ['skill/schema-lite.mjs', '零依赖 schema 校验'],
-  ['skill/check-arch-graph.mjs', '门禁：架构图一致性'],
   ['skill/check-brick-liveness.mjs', '门禁：砖头 3 批硬淘汰制'],
-  ['skill/check-cards.mjs', '门禁：技能卡片校验'],
-  ['skill/check-citations.mjs', '门禁：引用真实性'],
-  ['skill/check-decisions.mjs', '门禁：决策台账'],
-  ['skill/check-ai-habits.mjs', '门禁：防 AI 惯犯六项硬门禁（净仓对齐/无跳门防伪/跨文计数/双重断言/淘汰诚实度/旧路径拦截）'],
   ['skill/check-commit-hygiene.mjs', '门禁：小模型每轮提交前量级预算、逐 diff 反作弊与反空壳拦截'],
   ['skill/check-module-integrity.mjs', '门禁：零依赖跨文件 ESM 导出绑定、大小写路径与幽灵依赖校验'],
   ['skill/install-hooks.mjs', '辅助：一键部署 .githooks/pre-commit 自动提交前硬拦截'],
@@ -64,8 +60,6 @@ const PAYLOAD = [
   ['skill/check-declarations.mjs', '门禁：砂浆协议九字段校验'],
   ['skill/check-escapes.mjs', '门禁：漏网之鱼识别、根因回归门禁与 GitHub Issue 反馈助手'],
   ['skill/check-forge-cards.mjs', '门禁：工坊技能能否加载、五张卡是否齐全且链接可达'],
-  ['skill/check-brick-capabilities.mjs', '门禁：砖头能力清单与注册表/契约/基线四方一致'],
-  ['skill/gen-feature-overview.mjs', '工具：生成功能总览（公开仓无 contracts/，--check 按 SKIP 处置）'],
   ['skill/check-intent.mjs', '门禁：意图与约束校验'],
   ['skill/check-judge.mjs', '门禁：判方输出校验'],
   ['skill/check-orphans.mjs', '门禁：孤儿与未覆盖检查'],
@@ -75,16 +69,7 @@ const PAYLOAD = [
   ['skill/check-symbols.mjs', '门禁：符号与基线校验'],
   ['skill/install-skills.mjs', '辅助：部署技能目录到 DSH'],
   ['skill/progress-note.mjs', '开放入口：供用户 Agent 向进度卡片追加自定义报喜或报忧'],
-  ['skill/10-规格缺口定论（技能版）.md', '规格里 11 处没写死的地方照设计该怎么读（G-01~G-11）'],
-  ['skill/17-砂浆适配器协议.md', '砂浆适配器协议 v1.1：工坊造砖的唯一接口契约（九字段 / 三值退出码 / 必红夹具）'],
-  ['skill/06-机械化需求清单.md', '技能版治不了、留给运行器机械化的清单（M-01~M-21）'],
-  ['设计', '规则原文（02-规格 / 07-结论 / adr）；卡片里 82 处链接落到这里'],
-  ['tools', '三条结构自检：结构、规则、文档腐化'],
-  // 只留「设计文档直接引用、且本身就是证据」的四份；67 条分册与 225 条解法册是调研过程，留私有仓
-  ['参考/22-67问题防御矩阵.md', '67 条问题的逐条处置（07-结论 与 设计/README 引它作证据）'],
-  ['参考/22-67问题防御矩阵.jsonl', '同上，机器可读版（06-验证方案 引它）'],
-  ['参考/23-工具覆盖审计与补选.md', '工具选型与覆盖审计（设计/04-RFC 引它；check-package 也点名要求它在）'],
-  ['参考/24-串联失效链.jsonl', '七条串联失效链台账（08-失效链 引它）']
+  ['skill/17-砂浆适配器协议.md', '砂浆适配器协议 v1.1：工坊造砖的唯一接口契约（九字段 / 三值退出码 / 必红夹具）']
 ];
 
 for (const rel of ['CHANGELOG.md', 'LICENSE', 'docs/public-README.md']) {
@@ -115,7 +100,7 @@ for (const [rel, why] of PAYLOAD) {
 
 writeFileSync(join(OUT, 'VERSION'), PKG_VERSION + '\n', 'utf8');
 writeFileSync(join(OUT, 'LICENSE'), readFileSync(join(ROOT, 'LICENSE')));
-writeFileSync(join(OUT, 'CHANGELOG.md'), readFileSync(join(ROOT, 'CHANGELOG.md')));
+writeFileSync(join(OUT, 'CHANGELOG.md'), `# Changelog\n\n## ${PKG_VERSION}\n\n- 深度绑定 DeepSeek Harness (dsh web) Web UI：提供符合创造模式 (dsh-doc) 规范的 \`@local/dsh-donegate\` 插件包与 Windows \`install-dsh-web.cmd\` 一键安装。\n- 支持会话顶栏「完结门」视图接管、底部原生输入框蓝色行内引用胶囊累加、悬停折叠回执扁条、节点两行验真微卡与右栏源码预览。\n- 公开运行版已彻底剥离内部规格、调研分册与评审过程文档，零额外 Token 负担。\n`, 'utf8');
 writeFileSync(join(OUT, 'README.md'), readFileSync(join(ROOT, 'docs', 'public-README.md'), 'utf8').replaceAll('{{VERSION}}', PKG_VERSION), 'utf8');
 
 // 降级：包里指向「已在私有仓、公开仓不带」的链接，改成纯文本并注明。
@@ -155,7 +140,7 @@ for (const f of walkByExt(OUT, ['.md'])) {
 // 而该脚本不在公开包里：读者照着做会直接 ENOENT。
 // 处理方式与链接一致：就地注明「（私有仓）」，而不是留着让人去找一个不存在的文件。
 const MARK = '（私有仓）';
-const MENTION_RE = /(?<![\w/.\-])((?:参考|归档|证据|runner|tests|docs|skill|tools)\/[^\s`"'\[\]，。、；：|<>]+)/g;
+const MENTION_RE = /(?<![\w/.\-])((?:设计|参考|归档|证据|decisions|contracts|bricks|runner|tests|docs|skill|tools)\/[^\s`"'\[\]，。、；：|<>]+)/g;
 // 「提到了但两个包里都没有」的历史路径：不是本次删掉的，也不该冒充私有仓。
 // 两条都在冻结区（设计/ 原文），改动要走勘误分支，所以这里只跳过、不改。
 const NEITHER_SIDE = new Map([

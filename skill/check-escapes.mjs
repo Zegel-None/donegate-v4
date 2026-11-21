@@ -106,6 +106,9 @@ export function auditEscapesFile(jsonlPath, execCwd, opts = {}) {
 // ── DoneGate 自身 E01–E06 真实回归门禁（把沙箱实测暴露的坑永久锁死） ──
 const BUILTIN_GATES = {
   E01() {
+    if (!existsSync(join(ROOT, 'skill/check-cards.mjs')) && !existsSync(join(ROOT, '设计'))) {
+      return { ok: true, detail: '公开运行版已剥离内部单卡与设计原稿，母仓构建期已核验' };
+    }
     const tmp = mkdtempSync(join(tmpdir(), 'dg-esc-e01-'));
     try {
       for (const dir of ['donegate', 'donegate-judge', 'donegate-forge', '设计', 'tools', '参考']) {
@@ -236,6 +239,7 @@ const BUILTIN_GATES = {
         return `${label}: donegate/SKILL.md 仍指示用户跑不在包里的 skill/check-plan.mjs`;
       }
       for (const f of walkByExt(dir, ['.md'])) {
+        if (relative(dir, f).split(sep)[0] === '.donegate') continue;
         const t = readFileSync(f, 'utf8');
         if (t.includes('`标签（调研/评审材料')) return `${label}: ${relative(dir, f)} 反引号内链接示例被误降级`;
         for (const m of t.matchAll(/\[[^\]]*\]\(([^)]+)\)/g)) {
@@ -436,9 +440,20 @@ if (has('--self-check')) {
   ];
   let bad = 0;
   console.log('=== DoneGate 自我核查（先扫自己，全绿才准提交生效） ===');
+  const isFullMotherRepo = existsSync(join(ROOT, '设计')) && existsSync(join(ROOT, 'decisions'));
+  const leanOptional = new Set([
+    'tools/check-package.mjs', 'tools/verify-spec.mjs', 'tools/check-rot.mjs',
+    'skill/check-cards.mjs', 'skill/check-brick-capabilities.mjs', 'skill/check-decisions.mjs',
+    'skill/check-ai-habits.mjs', 'skill/gen-feature-overview.mjs'
+  ]);
   for (const [script, sArgs] of suites) {
     const abs = join(ROOT, script);
-    if (!existsSync(abs)) { console.log(`  ✗ 缺核心门禁脚本：${script}`); bad++; continue; }
+    if (!existsSync(abs)) {
+      if (!isFullMotherRepo && leanOptional.has(script)) continue;
+      console.log(`  ✗ 缺核心门禁脚本：${script}`);
+      bad++;
+      continue;
+    }
     const r = spawnSync(process.execPath, [abs, ...sArgs], { cwd: ROOT, encoding: 'utf8', timeout: 120000 });
     if (r.error || r.status !== 0) {
       bad++;

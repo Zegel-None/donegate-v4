@@ -319,8 +319,8 @@ describe('DoneGate V4 十二条命令与哈希链内核', () => {
       expect(st.stdout).toContain('已自动折叠');
       expect(st.stdout).toContain('.donegate/dashboard.html');
       const dashHtml = readFileSync(join(dir, '.donegate', 'dashboard.html'), 'utf8');
-      expect(dashHtml).toContain('DoneGate 全景看板');
-      expect(dashHtml).toContain('focusNode');
+      expect(dashHtml).toContain('完结门工作台');
+      expect(dashHtml).toContain('flyCanvasToNode');
       expect(dashHtml).toContain('核心业务模块 8');
 
       const ho = dispatchCommand(['handover'], dir);

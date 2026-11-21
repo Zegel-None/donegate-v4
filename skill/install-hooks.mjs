@@ -14,7 +14,7 @@
 //   node skill/install-hooks.mjs --red-self-test       在临时 git 仓实测：脏/作弊 commit 被 git 真拦截，干净 commit 放行
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, relative, resolve } from 'node:path';
+import { dirname, join, resolve, win32 } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -22,8 +22,8 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const DG_ROOT = resolve(HERE, '..');
 
 export function buildPreCommitScript(projectRoot) {
-  const relSkill = relative(projectRoot, join(DG_ROOT, 'skill')).replace(/\\/g, '/');
-  const skillPrefix = relSkill === 'skill' || !relSkill.startsWith('..')
+  const sameSkillDir = resolve(projectRoot, 'skill') === resolve(DG_ROOT, 'skill');
+  const skillPrefix = sameSkillDir
     ? 'skill'
     : join(DG_ROOT, 'skill').replace(/\\/g, '/');
 
@@ -75,6 +75,8 @@ function runRedSelfTest() {
     spawnSync('git', ['-C', tmp, 'add', '.']);
     spawnSync('git', ['-C', tmp, '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'init']);
 
+    const crossDriveHook = buildPreCommitScript(win32.join('C:', 'Temp', 'dg-hook-x'));
+    check('Windows 跨盘符或外部临时仓不误退化为相对 skill 路径', !crossDriveHook.includes('DG_SKILL="skill"'));
     const inst = installGitHooks(tmp);
     check('安装 .githooks/pre-commit 并激活 git core.hooksPath', inst.activated && existsSync(inst.hookPath));
 

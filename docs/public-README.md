@@ -56,7 +56,7 @@ DoneGate 把「技能说明书 + 我们自研的零依赖检查内核与门禁�
 > 3. 运行仓库根目录的 `install-dsh-web.cmd`（或 `node runner/dsh/install-dsh-web.mjs`）一键生成符合 DSH 创造模式（`dsh-doc`）规范的 `@local/dsh-donegate` Web 插件包并挂载到 `web` Profile（也可在 DSH Web 左栏「插件 > 添加插件」直接选择 `.donegate/dsh-bundle/dsh-donegate` 本地目录安装）。
 > 4. 进入克隆好的 DoneGate 目录，按需运行 `npm install`（用于安装可选的 `vitest` 和 `stryker`）。
 > 5. 逐个检查并尽量帮我装好配套外部工具（「砖头」，按需用于全周期不同阶段）：`codegraph`、`dependency-cruiser`（`depcruise`）、`jscpd`、`knip`、`@fission-ai/openspec`、`gitleaks`、`osv-scanner`、`dotenv-linter`、`trivy`、`beads`（`bd`）、`srclight`、`schemathesis`、`playwright`、`maestro`、`fuck-u-code`、`@biomejs/biome`、`@ast-grep/cli`（以及阶段 2 编码可选的 Context7 MCP）；遇到本机缺包管理器装不上的，如实列出原因和手动装法，不要假装装好。
-> 6. 最后在 DoneGate 目录下跑完 `node skill/check-escapes.mjs --self-check`（涵盖全套 15 项结构/规则/腐化/技能加载/工坊卡/回归/防撒谎自检）、`node skill/check-declarations.mjs --verify-adapters` 与 `node skill/check-forge-cards.mjs --dir donegate-forge`，把每一项的实际结果汇报给我。
+> 6. 最后在 DoneGate 目录下跑完 `node skill/check-escapes.mjs --self-check`、`node runner/self-test.mjs` 与 `node runner/dsh-fixtures.mjs`，把每一项的实际结果汇报给我。
 
 ---
 
@@ -138,13 +138,10 @@ node <DoneGate路径>/runner/donegate.mjs --help   # 查看全部 12 条命令
 在 `DoneGate` 目录下运行下面几条命令，全部通过就说明文件完整、内核正常、AI 也能正常加载：
 
 ```text
-node tools/check-package.mjs               # 检查目录结构和文档链接
-node tools/verify-spec.mjs                 # 检查验收规则本身是否自洽
-node tools/check-rot.mjs                   # 检查文档描述有没有过期
-node skill/check-skills.mjs --root .       # 检查 AI 能不能正常加载这三个技能
-node skill/check-forge-cards.mjs           # 检查工坊技能的五张卡齐全、链接可达、且门禁真的会红
-node skill/check-escapes.mjs               # 检查历史漏网 bug 的回归门禁是否全绿
-node runner/donegate.mjs --help            # 检查判定核命令是否可执行
+node skill/check-escapes.mjs --self-check  # 一键检查技能加载、模块完整性、工坊卡与回归门禁
+node runner/self-test.mjs                  # 检查零依赖判定核四值退出码与防撒谎哈希链
+node runner/dsh-fixtures.mjs               # 检查 DSH Web 插件包规范与 Windows 跨平台路径适配
+node runner/donegate.mjs --help            # 检查判定核 12 条命令是否可执行
 ```
 
 ---
@@ -183,9 +180,8 @@ node <DoneGate路径>/skill/check-escapes.mjs --report-template
 | `donegate-judge/` | 独立复核技能：只用 `/donegate-judge` 触发，冷酷查账 |
 | `donegate-forge/` | 搭积木工坊：把外部开源工具造成能入网的砖（调研选型 → 按协议写适配器 → 三组必红夹具 → 登记与 3 批淘汰） |
 | `runner/` | **自研判定核**（零依赖 Node.js）：命令入口、状态计算、防篡改账本、隔离与越界拦截、交接与复核包生成 |
-| `skill/` | **自研硬门禁脚本**（复核包白名单、引用核查、阶段卡控、漏网闭环、防撒谎进度入口、工坊卡门禁等）+ 18 个外部工具适配器（`adapters/`） |
-| `tools/` | 结构、规则、文档腐化自检脚本 |
-| `设计/`、`参考/` | 背后的规则原文与依据（供 AI 按需查阅，平时不用自己翻） |
+| `install-dsh-web.cmd` | **Windows 一键安装器**：免编译生成并挂载 `@local/dsh-donegate` Web 插件包 |
+| `skill/` | **自研硬门禁脚本**（提交前反作弊、模块完整性、复核包白名单、阶段卡控、漏网闭环等）+ 22 个外部工具适配器（`adapters/`） |
 | `adapters.registry.json`、`ledger.json`、`batches.jsonl`、`escapes.jsonl` | 外部工具适配器的注册表、砖头台账与历史漏网门禁台账 |
 | `README.md`、`CHANGELOG.md`、`VERSION`、`LICENSE` | 本说明、更新记录、版本号、MIT 开源协议 |
 

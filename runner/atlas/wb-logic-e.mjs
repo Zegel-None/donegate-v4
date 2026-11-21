@@ -227,8 +227,10 @@ export function buildWbLogicE() {
   "      if (!nodes.length) return;",
   "",
   "      const mode = modeOverride || state.tidyMode || 'topo';",
-  "      const origMinX = Math.max(28, Math.min(...nodes.map((n) => n.x)));",
-  "      const origMinY = Math.max(58, Math.min(...nodes.map((n) => n.y)));",
+  "      const rawMinX = Math.min(...nodes.map((n) => n.x));",
+  "      const rawMinY = Math.min(...nodes.map((n) => n.y));",
+  "      const origMinX = isSubset ? rawMinX : 48;",
+  "      const origMinY = isSubset ? rawMinY : 68;",
   "",
   "      const measured = new Map();",
   "      nodes.forEach((n) => {",
@@ -243,8 +245,6 @@ export function buildWbLogicE() {
   "      const undir = new Map();",
   "      const indeg = new Map();",
   "      const parentsMap = new Map();",
-  "      nodes.forEach((n) => {",
-  "        adj.set(n.id, []);",
-  "        undir.set(n.id, new Set());"
+  "      nodes.forEach((n) => {"
   ].join('\n');
 }

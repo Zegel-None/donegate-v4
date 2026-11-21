@@ -84,7 +84,7 @@ export function buildWbStyleA() {
   "    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }",
   "    .underline { text-decoration-line: underline; }",
   "    .hover\\:underline:hover { text-decoration-line: underline; }",
-  "    .opacity-0 { opacity: 0; } .opacity-55 { opacity: 0.55; } .opacity-60 { opacity: 0.6; } .opacity-65 { opacity: 0.65; }",
+  "    .opacity-0 { opacity: 0; } .opacity-45 { opacity: 0.45; } .opacity-55 { opacity: 0.55; } .opacity-60 { opacity: 0.6; } .opacity-65 { opacity: 0.65; }",
   "    .opacity-70 { opacity: 0.7; } .opacity-75 { opacity: 0.75; } .opacity-80 { opacity: 0.8; }",
   "    .hover\\:opacity-75:hover { opacity: 0.75; } .hover\\:opacity-80:hover { opacity: 0.8; } .hover\\:opacity-85:hover { opacity: 0.85; }",
   "    .hover\\:scale-110:hover { transform: scale(1.1); }",

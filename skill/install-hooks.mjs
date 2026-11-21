@@ -14,18 +14,27 @@
 //   node skill/install-hooks.mjs --red-self-test       在临时 git 仓实测：脏/作弊 commit 被 git 真拦截，干净 commit 放行
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve, win32 } from 'node:path';
+import path, { dirname, join, resolve, win32 } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DG_ROOT = resolve(HERE, '..');
 
-export function buildPreCommitScript(projectRoot) {
-  const sameSkillDir = resolve(projectRoot, 'skill') === resolve(DG_ROOT, 'skill');
-  const skillPrefix = sameSkillDir
-    ? 'skill'
-    : join(DG_ROOT, 'skill').replace(/\\/g, '/');
+export function resolveSkillPrefix(projectRoot, dgRoot = DG_ROOT, pathApi = path) {
+  const normProject = pathApi.resolve(projectRoot);
+  const normDg = pathApi.resolve(dgRoot);
+  const dgSkill = pathApi.join(normDg, 'skill');
+  const isWin = pathApi.sep === '\\';
+  const sameRoot = isWin
+    ? normProject.toLowerCase() === normDg.toLowerCase()
+    : normProject === normDg;
+  if (sameRoot) return 'skill';
+  return dgSkill.replace(/\\/g, '/');
+}
+
+export function buildPreCommitScript(projectRoot, dgRoot = DG_ROOT, pathApi = path) {
+  const skillPrefix = resolveSkillPrefix(projectRoot, dgRoot, pathApi);
 
   return [
     '#!/bin/sh',
@@ -33,7 +42,7 @@ export function buildPreCommitScript(projectRoot) {
     'set -e',
     `DG_SKILL="${skillPrefix}"`,
     'node "$DG_SKILL/check-commit-hygiene.mjs" --staged --root .',
-    'if [ -f "skill/check-escapes.mjs" ] && [ -f "tools/verify-spec.mjs" ]; then',
+    'if [ -f "skill/check-escapes.mjs" ] && [ -f "escapes.jsonl" ]; then',
     '  node "skill/check-escapes.mjs" --self-check --project .',
     'elif [ -f "INTENT.md" ]; then',
     '  node "$DG_SKILL/check-escapes.mjs" --project .',
@@ -75,18 +84,26 @@ function runRedSelfTest() {
     spawnSync('git', ['-C', tmp, 'add', '.']);
     spawnSync('git', ['-C', tmp, '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'init']);
 
-    const crossDriveHook = buildPreCommitScript(win32.join('C:', 'Temp', 'dg-hook-x'));
-    check('Windows 跨盘符或外部临时仓不误退化为相对 skill 路径', !crossDriveHook.includes('DG_SKILL="skill"'));
+    const mockWinDg = win32.join('D:', 'skills', 'DoneGate');
+    const expectedWinSkill = win32.join(mockWinDg, 'skill').replace(/\\/g, '/');
+    const crossDriveHook = buildPreCommitScript(win32.join('C:', 'Temp', 'dg-hook-x'), mockWinDg, win32);
+    const parentDrivePrefix = resolveSkillPrefix(win32.join('D:'), mockWinDg, win32);
+    const winCaseDiffSelf = resolveSkillPrefix(win32.join('d:', 'skills', 'donegate'), mockWinDg, win32);
+    check(
+      'Windows 跨盘符/父目录写绝对正斜杠路径且本仓盘符大小写差异仍用相对 skill',
+      crossDriveHook.includes(`DG_SKILL="${expectedWinSkill}"`) &&
+        parentDrivePrefix === expectedWinSkill &&
+        winCaseDiffSelf === 'skill' &&
+        crossDriveHook.includes('[ -f "escapes.jsonl" ]')
+    );
     const inst = installGitHooks(tmp);
     check('安装 .githooks/pre-commit 并激活 git core.hooksPath', inst.activated && existsSync(inst.hookPath));
 
-    // 负样本：小模型塞 TODO 空壳后直接 git commit → 必须被 pre-commit 钩子真拦截（status !== 0）
     writeFileSync(join(tmp, 'src/a.mjs'), 'export function a() { // TODO: 以后再写\n  return 1;\n}\n');
     spawnSync('git', ['-C', tmp, 'add', 'src/a.mjs']);
     const rBlocked = spawnSync('git', ['-C', tmp, '-c', 'commit.gpgsign=false', 'commit', '-m', 'bad slop commit'], { encoding: 'utf8' });
     check('必红样本：含 TODO 空壳代码的 git commit 被 pre-commit 钩子当场拦截', rBlocked.status !== 0 && /未完成占位符/.test((rBlocked.stderr || '') + (rBlocked.stdout || '')));
 
-    // 修复为真实代码后重新 git commit → 必须放行（status === 0）
     writeFileSync(join(tmp, 'src/a.mjs'), 'export function a() {\n  return 2;\n}\n');
     spawnSync('git', ['-C', tmp, 'add', 'src/a.mjs']);
     const rPass = spawnSync('git', ['-C', tmp, '-c', 'commit.gpgsign=false', 'commit', '-m', 'clean small commit'], { encoding: 'utf8' });

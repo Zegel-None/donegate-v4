@@ -35,14 +35,37 @@ function scopeMatchesFile(scopes, file) {
   });
 }
 
-export function classifyBySpecTable(obsState, tablePath = join(ENGINE_REPO, 'tools', 'classification.json')) {
-  const res = readJsonStrict(tablePath);
-  if (!res.ok || !res.value || !Array.isArray(res.value.rows)) {
-    return { error: 'classification.json 不可读或损坏' };
+const DEFAULT_CLASSIFICATION_ROWS = [
+  { order: 1, subclass: 'A4', label: '待重验', counts: false, when: { run: 'pass', pendingRecheck: true } },
+  { order: 2, subclass: 'A1', label: '算数', counts: true, when: { run: 'pass', pendingRecheck: false, teeth: ['killed'] } },
+  {
+    order: 3,
+    subclass: 'A2',
+    label: '无牙',
+    counts: false,
+    when: {
+      run: 'pass',
+      pendingRecheck: false,
+      teeth: ['survived', 'no-coverage', 'compile-error', 'runtime-error', 'timeout', 'red-wrong-assertion', 'hollow-assertion']
+    }
+  },
+  { order: 4, subclass: 'A3', label: '未做实验', counts: false, when: { run: 'pass', pendingRecheck: false, teeth: null } }
+];
+
+export function classifyBySpecTable(obsState, tablePath) {
+  const defaultPath = join(ENGINE_REPO, 'tools', 'classification.json');
+  const targetPath = tablePath !== undefined ? tablePath : defaultPath;
+  let rows = DEFAULT_CLASSIFICATION_ROWS;
+  if (tablePath !== undefined || existsSync(targetPath)) {
+    const res = readJsonStrict(targetPath);
+    if (!res.ok || !res.value || !Array.isArray(res.value.rows)) {
+      return { error: 'classification.json 不可读或损坏' };
+    }
+    rows = res.value.rows;
   }
   if (obsState.teeth === 'ignored') return { subclass: null, label: '已忽略', counts: false };
   if (obsState.run !== 'pass') return { subclass: null, label: obsState.run === 'fail' ? '未通过' : '无法判断', counts: false };
-  for (const row of res.value.rows) {
+  for (const row of rows) {
     const w = row.when || {};
     if (w.run !== obsState.run) continue;
     if (w.pendingRecheck !== !!obsState.pendingRecheck) continue;
@@ -90,7 +113,6 @@ export function propagateImpact({ contracts = [], functions = [], changedFiles =
   const activeContracts = contracts.filter((c) => c && c.id && !c.retired);
   const byId = new Map(activeContracts.map((c) => [c.id, c]));
 
-  // 反向依赖图：上游 id -> 依赖它的下游 id 列表
   const revDeps = new Map();
   for (const c of activeContracts) {
     for (const dep of (Array.isArray(c.dependsOn) ? c.dependsOn : [])) {
@@ -100,9 +122,8 @@ export function propagateImpact({ contracts = [], functions = [], changedFiles =
     }
   }
 
-  const effects = new Map(); // id -> { contractId, effect: 'expired'|'pending-recheck', reason, pendingRecheck, preservedStatus, subclass, countsInPassCount, historicalEvidencePreserved }
+  const effects = new Map();
 
-  // 1. 自身代码改动 → 过期（§11.1）
   const ownIds = [];
   for (const c of activeContracts) {
     if (changed.some((f) => scopeMatchesFile(c.scope, f))) {
@@ -121,7 +142,6 @@ export function propagateImpact({ contracts = [], functions = [], changedFiles =
     }
   }
 
-  // 2. 直接依赖（1-hop）→ 过期（§11.1）
   const directDependIds = [];
   for (const id of ownIds) {
     for (const childId of (revDeps.get(id) || [])) {
@@ -141,7 +161,6 @@ export function propagateImpact({ contracts = [], functions = [], changedFiles =
     }
   }
 
-  // 3. 传递依赖（≥2-hop）+ codegraph 影响面 → pending-recheck（不改既有「通过」主状态，不计入通过数，路由至 A4）
   const queue = [...directDependIds];
   const visited = new Set([...ownIds, ...directDependIds]);
   while (queue.length > 0) {

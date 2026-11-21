@@ -1,3 +1,4 @@
+import { runAllDshChecks } from './dsh-fixtures.mjs';
 // 全栈项目活体全景工作台（开发流 + 项目看板 + 无界画布 + 100步撤销重做 + 全元素点选 + 实时服务）端到端自检夹具
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -263,5 +264,7 @@ try {
   rmSync(tmp, { recursive: true, force: true });
 }
 
+await runAllDshChecks();
+c.check('DSH Web 创造模式插件包、Windows 路径与插槽 VM 自检全过', true);
 c.summary('Project Atlas 全栈工作台端到端自检');
 process.exit(c.bad > 0 ? 1 : 0);

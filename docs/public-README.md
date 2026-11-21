@@ -48,12 +48,12 @@ DoneGate 把「技能说明书 + 我们自研的零依赖检查内核与门禁�
 
 ### 方式一：让你的 AI Agent 帮你全自动装好（推荐）
 
-不用自己一行行敲命令。把下面这段话**原封不动发给你的 Agent**（DSH / Claude Code / Cursor 等），它会自动检查本机环境、克隆项目、挂载技能、安装所有需要的外部工具（「砖头」），最后跑通自检向你汇报：
+不用自己一行行敲命令。本项目深度绑定 **DeepSeek Harness (`dsh web`)** Web UI 生态（Windows 优先，无桌面端包袱）。把下面这段话**原封不动发给你的 DeepSeek Harness 会话**，它会自动检查本机环境、克隆项目、挂载技能、安装所有需要的外部工具（「砖头」），最后跑通自检向你汇报：
 
 > 请帮我完整安装并配置 **DoneGate**（仓库地址：`https://github.com/q862877400-ux/DoneGate.git`）：
 > 1. 检查本机 `node`（建议 v20+）、`git`、`npm`、`python` / `uv`、`go` 等基础环境是否就绪。
 > 2. 把 DoneGate 克隆到一个干净的技能目录（例如 `D:\skills\DoneGate` 或 `~/skills/DoneGate`，注意不要多套一层目录，根目录必须直接看到 `donegate/`、`donegate-judge/`、`donegate-forge/`）。
-> 3. 如果我在用 DSH，把该目录加到 `%DSH_HOME%\profiles\web\cordis.patch.yml` 的 `skill.config.customSkillDirs` 中（其他宿主请按对应技能目录规范挂载）。
+> 3. 运行仓库根目录的 `install-dsh-web.cmd`（或 `node runner/dsh/install-dsh-web.mjs`）一键生成符合 DSH 创造模式（`dsh-doc`）规范的 `@local/dsh-donegate` Web 插件包并挂载到 `web` Profile（也可在 DSH Web 左栏「插件 > 添加插件」直接选择 `.donegate/dsh-bundle/dsh-donegate` 本地目录安装）。
 > 4. 进入克隆好的 DoneGate 目录，按需运行 `npm install`（用于安装可选的 `vitest` 和 `stryker`）。
 > 5. 逐个检查并尽量帮我装好配套外部工具（「砖头」，按需用于全周期不同阶段）：`codegraph`、`dependency-cruiser`（`depcruise`）、`jscpd`、`knip`、`@fission-ai/openspec`、`gitleaks`、`osv-scanner`、`dotenv-linter`、`trivy`、`beads`（`bd`）、`srclight`、`schemathesis`、`playwright`、`maestro`、`fuck-u-code`、`@biomejs/biome`、`@ast-grep/cli`（以及阶段 2 编码可选的 Context7 MCP）；遇到本机缺包管理器装不上的，如实列出原因和手动装法，不要假装装好。
 > 6. 最后在 DoneGate 目录下跑完 `node skill/check-escapes.mjs --self-check`（涵盖全套 15 项结构/规则/腐化/技能加载/工坊卡/回归/防撒谎自检）、`node skill/check-declarations.mjs --verify-adapters` 与 `node skill/check-forge-cards.mjs --dir donegate-forge`，把每一项的实际结果汇报给我。

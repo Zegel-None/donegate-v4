@@ -2,7 +2,7 @@
 name: donegate-judge
 description: >-
   判方：只看得见判据原文、base..head 与运行输出，按五项 rubric 判这次改动过不过。
-  NOT for: 写方视角、写代码、改判据、推状态。只能由人手动调起（/donegate-judge 或 $donegate-judge 或 @donegate-judge）。
+  NOT for: 写方视角、写代码、改判据、推状态。只能由人手动在 DeepSeek Harness Web UI 中调起（/donegate-judge）。
 disable-model-invocation: true
 ---
 

@@ -5,7 +5,7 @@ description: >-
   用户说「这轮做完了吗」「判据怎么定」「为什么不算完」「哪些没验证」「交接一下」时用。
   写判据、冻结签字、有牙实验、证据三件套、六道门、五状态六栏总账都在这里。
   NOT for: 前端手感与体验类需求（判不成一条命令）、一次性小改、团队协作与权限、需求管理。
-  也 NOT for 判方视角（那是 donegate-judge，只能人手动调起：DSH/Claude/Cursor 用 /donegate-judge，Codex 用 $donegate-judge，Windsurf/OpenCode 用 @donegate-judge）。
+  也 NOT for 判方视角（那是 donegate-judge，只能人手动在 DeepSeek Harness Web UI 中用 /donegate-judge 调起）。
 ---
 
 # DoneGate（完结门）· 写方路由
@@ -50,7 +50,7 @@ description: >-
 | 起草证据记录 | [`references/模板-证据记录.md`](references/模板-证据记录.md) | §2.6 |
 | 贴一句总账 | [`references/模板-总账.md`](references/模板-总账.md) | §3.4 |
 
-判方不在这张表里。判方是另一个 skill（`donegate-judge`），只能由人手动调起（`/donegate-judge`、Codex 用 `$donegate-judge`、Windsurf/OpenCode 用 `@donegate-judge`）；写方看不见它的材料清单。
+判方不在这张表里。判方是另一个 skill（`donegate-judge`），只能由人手动在 DeepSeek Harness Web UI 中通过 `/donegate-judge` 调起；写方看不见它的材料清单。
 
 表里两个内部叫法先说明。材料指纹是对材料文件算出的哈希值，材料一变指纹就变，门 4 据此判「过期」。孤儿分两种：声明了要做、但没有契约实现的叫孤儿功能；做了契约、但没有功能挂它的叫孤儿契约。
 
@@ -174,18 +174,16 @@ node "skill/check-skills.mjs"    本技能到底能不能被加载
    - **守住 `链 F` 配额**：`CONSTRAINTS.md` 只放项目级红线（常驻 ≤6、临时 ≤12），单功能验收项写进对应 `contract.json` 的 `obligations`。
 4. **编码期防幻觉 API（`Context7` 可选引导）**：**不要在阶段 1 规划期拉取第三方库文档**（会挤爆规划上下文）；进入阶段 2 写代码时，若用到更新快或不熟悉的第三方库且本机配了 Context7 MCP，再按库名与当前版本查真实 API 签名，避免凭记忆编接口。
 
-## 十一、长程接力与跨 Harness 适配（提示词层两档驱动）
+## 十一、DeepSeek Harness Web 原生协同（Super Agent 调度、蓝色引用胶囊与三层输出）
 
-不要在单会话上下文腐烂后硬撑。根据当前宿主能力，自动采用两档之一接力：
+本项目深度绑定 **DeepSeek Harness (`DSH` Web UI)** 生态（不提供桌面端，不保留其他宿主兼容分叉），按以下分工运转：
 
-1. **档位 A · 宿主支持派生/复用干净子代理**（如 DSH `subagent`/`send_message`、Claude Code `Agent`/`SendMessage`、Codex `spawn_agent`、Cursor Subagents、Roo Code `new_task`、OpenCode `subagent`）：
-   - 主会话只负责跑 `status` / `gaps`、派单和收口；
-   - 每次只挑 `gaps` 排第 1 的契约，运行 `handover` 拿到**「下一棒直接注入上下文块」**（完整因果句，不丢失主谓宾），连同该契约文件一起注入干净子代理；
-   - 子代理必须在本契约内跑通 `check` 与对应外部砖头体检才算交回；需返工时优先按 ID 复用同一子代理继续修。
-2. **档位 B · 宿主不支持子代理，或人手开新对话**（如 Windsurf、Cline IDE、单会话持久目标）：
-   - 用宿主原生续跑原语（DSH 用 `create_goal`，Claude Code 用 `/goal` 或 `Stop` hook，Codex 用 `exec resume`）按「一轮一契约」循环推进；
-   - 上下文接近上限前先执行 `donegate handover`，把吐出的「下一棒直接注入上下文块」直接贴入新会话开头，接手后先跑 `status` 确认再动手。
-3. **跨端看板汇报**：每次脚本刷新 `.donegate/dashboard.html` 后，必须把该路径（含 `#focus=<契约id>`）清晰呈现在回复中，方便用户点击浏览器查看折叠分组与 1-Hop 依赖图。
+1. **Super Agent 主会话调度 + Worker 干净子代理施工**：
+   - 主会话（`dsh-donegate-router` 预设）只负责理解用户在底部原生输入框累加的蓝色引用胶囊（`[DG-TARGET uri=dg://...]`）、跑 `status` / `gaps`、遇到空白待定节点向用户追问拍板，并通过 `subagent`（`provider: spawn`）将具体契约与工作流派发给隔离工兵（`dsh-donegate-worker`）；
+   - 工兵子代理仅在授权契约 `scope[]` 内改码，并接受完结门 `0/1/2/3` 确定性退出码门禁验真；红灯超限时按 `fresh_ralph` 干净交接摘要重启，严禁在单会话腐烂上下文中死磕。
+2. **画布视图夺舍与零废话微卡回传**：
+   - 通过 `@local/dsh-donegate` 插件挂载会话顶栏「完结门」视图（`conversation.view`）与输入框左侧「⛩ 完结门」开关，仅接管消息记录区并保留底部原生输入框；
+   - 完工回执严禁刷屏长文，统一浓缩为锚定在目标节点上的**两行确定性验真微卡**（退出码门禁结果 + 改动文件统计 + `👁 右栏看改动` 直达 `sidebarRight` + `↩ 撤销`），无目标全局回复与追问统一收拢至输入框正上方的 `conversation.input.dock` 悬停折叠扁条。
 
 ## 十二、小模型防翻车铁律（每轮提交量级预算与 `pre-commit` 硬拦截）
 
@@ -196,7 +194,7 @@ node "skill/check-skills.mjs"    本技能到底能不能被加载
 3. **严禁改测试凑绿与留空壳代码**：暂存区 diff 中禁止新增 `.skip` / `.only` / `.todo`、恒真假断言（`expect(true).toBe(true)`）、linter 强行豁免（`eslint-disable` / `biome-ignore` / `@ts-ignore`）、净删既有断言、未完成占位符（`TODO` / `FIXME` / `Not implemented`）或空 `catch {}` 吞异常。
 4. **逃生口必须留痕备查**：确属清理临时文件等合理特例时，只许写 `// dg-allow: <至少6字具体原因>`，系统会自动记入 `.donegate/hygiene-bypasses.jsonl`；写无理由敷衍词直接判协议事故（退 `2`）。
 
-## 十一、小模型施工防翻车纪律（草稿箱、契约认领与单轮预算）
+## 十三、小模型施工防翻车纪律（草稿箱、契约认领与单轮预算）
 
 1. **一次性试验脚本只准放 `.donegate/scratch/`**：调错或试跑严禁在仓库根私建 `_xxx/`、`tmp/` 等野目录；凡放入 `.donegate/scratch/` 的临时文件会在 `check-escapes.mjs --self-check` 全绿后自动清空。
 2. **新增业务源码必须先挂入契约 `scope[]`**：在已有活跃契约的项目中，新创建的业务代码文件必须归属至少一个未退役 `contracts/<id>/contract.json` 的 `scope`；未认领的未跟踪野文件可跑 `node <DoneGate根>/skill/check-commit-hygiene.mjs --quarantine` 安全移入 `.donegate/quarantine/` 隔离留底（绝不直接物理删除）。

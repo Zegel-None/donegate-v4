@@ -3,8 +3,8 @@
 Created: 2026-11-21 09:35 +08:00
 Working dir: `<项目根目录>`（原分支开发机路径已脱敏；任意克隆目录均可直接运行）
 Status: in-progress（全部代码与门禁已自检闭环；三件必须人类业主拍板签字的事在下面「Next steps」里）
-Branch: `deepseek`（私有仓）；公开仓 `DoneGate` 同分支同步
-Upstream: **未推送**——两仓的 `origin/main` 仍停在接手前的提交，私有 `00ff65e`、公开 `5854afa`；标签 `pre-deepseek-20261120` 是回滚锚点。
+Branch: `main`（私有母仓与公开仓唯一开发/发布主分支，已移除临时 `deepseek` 分支）
+Upstream: GitHub 双仓唯一同步主线（私有母仓 `q862877400-ux/donegate-v4` `main`、精简公开仓 `q862877400-ux/DoneGate` `main`）。
 
 ## Goal
 
@@ -60,7 +60,7 @@ Upstream: **未推送**——两仓的 `origin/main` 仍停在接手前的提交
 
 ```bash
 git status --porcelain                                        # 期望输出为空（干净树）
-git branch --show-current                                     # 期望 deepseek
+git branch --show-current                                     # 期望 main
 node skill/check-escapes.mjs --self-check                     # 期望 21 项全过，末行 RESULT: PASS
 node skill/check-escapes.mjs --self-check --project .         # 期望 PASS，并打印项目级漏网与 status 核查通过
 node runner/self-test.mjs                                     # 期望 11/11 符合预期

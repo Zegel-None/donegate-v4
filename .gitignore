@@ -41,3 +41,10 @@ coverage/
 .donegate/dashboard.html
 .donegate/notes.jsonl
 .donegate/hygiene-bypasses.jsonl
+.donegate/atlas.json
+.donegate/PROJECT-MAP.md
+.donegate/project.c4
+.donegate/atlas-server.json
+.donegate/workbench-state.json
+.donegate/quarantine/
+.donegate/scratch/

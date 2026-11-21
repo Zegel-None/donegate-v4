@@ -1,11 +1,12 @@
-// 零第三方依赖全景沙盘本地实时刷新服务（绑定 127.0.0.1，支持浏览器点「刷新」即时重扫全仓代码、支线与验收状态）
+// 零第三方依赖工作台本地实时同步服务（绑定 127.0.0.1，支持实时重扫、工作台状态持久化与基于契约 scope 的目录定位）
 import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sha256 } from '../../skill/hash.mjs';
-import { exportDashboardHtml } from '../core/dashboard.mjs';
+import { exportDashboardHtml, openInSystemBrowser } from '../core/dashboard.mjs';
+import { readSavedWorkbenchState } from './hydrate-workbench.mjs';
 
 const THIS_FILE = fileURLToPath(import.meta.url);
 
@@ -21,6 +22,63 @@ function setCors(res) {
   res.setHeader('Cache-Control', 'no-store');
 }
 
+function sendJson(res, status, obj) {
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
+  res.end(JSON.stringify(obj));
+}
+
+function readReqJson(req, maxBytes = 2 * 1024 * 1024) {
+  return new Promise((resolveBody, rejectBody) => {
+    const chunks = [];
+    let total = 0;
+    req.on('data', (chunk) => {
+      total += chunk.length;
+      if (total > maxBytes) {
+        rejectBody(new Error('请求体超过 2MB 上限'));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => {
+      const raw = Buffer.concat(chunks).toString('utf8').trim();
+      if (!raw) { resolveBody({}); return; }
+      try { resolveBody(JSON.parse(raw)); } catch (e) { rejectBody(e); }
+    });
+    req.on('error', rejectBody);
+  });
+}
+
+export function resolveSafeWorkspaceFolders(projectRoot, requestedPaths) {
+  const root = resolve(projectRoot);
+  const workspaceParent = dirname(root);
+  const list = Array.isArray(requestedPaths) ? requestedPaths : [];
+  const resolved = [];
+
+  for (const raw of list.slice(0, 16)) {
+    const clean = String(raw || '').trim().replace(/\\/g, '/');
+    if (!clean) continue;
+    const candidate = resolve(root, clean);
+    const relToParent = relative(workspaceParent, candidate).replace(/\\/g, '/');
+    if (relToParent.startsWith('..') || relToParent.includes('/../')) {
+      resolved.push({ requested: clean, absPath: null, exists: false, blocked: true });
+      continue;
+    }
+    let targetDir = candidate;
+    let exists = existsSync(candidate);
+    if (exists) {
+      try {
+        if (!statSync(candidate).isDirectory()) targetDir = dirname(candidate);
+      } catch (err) { void err; }
+    } else if (existsSync(dirname(candidate))) {
+      targetDir = dirname(candidate);
+      exists = true;
+    }
+    resolved.push({ requested: clean, absPath: targetDir, exists, blocked: false });
+  }
+  return resolved;
+}
+
 export function startAtlasHttpServer(projectRoot, opts = {}) {
   const root = resolve(projectRoot);
   const targetPort = opts.port ?? computeLivePort(root);
@@ -30,48 +88,78 @@ export function startAtlasHttpServer(projectRoot, opts = {}) {
   const touchIdle = (srv) => {
     if (idleMs <= 0) return;
     if (idleTimer) clearTimeout(idleTimer);
-    idleTimer = setTimeout(() => { try { srv.close(); } catch { /* 非致命降级，不影响主状态 */ } }, idleMs);
+    idleTimer = setTimeout(() => { try { srv.close(); } catch (err) { void err; } }, idleMs);
     if (idleTimer.unref) idleTimer.unref();
   };
 
-  const server = createServer((req, res) => {
+  const server = createServer(async (req, res) => {
     touchIdle(server);
     setCors(res);
     if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
 
     const url = (req.url || '/').split('?')[0];
     if (url === '/api/ping') {
-      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-      res.end(JSON.stringify({ ok: true, pid: process.pid, root }));
+      sendJson(res, 200, { ok: true, pid: process.pid, root });
       return;
     }
 
     if (url === '/api/shutdown' && req.method === 'POST') {
-      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-      res.end(JSON.stringify({ ok: true }));
-      setTimeout(() => { try { server.close(); } catch { /* 非致命降级，不影响主状态 */ } }, 30);
+      sendJson(res, 200, { ok: true });
+      setTimeout(() => { try { server.close(); } catch (err) { void err; } }, 30);
+      return;
+    }
+
+    if (url === '/api/workbench/state' && req.method === 'GET') {
+      sendJson(res, 200, { ok: true, state: readSavedWorkbenchState(root) });
+      return;
+    }
+
+    if (url === '/api/workbench/state' && req.method === 'POST') {
+      try {
+        const body = await readReqJson(req);
+        const cur = readSavedWorkbenchState(root);
+        const next = { ...cur, ...(body && typeof body === 'object' ? body : {}), updatedAt: new Date().toISOString() };
+        const dgDir = join(root, '.donegate');
+        mkdirSync(dgDir, { recursive: true });
+        writeFileSync(join(dgDir, 'workbench-state.json'), JSON.stringify(next, null, 2) + '\n', 'utf8');
+        exportDashboardHtml(root, join(dgDir, 'dashboard.html'));
+        sendJson(res, 200, { ok: true, savedAt: next.updatedAt });
+      } catch (e) {
+        sendJson(res, 400, { ok: false, reason: e.message });
+      }
+      return;
+    }
+
+    if (url === '/api/workbench/open-folder' && req.method === 'POST') {
+      try {
+        const body = await readReqJson(req);
+        const resolved = resolveSafeWorkspaceFolders(root, body.paths);
+        let openedCount = 0;
+        if (body.openOs === true) {
+          for (const item of resolved) {
+            if (item.exists && item.absPath && openInSystemBrowser(item.absPath)) openedCount++;
+          }
+        }
+        sendJson(res, 200, { ok: true, root, openedCount, resolved });
+      } catch (e) {
+        sendJson(res, 400, { ok: false, reason: e.message });
+      }
       return;
     }
 
     if (url === '/api/atlas' || url === '/api/atlas/refresh') {
       const outHtml = join(root, '.donegate', 'dashboard.html');
       const r = exportDashboardHtml(root, outHtml);
-      if (!r.ok) {
-        res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
-        res.end(JSON.stringify({ ok: false, reason: r.reason }));
-        return;
-      }
-      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-      res.end(JSON.stringify({ ok: true, refreshedAt: new Date().toISOString(), atlas: r.atlas }));
+      if (!r.ok) { sendJson(res, 500, { ok: false, reason: r.reason }); return; }
+      sendJson(res, 200, { ok: true, refreshedAt: new Date().toISOString(), atlas: r.atlas });
       return;
     }
 
-    // Default GET / -> re-scan & return fresh single-file HTML
     const outHtml = join(root, '.donegate', 'dashboard.html');
     const r = exportDashboardHtml(root, outHtml);
     if (!r.ok) {
       res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
-      res.end('生成全景沙盘失败：' + r.reason);
+      res.end('生成工作台失败：' + r.reason);
       return;
     }
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
@@ -88,12 +176,9 @@ export function startAtlasHttpServer(projectRoot, opts = {}) {
       if (existsSync(dgDir)) {
         try {
           writeFileSync(join(dgDir, 'atlas-server.json'), JSON.stringify({
-            pid: process.pid,
-            port: actualPort,
-            url: `http://127.0.0.1:${actualPort}/`,
-            startedAt: new Date().toISOString()
+            pid: process.pid, port: actualPort, url: `http://127.0.0.1:${actualPort}/`, startedAt: new Date().toISOString()
           }, null, 2) + '\n', 'utf8');
-        } catch { /* ignore */ }
+        } catch (err) { void err; }
       }
       resolvePromise({ server, port: actualPort, url: `http://127.0.0.1:${actualPort}/` });
     });
@@ -104,30 +189,24 @@ export async function ensureBackgroundAtlasServer(projectRoot) {
   const root = resolve(projectRoot);
   const port = computeLivePort(root);
   const pingUrl = `http://127.0.0.1:${port}/api/ping`;
-
   const isUp = async () => {
     try {
       const r = await fetch(pingUrl, { signal: AbortSignal.timeout(250) });
       if (!r.ok) return false;
       const j = await r.json();
       return Boolean(j && j.ok);
-    } catch { return false; }
+    } catch (err) { void err; return false; }
   };
-
   if (await isUp()) return { ok: true, port, url: `http://127.0.0.1:${port}/`, reused: true };
-
   try {
     mkdirSync(join(root, '.donegate'), { recursive: true });
-    const child = spawn(process.execPath, [THIS_FILE, '--root', root, '--port', String(port)], {
-      detached: true,
-      stdio: 'ignore'
-    });
+    const child = spawn(process.execPath, [THIS_FILE, '--root', root, '--port', String(port)], { detached: true, stdio: 'ignore' });
     child.unref();
     for (let i = 0; i < 8; i++) {
       await new Promise((r) => setTimeout(r, 75));
       if (await isUp()) return { ok: true, port, url: `http://127.0.0.1:${port}/`, reused: false };
     }
-  } catch { /* fallback to static file */ }
+  } catch (err) { void err; }
   return { ok: false, port, url: null };
 }
 
@@ -138,11 +217,11 @@ if (process.argv[1] && resolve(process.argv[1]) === THIS_FILE) {
   const port = Number(arg('--port', computeLivePort(root)));
   if (argv.includes('--stop')) {
     fetch(`http://127.0.0.1:${port}/api/shutdown`, { method: 'POST', signal: AbortSignal.timeout(1000) })
-      .catch(() => {})
+      .catch((err) => { void err; })
       .finally(() => process.exit(0));
   } else {
     startAtlasHttpServer(root, { port }).then(({ url }) => {
-      console.log(`全景沙盘实时同步服务已启动：${url}`);
+      console.log(`工作台实时同步服务已启动：${url}`);
     }).catch((e) => {
       console.error('启动实时服务失败：' + e.message);
       process.exit(1);

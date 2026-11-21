@@ -1,0 +1,63 @@
+{
+  "说明": "声明挂靠的欠账与「刻意不接线」清单。pending = 已知欠账（只许变少，接上线必须同轮删除）；advisory = 决定不接线的砖（观测挖出来了但不构成判据，理由必填）。两列都每次运行打印。",
+  "since": "2026-11-20",
+  "todo": "pending 为空：能接的都已接线（见 contracts/brick-observations）；advisory 里的砖要接线，先补齐观测字段或补齐业务底线，再移出本表。",
+  "pending": [],
+  "advisory": [
+    {
+      "id": "jscpd@stage4",
+      "tool": "jscpd",
+      "reason": "克隆对数属重构建议（当前 3 组微克隆），没有「必须为 0」的业务底线；作为旁注给人看。"
+    },
+    {
+      "id": "fuck-u-code@stage4",
+      "tool": "fuck-u-code",
+      "reason": "复杂度是结构性建议，不代表业务正确性；作为热点清单供人选重构目标。"
+    },
+    {
+      "id": "dotenv-linter@stage4",
+      "tool": "dotenv-linter",
+      "reason": "本仓没有 .env 主体，跑出来的清单对判定无意义；使用者项目里由它自己的契约接。"
+    },
+    {
+      "id": "openspec@stage4",
+      "tool": "openspec",
+      "reason": "本仓没有 openspec 规格目录，规格格式校验对本仓无判据价值。"
+    },
+    {
+      "id": "srclight@stage4",
+      "tool": "srclight",
+      "reason": "索引新鲜度是读代码的前置条件，不是验收结论；由使用者在需要时跑。"
+    },
+    {
+      "id": "beads@stage4",
+      "tool": "beads",
+      "reason": "只读排序建议，禁止回写核状态；把它变成判据等于让外部工具推状态（撞 adr/002）。"
+    },
+    {
+      "id": "ast-grep@stage4",
+      "tool": "ast-grep",
+      "reason": "模式由调用方指定，没有固定业务含义；要判「不许出现某形状」时由那条判据自带模式。"
+    },
+    {
+      "id": "playwright@stage4",
+      "tool": "playwright",
+      "reason": "本仓没有 Web E2E 用例，判据只能恒为「无法判断」；有前端的用户项目里才有意义。"
+    },
+    {
+      "id": "maestro@stage4",
+      "tool": "maestro",
+      "reason": "本仓没有移动端 App 与模拟器，同上。"
+    },
+    {
+      "id": "schemathesis@stage4",
+      "tool": "schemathesis",
+      "reason": "本仓没有运行中的 HTTP 服务可供压测，判据无法产生证据。"
+    },
+    {
+      "id": "trivy@stage4",
+      "tool": "trivy",
+      "reason": "本仓没有 Dockerfile/IaC 清单，misconfig 扫描无对象。"
+    }
+  ]
+}

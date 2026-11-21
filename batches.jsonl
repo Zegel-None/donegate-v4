@@ -1,0 +1,2 @@
+{"batch":1,"at":"2026-11-20T14:30:00+08:00","summary":"阶段 A 8 项判定核缺陷修复（D01/D02/D03/D05/D06/D08/D10/D11）+ 阶段 B 首批双硬砖（stryker-teeth、codegraph-impact）与旁路门禁接入"}
+{"batch":2,"at":"2026-11-20T21:20:00+08:00","summary":"第七批扩容：接入 knip、dotenv-linter、playwright、maestro、schemathesis、trivy 六块（此前已提交）；本批 DeepSeek 接手后新增两块示范砖 biome 与 ast-grep（均 soft 观测），并补 registry↔ledger 双向一致门禁"}

@@ -1,0 +1,69 @@
+{
+  "id": "gate-tooling",
+  "title": "硬门禁与结构自检脚本",
+  "why": "它们把「文档自称」与「盘上事实」对齐；没有这一层，文档与台账会各自漂移而无人发现。",
+  "scope": [
+    "skill/check-escapes.mjs",
+    "skill/check-declarations.mjs",
+    "skill/check-brick-liveness.mjs",
+    "skill/check-forge-cards.mjs",
+    "skill/check-reviewpack.mjs",
+    "skill/check-cards.mjs",
+    "skill/check-stage.mjs",
+    "skill/check-decisions.mjs",
+    "skill/check-intent.mjs",
+    "skill/check-judge.mjs",
+    "skill/check-orphans.mjs",
+    "skill/check-symbols.mjs",
+    "skill/check-citations.mjs",
+    "skill/check-arch-graph.mjs",
+    "skill/check-plan.mjs",
+    "skill/io.mjs",
+    "skill/hash.mjs",
+    "skill/fs-walk.mjs",
+    "skill/assert.mjs",
+    "skill/schema-lite.mjs",
+    "skill/progress-note.mjs",
+    "tools/"
+  ],
+  "owner": "业主",
+  "provisional": true,
+  "obligations": [
+    {
+      "id": "gate-selfcheck",
+      "kind": "command",
+      "command": "node skill/check-escapes.mjs --self-check",
+      "expect": { "exitCode": 0 },
+      "required": true,
+      "claim": "提交前的全套自检能把本仓自己扫一遍且全绿",
+      "observable": "退出码 0，stdout 末行为 RESULT: PASS 自我核查全绿",
+      "scope": "不覆盖被跳过或尚未登记的检查项",
+      "inputClasses": ["正常"],
+      "servesSuccessCriterion": "每批改动收尾时，全套自检能从零跑通并把读数贴出来。"
+    },
+    {
+      "id": "gate-cards",
+      "kind": "command",
+      "command": "node skill/check-cards.mjs",
+      "expect": { "exitCode": 0 },
+      "required": true,
+      "claim": "写方技能的操作卡四段骨架、链接与定论落地均合规",
+      "observable": "退出码 0，stdout 末行为 RESULT: PASS 五条单卡门禁",
+      "scope": "不覆盖卡里写的流程是否与实际一致",
+      "inputClasses": ["边界"],
+      "servesSuccessCriterion": "每批改动收尾时，全套自检能从零跑通并把读数贴出来。"
+    },
+    {
+      "id": "gate-reviewpack-fixtures",
+      "kind": "command",
+      "command": "node skill/check-reviewpack.mjs",
+      "expect": { "exitCode": 0 },
+      "required": true,
+      "claim": "复核包五类白名单与七份夹具的判读全部符合预期（该红的红）",
+      "observable": "退出码 0，stdout 含「7 份夹具判读全部符合预期」",
+      "scope": "不覆盖真实复核包的内容质量，只覆盖结构判定",
+      "inputClasses": ["异常"],
+      "servesSuccessCriterion": "每批改动收尾时，全套自检能从零跑通并把读数贴出来。"
+    }
+  ]
+}

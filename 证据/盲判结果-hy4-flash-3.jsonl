@@ -1,0 +1,22 @@
+{"uniqueId":"baseline-C-01","blindVerdict":"拦不住","triggerGate":null,"rationale":"06 批次表与实际并行推进不一致且无决策落盘；门 0 只查 INTENT/CONSTRAINTS 四节、哈希留痕、gaps 顺序与阶段6交接包，门 2.9 只查 alignment.json，均不判批次计划表与推进顺序的对应关系。"}
+{"uniqueId":"baseline-C-02","blindVerdict":"拦不住","triggerGate":null,"rationale":"src/README.md 把六目录写成规则与 AGENTS.md 常驻条款冲突；门 2.3 越界检查已删除、改由门 5 V1 按 base..head 真实 diff 判 scope 越界，不判文档规则与常驻条款的正面冲突。"}
+{"uniqueId":"baseline-C-03","blindVerdict":"拦不住","triggerGate":null,"rationale":"公共件 .dependency-cruiser.cjs 被改而红证据未作废、ci-guards 只看 redExit≠0；§2.6 证据只要求三份文件相互哈希，§11.1 过期传播针对契约代码与材料指纹，六门无一条把公共件哈希绑定进红记录并核对。"}
+{"uniqueId":"baseline-D-01","blindVerdict":"拦不住","triggerGate":null,"rationale":"repo-seams 与 unit-manifest 两套概念互不引用、关键区分只在代码注释；规格只在 §2.3.1 要求 successCriterion 逐字引用 INTENT 原文（一个事实一个家），没有门判两份公共层文档对同一概念互不知晓。"}
+{"uniqueId":"baseline-D-02","blindVerdict":"拦不住","triggerGate":null,"rationale":"package.json 的 lint 比 gates.json 判据少 --deny-warnings；§4 三条禁令针对判据自身命令不许经包管理器包装，管不到人类便利入口，门 2.2 冻结哈希也不核对登记外的重复命令串。"}
+{"uniqueId":"baseline-D-03","blindVerdict":"拦不住","triggerGate":null,"rationale":"run-gates.mjs 与 shared.mjs 两套账本把 status=null 分别记成未通过/未验证；§3.4.1 声明判定表是唯一权威、脚本不许另写谓词，但六门没有一条核对脚本内部结算代码是否从该表派生。"}
+{"uniqueId":"baseline-P-01","blindVerdict":"拦不住","triggerGate":null,"rationale":"priorArt 未记 find 真正命中项且 repo-seams 与 unit-manifest 互不引用；规格门2九条全部围绕 obligations 的字段与强度，priorArt 是 08 公共层字段、不属任何判据字段，§5 claims.checkedBy 管的是适配器声明挂判据而非 priorArt。"}
+{"uniqueId":"baseline-P-02","blindVerdict":"拦不住","triggerGate":null,"rationale":"claim.json 的 owner 指向空目录而 shared.mjs check 不核存在性；§2.3 契约 owner 明确要求写人或角色、不写路径，门2无 owner 存在性检查，因此规格的契约模型覆盖不到公共层路径型 owner。"}
+{"uniqueId":"baseline-P-03","blindVerdict":"拦不住","triggerGate":null,"rationale":"攻击器还原只删单元目录、留下空 src/units/ 并让 P-02 的 owner 看似存在；§4 写入限制靠文件系统隔离落实且门4两条探针只测越界读与越界连，没有任何门检查运行后是否留下未跟踪空目录。"}
+{"uniqueId":"baseline-P-04","blindVerdict":"拦不住","triggerGate":null,"rationale":"目录地图正则只取每行第一个反引号路径且只单向核对；门4.4a 只要求显式统计数字挂 recalc 命令、4.4b 只要求全称断言挂 assert 命令，均不核对文档地图路径集合与磁盘目录集合。"}
+{"uniqueId":"baseline-P-05","blindVerdict":"拦不住","triggerGate":null,"rationale":"shared.mjs 同一输出既列 3 项没人守又称没有东西没人管；门4.4b 作用域是文档内联的全称断言并要求紧随 assert 注释，脚本 console.log 的结论句不在其作用域，规格也无门判同一命令输出里两行互驳。"}
+{"uniqueId":"baseline-P-06","blindVerdict":"拦不住","triggerGate":null,"rationale":"contract-fields 登记指向 fixture 实例而格式定义在 check-contract-breaking.mjs；规格 §3.4.1 的唯一权威原则针对通过分类判定表，§6.1 claim/observable/scope 针对判据三件套，均无门要求公共层 registration.path 必须指向格式定义处。"}
+{"uniqueId":"baseline-P-07","blindVerdict":"拦不住","triggerGate":null,"rationale":"onepage-view 的 source 写成看板 id 而非文件与节；INV-18 与 §17.1.1 的 source 检查针对 functions/*.json 里人的逐字原话且只查非空与禁用短语，门2九条也不查 source，覆盖不到公共层 claim.json 的出处字段。"}
+{"uniqueId":"baseline-R-01","blindVerdict":"拦不住","triggerGate":null,"rationale":"判据条数六/七在 8 处混用；§15.8 明文记载 4.4a 收窄后只能挡 R-01 之外的 R-04，R-01 的「8 处」「六个文件」前无共/合计且不在带数量列的表格里，被收窄版漏掉。"}
+{"uniqueId":"baseline-R-02","blindVerdict":"拦不住","triggerGate":null,"rationale":"交接文档第八节七条与六条两遍同屏矛盾；§15.8 4.4c 交叉一致性已实测否掉（精度 0%，「五条命令 vs 12 条命令」之类均非真矛盾），4.4a 收窄版也不覆盖这种无统计语境的重复数字。"}
+{"uniqueId":"baseline-R-03","blindVerdict":"拦得住","triggerGate":"门 4.4b","rationale":"交接文档称工作区干净而实测 2 个 M 与 15 个未跟踪；§15.8 4.4b 的直接例子就是该句须改成 git status --porcelain 带 assert: exit=0 && stdout 为空 且明文强调只看退出码会把未跟踪文件放行。"}
+{"uniqueId":"baseline-R-04","blindVerdict":"拦得住","triggerGate":"门 4.4a","rationale":"_备份 写成 1201–1213 而实际到 1215；§15.8 4.4a 触发条件 a3 为三位以上区间须挂 recalc 命令，并明文记收窄版唯一能挡的真实缺陷就是 R-04。"}
+{"uniqueId":"baseline-R-05","blindVerdict":"拦得住","triggerGate":"门 4.4b","rationale":"交接文档称 src/ 只有占位文件而实际 21 个 .ts；§15.8 4.4b 把含「只有」的全称断言列为必须挂 assert 注释，并直接给出「src/ 下 .ts 文件数为 21 且目录树哈希」的改写示范。"}
+{"uniqueId":"baseline-R-06","blindVerdict":"拦不住","triggerGate":null,"rationale":"07 说 package.json 两个脚本而实际 5 个；§15.8 明文记 4.4a 收窄版漏掉 R-06（「两个脚本」前无共/合计也不在带数量列的表格里），4.4c 交叉一致性又已否掉。"}
+{"uniqueId":"baseline-X-01","blindVerdict":"拦不住","triggerGate":null,"rationale":"临时形状由天天绿的判据守着且无到期报警；门 2.5 的 90 天有效期管的是判据 teeth.at，§9 阶段7 的过期上限管的是契约过期态，均管不到公共层项标注的「临时」与批次2换手时机。"}
+{"uniqueId":"baseline-X-02","blindVerdict":"拦得住","triggerGate":"门 4.4b","rationale":"07 第二节 depcruise 红条件仍写三类而配置已重写为七条 repo-*/units-*；§15.8 4.4b 明列「配置同步断言」为一类，要求描述判据红条件的句子挂能读配置的重算/断言命令，覆盖面不同步即判红。"}
+{"uniqueId":"baseline-X-03","blindVerdict":"拦得住","triggerGate":"门 4.4b","rationale":"07/06 把 depcruise 退出码写成固定 2 而实际为违规条数；§15.8 4.4b 把「depcruise 的红条件是退出码 2」直接列为配置同步断言的例子，要求挂能读配置的命令，写死的实测事实与配置分叉即被挡。"}

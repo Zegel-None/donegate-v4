@@ -1,0 +1,14 @@
+# 约束
+
+## 常驻
+
+必须 子进程直读退出码，不经包管理器包装。
+不许 用 `|| true`、`continue-on-error` 或只打 warn 的写法让判据变绿。
+不许 改判据、测试、`设计/` 或 `参考/` 来凑绿。
+必须 适配器只产声明不产状态，不出现 verdict / score / ratio 这类键。
+必须 提交前跑 `node skill/check-escapes.mjs --self-check` 且全绿。
+不许 在 `deepseek` 之外的分支提交本仓改动。
+
+## 临时
+
+必须 每接一块砖同时登记 `adapters.registry.json`、`ledger.json`、`batches.jsonl` 三处。

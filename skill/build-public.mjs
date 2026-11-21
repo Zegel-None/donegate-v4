@@ -27,6 +27,7 @@ const OUT = resolve(outIdx >= 0 && argv[outIdx + 1]
 // 作者自己的调研过程分册（参考/17,18）、五轮评审记录（归档/）、试点流水与评分器（证据/、pilot-*.mjs）留在私有仓。
 const PAYLOAD = [
   ['.gitignore', '忽略运行期产物 (.donegate / .dsh / workflows/.deps / node_modules)'],
+  ['.github/workflows/donegate-ci.yml', 'GitHub Actions：Linux + Windows 双平台自动门禁与单元测试流水线'],
   ['donegate', '写方技能：路由器 + 15 张精简实操卡'],
   ['donegate-judge', '判方技能：只能 /donegate-judge 调起，只答 pass/fail/unknown'],
   ['donegate-forge', '搭积木工坊：普适六形态提取 → 薄适配器与画布卡片 → 三组必红夹具 → 登记与 3 批淘汰'],

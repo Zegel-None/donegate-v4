@@ -11,15 +11,14 @@
 
 ## 2. 三方协同角色与分支写入权限
 
-1. **Google AI Studio（Build 模式）—— 严禁直推 `main`**
-   - 仅作为 UI 交互灵感与局部原型沙盒使用。
+1. **Google AI Studio（Build 模式）与外部开发协作者 —— 严禁直推 `main`**
    - **禁止直接向 `main` 分支推送代码**；禁止往仓库根目录塞入 Vite / React / Next.js 脚手架或覆盖现有零依赖模块结构。
-   - 产出改进建议或界面打样时，一律在 `q862877400-ux/donegate-v4` 提交 **GitHub Issue**，或提交 `pr/*` 临时分支 **Pull Request** 留待主程按本仓分片规范移植验收。
+   - 新增开发流、适配器或修复缺陷时，一律基于最新 `main` 拉取临时短分支（如 `feat/*`、`fix/*`）提交 **Pull Request** 或提交 **GitHub Issue**，由主程复核跑通门禁合入 `main` 后立即清理临时分支。
 2. **本地 DeepSeek Harness（Windows 11 真机验收端）—— 提 Issue 或 PR**
-   - **仅反馈缺陷或体验问题**：直接在 `q862877400-ux/donegate-v4` 新建 **GitHub Issue**，写清操作系统/Node 版本、精确复现命令、实际报错栈、根因文件行号与期望验收命令。
+   - **仅反馈缺陷或体验问题**：直接在 GitHub 新建 **Issue**，写清操作系统/Node 版本、精确复现命令、实际报错栈、根因文件行号与期望验收命令。
    - **附带代码修复**：须先在本机跑绿下方第 4 节全部门禁，随后提交临时短分支 **Pull Request**（如 `fix/*`），由主程复核合入 `main` 后立即删除临时分支，保持远端平时只有 `main`。
 3. **Gemini 网页版（主程守门端）—— 唯一合入 `main` 与发版人**
-   - 负责统一处理 Issue / PR、在持久盘真机跑通全套门禁后合入 `main`，并按需运行 `skill/build-public.mjs` 同步更新公开仓 `DoneGate`。
+   - 负责统一处理 Issue / PR、将公开仓有效修复回迁母仓、在持久盘真机跑通全套门禁后合入 `main`，并运行 `skill/build-public.mjs` 同步更新公开仓 `DoneGate`。
 
 ## 3. 架构与工程硬红线（违反即被钩子拦截）
 
@@ -37,7 +36,8 @@ node runner/self-test.mjs
 node runner/dsh-fixtures.mjs
 ```
 
-## 5. 新增开源项目适配器、画布卡片与开发流的标准做法
+## 5. 预置开发流、画布卡片与类 ComfyUI 轻量依赖补齐规范
 
-- 接入任何 GitHub 开源项目（含带 UI 工具、代码/SBOM 生成器、状态机/容器服务、无二进制规则/技能库、多工具覆盖族归并）或新增多阶段开发流时，**必须先读内置技能 `donegate-forge/SKILL.md` 与 `donegate-forge/references/卡-普适提取与卡片封装.md`**。
-- 优先用 `node skill/new-adapter.mjs <tool> --archetype <形态>` 生成薄适配器与 `bricks/<tool>/capabilities.json` 卡片配置，新增开发流直接写声明式 `workflows/<id>.workflow.json`，无需硬改 `runner/atlas/wb-*.mjs` 前端画布源码。
+- **先读内置工坊技能**：接入任何 GitHub 开源项目（含带 UI 工具、生成器、状态机/容器服务、无二进制规则/技能库、多工具覆盖族归并）或编写预置开发流前，**必须先读 `donegate-forge/SKILL.md`、`donegate-forge/references/卡-普适提取与卡片封装.md` 与 `workflows/README.md`**。
+- **零前端改码声明卡片与工作流**：用 `node skill/new-adapter.mjs <tool> --archetype <形态> --card-json` 生成薄适配器与 `bricks/<tool>/capabilities.json` 卡片端口配置；预置开发流直接写成 `workflows/<id>.workflow.json`，无需硬改 `runner/atlas/wb-*.mjs` 前端代码。
+- **严禁捆绑外部开源仓（类 ComfyUI 轻量预置机制）**：预置开发流**严禁将外部 GitHub 项目的源码、体积包或虚拟环境提交进本仓**！只需在 `workflows/<id>.workflow.json` 的 `deps[]` 或 `bricks/<tool>/capabilities.json` 的 `install` 字段写明依赖仓库、版本与安装方式。工作台会自动对未配齐依赖的开发流执行禁跑拦截，并在「开发流」列表右侧提供 **「补齐」按钮与右键菜单「一键补齐此开发流依赖」**，由后台 Agent 按需将项目与运行环境安装进已忽略的 `workflows/.deps/<id>/` 专属目录。

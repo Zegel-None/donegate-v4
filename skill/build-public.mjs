@@ -23,13 +23,15 @@ const OUT = resolve(outIdx >= 0 && argv[outIdx + 1]
   ? argv[outIdx + 1]
   : join(ROOT, '..', 'DoneGate'));
 
-// 公开仓装什么：完整可运行的 DoneGate（技能 + 判定核 + 硬门禁 + 砂浆适配器 + 规则原文）；
+// 公开仓装什么：完整可运行的 DoneGate（技能 + 判定核 + 硬门禁 + 砂浆适配器 + 卡片与轻量开发流 + 规则原文）；
 // 作者自己的调研过程分册（参考/17,18）、五轮评审记录（归档/）、试点流水与评分器（证据/、pilot-*.mjs）留在私有仓。
 const PAYLOAD = [
-  ['.gitignore', '忽略运行期产物 (.donegate / .dsh / node_modules)'],
+  ['.gitignore', '忽略运行期产物 (.donegate / .dsh / workflows/.deps / node_modules)'],
   ['donegate', '写方技能：路由器 + 15 张精简实操卡'],
   ['donegate-judge', '判方技能：只能 /donegate-judge 调起，只答 pass/fail/unknown'],
-  ['donegate-forge', '搭积木工坊：调研选型 → 按砂浆协议造适配器 → 三组必红夹具 → 登记与 3 批淘汰'],
+  ['donegate-forge', '搭积木工坊：普适六形态提取 → 薄适配器与画布卡片 → 三组必红夹具 → 登记与 3 批淘汰'],
+  ['bricks', '外部开源积木能力与画布卡片端口清单（供工作台与依赖巡检读取）'],
+  ['workflows', '轻量预置开发流目录（外部开源依赖按需一键补齐至 workflows/.deps/<id>/）'],
   ['install-dsh-web.cmd', 'Windows 一键构建并安装 DeepSeek Harness Web 插件包脚本（CRLF + UTF-8）'],
   ['runner/README.md', '判定核说明'],
   ['runner/donegate.mjs', '判定核 CLI：12 条命令总入口'],
@@ -38,9 +40,9 @@ const PAYLOAD = [
   ['runner/run-stage.mjs', '阶段执行入口'],
   ['runner/self-test.mjs', '判定核红测自检夹具'],
   ['runner/core', '判定核内部实现：防篡改账本、六道门、隔离探测、三色图'],
-  ['runner/atlas', '完结门无限画布工作台：项目看板、确定性开发流与 DSH 引用胶囊联动'],
+  ['runner/atlas', '完结门无限画布工作台：项目看板、确定性开发流、一键补齐依赖与 DSH 引用胶囊联动'],
   ['runner/atlas-fixtures.mjs', '工作台全栈测绘与实时刷新自检夹具'],
-  ['runner/dsh', 'DeepSeek Harness Web 原生插件包装配、Quote 引用编解码、Windows 路径与确定性工作流引擎'],
+  ['runner/dsh', 'DeepSeek Harness Web 原生插件包装配、工作流依赖隔离补齐与确定性工作流引擎'],
   ['runner/dsh-fixtures.mjs', 'DSH Web 创造模式插件包、Windows 路径与客户端插槽 VM 自检夹具'],
   ['skill/adapters', '砂浆层：22 块外部确定性工具适配器（Mortar Protocol v1.1）'],
   ['adapters.registry.json', '适配器注册表（冻结 stage / checkedBy / 盲区）'],
@@ -48,6 +50,11 @@ const PAYLOAD = [
   ['batches.jsonl', '砖头批次记录'],
   ['escapes.jsonl', '漏网之鱼台账（全绿后仍踩出的 bug 与对应独立门禁）'],
   ['package.json', '可选开发依赖（vitest + stryker）；判定核本身零依赖'],
+  ['vitest.config.mjs', 'Vitest 配置（兼容 npm test 与 npx vitest run）'],
+  ['stryker.config.mjs', 'Stryker 变异测试配置'],
+  ['tests/hash.test.mjs', '哈希与归一化指纹测试'],
+  ['tests/donegate-core.test.mjs', '核心命令、三色边与防伪哈希链测试'],
+  ['tests/donegate-workflow.test.mjs', '复核包、进度卡、工作台与 Windows 钩子测试'],
   ['skill/assert.mjs', '基础断言库'],
   ['skill/fs-walk.mjs', '文件遍历库'],
   ['skill/hash.mjs', 'SHA-256 与归一化指纹'],
@@ -60,7 +67,7 @@ const PAYLOAD = [
   ['skill/new-adapter.mjs', '辅助：填空式薄适配器脚手架生成器（自动委托 _shared.mjs）'],
   ['skill/check-declarations.mjs', '门禁：砂浆协议九字段校验'],
   ['skill/check-escapes.mjs', '门禁：漏网之鱼识别、根因回归门禁与 GitHub Issue 反馈助手'],
-  ['skill/check-forge-cards.mjs', '门禁：工坊技能能否加载、五张卡是否齐全且链接可达'],
+  ['skill/check-forge-cards.mjs', '门禁：工坊技能能否加载、六张卡是否齐全且链接可达'],
   ['skill/check-intent.mjs', '门禁：意图与约束校验'],
   ['skill/check-judge.mjs', '门禁：判方输出校验'],
   ['skill/check-orphans.mjs', '门禁：孤儿与未覆盖检查'],
@@ -92,7 +99,10 @@ for (const [rel, why] of PAYLOAD) {
   if (!existsSync(src)) { console.error('缺分发物：' + rel); process.exit(1); }
   const dst = join(OUT, rel);
   mkdirSync(dirname(dst), { recursive: true });
-  cpSync(src, dst, { recursive: true });
+  cpSync(src, dst, {
+    recursive: true,
+    filter: (s) => !s.replace(/\\/g, '/').includes('/workflows/.deps')
+  });
   const n = statSync(dst).isDirectory()
     ? readdirSync(dst, { recursive: true }).filter((x) => statSync(join(dst, x)).isFile()).length
     : 1;
@@ -101,7 +111,7 @@ for (const [rel, why] of PAYLOAD) {
 
 writeFileSync(join(OUT, 'VERSION'), PKG_VERSION + '\n', 'utf8');
 writeFileSync(join(OUT, 'LICENSE'), readFileSync(join(ROOT, 'LICENSE')));
-writeFileSync(join(OUT, 'CHANGELOG.md'), `# Changelog\n\n## ${PKG_VERSION}\n\n- 深度绑定 DeepSeek Harness (dsh web) Web UI：提供符合创造模式 (dsh-doc) 规范的 \`@local/dsh-donegate\` 插件包与 Windows \`install-dsh-web.cmd\` 一键安装。\n- 支持会话顶栏「完结门」视图接管、底部原生输入框蓝色行内引用胶囊累加、悬停折叠回执扁条、节点两行验真微卡与右栏源码预览。\n- 公开运行版已彻底剥离内部规格、调研分册与评审过程文档，零额外 Token 负担。\n`, 'utf8');
+writeFileSync(join(OUT, 'CHANGELOG.md'), `# Changelog\n\n## ${PKG_VERSION}\n\n- 深度绑定 DeepSeek Harness (dsh web) Web UI：提供符合创造模式 (dsh-doc) 规范的 \`@local/dsh-donegate\` 插件包与 Windows \`install-dsh-web.cmd\` 一键安装。\n- 支持类 ComfyUI 轻量预置开发流：未就位依赖自动禁跑，点击开发流右侧「补齐」或右键菜单即可由后台 Agent 将开源项目与环境隔离安装至 \`workflows/.deps/<id>/\`。\n- 公开运行版已彻底剥离内部规格、调研分册与评审过程文档，零额外 Token 负担。\n`, 'utf8');
 writeFileSync(join(OUT, 'README.md'), readFileSync(join(ROOT, 'docs', 'public-README.md'), 'utf8').replaceAll('{{VERSION}}', PKG_VERSION), 'utf8');
 
 // 降级：包里指向「已在私有仓、公开仓不带」的链接，改成纯文本并注明。
@@ -141,12 +151,13 @@ for (const f of walkByExt(OUT, ['.md'])) {
 // 而该脚本不在公开包里：读者照着做会直接 ENOENT。
 // 处理方式与链接一致：就地注明「（私有仓）」，而不是留着让人去找一个不存在的文件。
 const MARK = '（私有仓）';
-const MENTION_RE = /(?<![\w/.\-])((?:设计|参考|归档|证据|decisions|contracts|bricks|runner|tests|docs|skill|tools)\/[^\s`"'\[\]，。、；：|<>]+)/g;
+const MENTION_RE = /(?<![\w/.\-])((?:设计|参考|归档|证据|decisions|contracts|bricks|workflows|runner|tests|docs|skill|tools)\/[^\s`"'\[\]，。、；：|<>]+)/g;
 // 「提到了但两个包里都没有」的历史路径：不是本次删掉的，也不该冒充私有仓。
 // 两条都在冻结区（设计/ 原文），改动要走勘误分支，所以这里只跳过、不改。
 const NEITHER_SIDE = new Map([
   ['tests/fixtures', '规格 §15 举例用的样例目录，从未创建过（私有仓也没有）'],
-  ['参考/链接', '散文「业界参考/链接/字数」，不是路径']
+  ['参考/链接', '散文「业界参考/链接/字数」，不是路径'],
+  ['workflows/.deps', '运行期按需拉取的隔离依赖目录（已加入 .gitignore，不随仓库分发）']
 ]);
 const pkgFiles = readdirSync(OUT, { recursive: true })
   .map((x) => x.split(sep).join('/'))

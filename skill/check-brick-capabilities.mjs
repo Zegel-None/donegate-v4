@@ -20,7 +20,8 @@ import { readJsonStrict } from './io.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, '..');
-const KINDS = new Set(['count', 'list', 'map', 'digest', 'boolean']);
+const KINDS = new Set(['count', 'list', 'map', 'digest', 'boolean', 'artifact', 'state', 'rule-pack', 'endpoint']);
+const PORT_TYPES = new Set(['SPEC', 'ARTIFACT', 'TEXT', 'PROMPT', 'SIGNAL', 'FLOW', 'ANY']);
 const ASSERTABLE = new Set(['zero', 'max', 'min', 'empty', 'non-empty', 'subset-exists', 'compare', 'manual']);
 
 const arg = (k, d = null) => {
@@ -76,6 +77,20 @@ export function auditCapabilities(root) {
     if (!Array.isArray(doc.observables) || doc.observables.length === 0) { fails.push(`${a.tool}: observables 必须是非空数组`); continue; }
     if (!Array.isArray(doc.blindSpots)) fails.push(`${a.tool}: blindSpots 必须是数组`);
     if (!Array.isArray(doc.requiresProject)) fails.push(`${a.tool}: requiresProject 必须是数组`);
+    if (doc.archetype !== undefined && (typeof doc.archetype !== 'string' || !doc.archetype.trim())) fails.push(`${a.tool}: archetype 必须是非空字符串`);
+    if (doc.card !== undefined) {
+      if (!doc.card || typeof doc.card !== 'object') fails.push(`${a.tool}: card 必须是对象`);
+      else {
+        for (const side of ['inputs', 'outputs']) {
+          if (doc.card[side] !== undefined) {
+            if (!Array.isArray(doc.card[side])) fails.push(`${a.tool}: card.${side} 必须是数组`);
+            else for (const p of doc.card[side]) {
+              if (!p || !p.id || !p.name || !PORT_TYPES.has(p.type)) fails.push(`${a.tool}: card.${side} 端口需含合法 id/name/type`);
+            }
+          }
+        }
+      }
+    }
 
     for (const [i, o] of doc.observables.entries()) {
       const at = `${a.tool}.observables[${i}]`;

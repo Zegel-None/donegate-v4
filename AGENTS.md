@@ -1,0 +1,38 @@
+# AGENTS.md · 三方协同与主分支守门铁律
+
+本仓库（`q862877400-ux/donegate-v4`）是 **DoneGate（完结门）** 的私有研发母仓。任何接入本仓库的 AI 编程工具（Gemini 网页版、Google AI Studio Build 模式、本地 DeepSeek Harness 等）在读取或修改代码前，**必须严格遵守本文件全部条款**。
+
+## 1. 仓库分工与唯一同步渠道
+
+- **GitHub 为唯一同步渠道**：严禁再使用 Google Drive 云盘压缩包同步，严禁自造任何“云盘拉取台 / 部署交接台”网页壳子。
+- **双仓隔离**：
+  1. **私有研发母仓（`q862877400-ux/donegate-v4`）**：唯一常驻分支为 `main`（严禁恢复或常驻 `deepseek` 分支），保存完整源码、规格、调研、契约与测试。
+  2. **公开用户发布仓（`q862877400-ux/DoneGate`）**：唯一常驻分支为 `main`，仅存放由母仓 `publish-public.cmd`（底层 `node skill/build-public.mjs`）一键脱敏瘦身后的纯运行文件，严禁手工往公开仓塞入 `设计/`、`参考/`、`decisions/`、`tools/` 等耗费外部用户 Token 的研发文档。
+
+## 2. 三方协同角色与分支写入权限
+
+1. **Google AI Studio（Build 模式）—— 严禁直推 `main`**
+   - 仅作为 UI 交互灵感与局部原型沙盒使用。
+   - **禁止直接向 `main` 分支推送代码**；禁止往仓库根目录塞入 Vite / React / Next.js 脚手架或覆盖现有零依赖模块结构。
+   - 产出改进建议或界面打样时，一律在 `q862877400-ux/donegate-v4` 提交 **GitHub Issue**，或提交 `pr/*` 临时分支 **Pull Request** 留待主程按本仓分片规范移植验收。
+2. **本地 DeepSeek Harness（Windows 11 真机验收端）—— 提 Issue 或 PR**
+   - **仅反馈缺陷或体验问题**：直接在 `q862877400-ux/donegate-v4` 新建 **GitHub Issue**，写清操作系统/Node 版本、精确复现命令、实际报错栈、根因文件行号与期望验收命令。
+   - **附带代码修复**：须先在本机跑绿下方第 4 节全部门禁，随后提交临时短分支 **Pull Request**（如 `fix/*`），由主程复核合入 `main` 后立即删除临时分支，保持远端平时只有 `main`。
+3. **Gemini 网页版（主程守门端）—— 唯一合入 `main` 与发版人**
+   - 负责统一处理 Issue / PR、在持久盘真机跑通全套门禁后合入 `main`，并按需运行 `skill/build-public.mjs` 同步更新公开仓 `DoneGate`。
+
+## 3. 架构与工程硬红线（违反即被钩子拦截）
+
+- **生态与系统锁定**：深度绑定 **DeepSeek Harness (`dsh web`) Web UI**（遵循官方创造模式 `dsh-doc` 规范，不做独立桌面客户端）；主力目标系统为 **Windows (`win32`)**，严禁硬编码盘符路径或个人家目录路径（跨平台路径拼接统一走 `node:path` / `win32` 原语）。
+- **单步量级与文件行数上限**：单次提交改动代码文件 `<= 8` 个、净增代码 `<= 300` 行；`runner/core/`、`runner/atlas/`、`runner/dsh/` 下单文件严格 `<= 350` 行（工作台前端分片 `<= 300` 行）。
+- **零空壳与不可篡改账本**：严禁 `.skip` / `.only` / `.todo`、严禁 `TODO` / `FIXME` 占位符、严禁空 `catch {}`；`decisions/` 目录内已有决策记录只许新增、严禁改写（`INV-13`）；新增代码文件必须被活跃契约 `scope[]` 认领。
+
+## 4. 提交或发 PR 前必过门禁（全部退出码须为 `0`）
+
+```bash
+node skill/check-escapes.mjs --self-check --project .
+node skill/install-hooks.mjs --red-self-test
+npm test
+node runner/self-test.mjs
+node runner/dsh-fixtures.mjs
+```

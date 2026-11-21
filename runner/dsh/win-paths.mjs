@@ -25,7 +25,7 @@ export function resolveDshHome(env = process.env, platform = process.platform) {
     const profileHome = String(env?.USERPROFILE || '').trim() ||
       (env?.HOMEDRIVE && env?.HOMEPATH ? `${env.HOMEDRIVE}${env.HOMEPATH}` : '') ||
       String(env?.HOME || '').trim() ||
-      'C:\\Users\\Default';
+      win32.join(String(env?.SystemDrive || 'C:'), 'Users', 'Default');
     return win32.join(profileHome, '.dsh');
   }
   const unixHome = String(env?.HOME || env?.USERPROFILE || '/tmp').trim();

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join, resolve, win32 } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import {
@@ -32,13 +32,15 @@ export async function runAllDshChecks() {
   };
 
   await check('1. Windows (win32) 含空格与中文路径归一化及 file:/// / dsh-resource:// 协议安全编码', () => {
-    const winEnv = { USERPROFILE: 'C:\\Users\\ZegelNone' };
-    assert.equal(resolveDshHome(winEnv, 'win32'), 'C:\\Users\\ZegelNone\\.dsh');
-    assert.equal(resolveDshProfileDir('web', winEnv, 'win32'), 'C:\\Users\\ZegelNone\\.dsh\\profiles\\web');
-    const url = toSafeFileUrl('D:\\Agent-Studio\\DSH-Work\\DoneGate V4(完结门)\\runner\\dsh\\host-routes.mjs');
+    const mockHome = win32.join('C:', 'Users', 'DevUser');
+    const winEnv = { USERPROFILE: mockHome };
+    assert.equal(resolveDshHome(winEnv, 'win32'), win32.join(mockHome, '.dsh'));
+    assert.equal(resolveDshProfileDir('web', winEnv, 'win32'), win32.join(mockHome, '.dsh', 'profiles', 'web'));
+    const url = toSafeFileUrl(win32.join('D:', 'Agent-Studio', 'DSH-Work', 'DoneGate V4(完结门)', 'runner', 'dsh', 'host-routes.mjs'));
     assert.ok(url.startsWith('file:///D:/Agent-Studio/DSH-Work/'));
     assert.ok(url.includes('%20'));
-    const resUri = buildDshFileResourceAddress('sess-01', 'D:\\Agent-Studio\\DoneGate', 'D:\\Agent-Studio\\DoneGate\\runner\\dsh\\workflow-runner.mjs');
+    const mockRoot = win32.join('D:', 'Agent-Studio', 'DoneGate');
+    const resUri = buildDshFileResourceAddress('sess-01', mockRoot, win32.join(mockRoot, 'runner', 'dsh', 'workflow-runner.mjs'));
     assert.equal(resUri, 'dsh-resource://file/session/sess-01/runner/dsh/workflow-runner.mjs');
     const cmdBytes = readFileSync(join(ROOT, 'install-dsh-web.cmd'), 'utf8');
     assert.ok(cmdBytes.includes('\r\n'), 'install-dsh-web.cmd 必须保持 Windows CRLF 换行');

@@ -1,4 +1,4 @@
-// 工作台实时后端桥接外壳：ATLAS 活体数据注水、明暗双主题切换、一键重扫后端、状态持久化与安全目录打开（<= 260 行）
+// 工作台实时后端桥接外壳：ATLAS 活体数据注水、明暗双主题切换、撤销历史基线初始化、重扫后端与目录定位（<= 260 行）
 export function buildShellScript() {
   return String.raw`
 let liveServerConnected = false;
@@ -144,6 +144,7 @@ async function refreshBackendData() {
     if (syncBadge) syncBadge.textContent = '实时同步已连接';
     hydrateWorkbenchFromAtlas(ATLAS, true);
     renderAll();
+    if (typeof recordHistoryCheckpoint === 'function') recordHistoryCheckpoint();
     const ovModal = document.getElementById('atlas-overview-modal');
     if (ovModal && !ovModal.classList.contains('hidden')) renderAtlasOverviewModal();
     showToast('已重扫全仓最新代码、入口与门禁状态（共 ' + ((ATLAS.project && ATLAS.project.moduleCount) || 0) + ' 个模块）');
@@ -188,10 +189,28 @@ async function openFolderViaBackend(dirPath) {
   hydrateWorkbenchFromAtlas(ATLAS, false);
   setupAllEvents();
   renderAll();
+  if (typeof initHistoryBaseline === 'function') initHistoryBaseline();
   requestAnimationFrame(fitCanvas);
 
-  document.addEventListener('pointerup', () => { persistWorkbenchStateSoon(); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Enter') persistWorkbenchStateSoon(); });
+  const checkHistoryAndPersist = () => {
+    requestAnimationFrame(() => {
+      if (typeof recordHistoryCheckpoint === 'function') recordHistoryCheckpoint();
+      persistWorkbenchStateSoon();
+    });
+  };
+  window.addEventListener('pointerup', checkHistoryAndPersist);
+  document.addEventListener('click', (e) => {
+    if (e.target && e.target.closest && e.target.closest('#btn-undo, #btn-redo')) return;
+    checkHistoryAndPersist();
+  });
+  document.addEventListener('drop', checkHistoryAndPersist);
+  document.addEventListener('focusout', checkHistoryAndPersist);
+  window.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'z' || e.key.toLowerCase() === 'y')) return;
+    if (['Enter', 'Delete', 'Backspace'].includes(e.key) || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) {
+      checkHistoryAndPersist();
+    }
+  });
 
   if (/^https?:$/i.test(location.protocol)) {
     fetch('/api/ping').then((r) => r.json()).then((j) => {

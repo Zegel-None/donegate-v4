@@ -1,9 +1,10 @@
-// 零外网依赖单文件工作台 HTML 拼装器（汇聚开发流、项目看板、全元素点选与全景四视图体检，<= 150 行）
+// 零外网依赖单文件工作台 HTML 拼装器（汇聚无界无限画布、100步撤销重做、开发流、项目看板与全元素点选，<= 150 行）
 import { buildWbStyleA } from './wb-style-a.mjs';
 import { buildWbStyleB } from './wb-style-b.mjs';
 import { buildWbStyleC } from './wb-style-c.mjs';
 import { buildWbStyleD } from './wb-style-d.mjs';
 import { buildWbDomA } from './wb-dom-a.mjs';
+import { buildWbDomB } from './wb-dom-b.mjs';
 import { buildWbLogicA } from './wb-logic-a.mjs';
 import { buildWbLogicB } from './wb-logic-b.mjs';
 import { buildWbLogicC } from './wb-logic-c.mjs';
@@ -27,6 +28,8 @@ import { buildWbLogicT } from './wb-logic-t.mjs';
 import { buildWbLogicU } from './wb-logic-u.mjs';
 import { buildWbLogicV } from './wb-logic-v.mjs';
 import { buildWbLogicW } from './wb-logic-w.mjs';
+import { buildWbLogicX } from './wb-logic-x.mjs';
+import { buildWbHistoryScript } from './wb-history.mjs';
 import { buildViewsScript } from './ui-views.mjs';
 import { buildShellScript } from './ui-shell.mjs';
 
@@ -45,7 +48,10 @@ export function renderAtlasWorkbenchHtml(atlas) {
     buildWbStyleD()
   ].join('\n');
 
-  const domText = buildWbDomA();
+  const domText = [
+    buildWbDomA(),
+    buildWbDomB()
+  ].join('\n');
 
   const scriptText = [
     `let ATLAS = ${safeJson};`,
@@ -72,6 +78,8 @@ export function renderAtlasWorkbenchHtml(atlas) {
     buildWbLogicU(),
     buildWbLogicV(),
     buildWbLogicW(),
+    buildWbLogicX(),
+    buildWbHistoryScript(),
     buildViewsScript(),
     buildShellScript()
   ].join('\n');

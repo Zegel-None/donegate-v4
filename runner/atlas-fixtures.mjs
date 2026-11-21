@@ -1,4 +1,4 @@
-// 全栈项目活体全景工作台（开发流 + 项目看板 + 全元素点选 + 实时服务）端到端自检夹具
+// 全栈项目活体全景工作台（开发流 + 项目看板 + 无界画布 + 100步撤销重做 + 全元素点选 + 实时服务）端到端自检夹具
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -158,14 +158,20 @@ try {
   c.check('工作台按契约 scope[] 映射项目看板真实目录（ADR-005）并注入砂浆注册表开源积木与锁死版本',
     Boolean(hostSb && hostSb.isHost === true && hostSb.readonly === false && webNode && webNode.contractIds.includes('shop-main') && hasAdpCatalog));
 
-  // 3. 核验零外网单文件工作台 HTML（项目看板 + 开发流 + 全元素点选 + 四模式整理 + 组合/合并互转 + 白话四视图）
+  // 3. 核验零外网单文件工作台 HTML（含无界拖曳、100步 Ctrl+Z/Ctrl+Y 撤销重做、全元素点选与四模式整理）
   const stHtml = dispatchCommand(['status', '--html', '.donegate/dashboard.html'], proj);
   const htmlPath = join(proj, '.donegate', 'dashboard.html');
   const html = existsSync(htmlPath) ? readFileSync(htmlPath, 'utf8') : '';
   const hasExternalUrl = /<(?:script|link|img)\b[^>]*(?:src|href)\s*=\s*['"]https?:\/\//i.test(html);
-  c.check('生成零外网单文件工作台 HTML（含项目看板/开发流、全元素点选、四模式一键整理、组合合并互转与白话体检单）',
+  const hasOldCoordClamp = /Math\.max\(16,\s*Math\.round\(orig\./.test(html) || /Math\.max\(54,\s*Math\.round\(orig\./.test(html);
+  c.check('生成零外网单文件工作台 HTML（无坐标正值封顶限制、支持 100 步 Ctrl+Z/Ctrl+Y 撤销重做、四模式整理与全元素点选）',
     stHtml.exitCode === 0 &&
     !hasExternalUrl &&
+    !hasOldCoordClamp &&
+    html.includes('undoLastAction()') &&
+    html.includes('redoLastAction()') &&
+    html.includes('maxSteps: 100') &&
+    html.includes('stepEdgeAutoPan') &&
     html.includes('body.dark-mode') &&
     html.includes('toggleTheme()') &&
     html.includes('refreshBackendData()') &&
@@ -185,7 +191,7 @@ try {
     existsSync(join(proj, '.donegate/atlas.json')) &&
     existsSync(join(proj, '.donegate/project.c4')));
 
-  // 4. 真测后台实时服务：刷新重扫 + 工作台状态落盘 + 基于契约 scope 的安全目录解析与越界拦截
+  // 4. 真测后台实时服务：刷新重扫 + 负坐标无界位置落盘 + 基于契约 scope 的安全目录解析与越界拦截
   const srvInfo = await startAtlasHttpServer(proj, { port: 0, idleExitSec: 30 });
   try {
     const beforeCount = atlas.project.moduleCount;
@@ -213,20 +219,20 @@ try {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         customPacks: { 'pack-u-e2e': { id: 'pack-u-e2e', name: '端到端持久化包', group: '客户端与全栈', nodes: [], links: [] } },
-        hostNodeLayouts: { [webNode.id]: { x: 188, y: 266, w: 310, h: 220, color: 'blue' } },
+        hostNodeLayouts: { [webNode.id]: { x: -640, y: -1280, w: 310, h: 220, color: 'blue' } },
         textOverrides: { 'chrome:agent-title': '专职验收子代理' }
       })
     });
     const saveJson = await saveResp.json();
     const rehydrated = buildProjectAtlas(proj);
     const savedWeb = rehydrated.workbench.hostSandbox.nodes.find((n) => n.id === webNode.id);
-    c.check('工作台自定义开发包、卡片尺寸标尺坐标与文本改名实时持久化落盘且重扫不丢',
+    c.check('工作台负向无界拖曳坐标 (-640, -1280)、自定义开发包与文本改名实时落盘且重扫不丢',
       Boolean(
         saveResp.ok &&
         saveJson.ok &&
         existsSync(join(proj, '.donegate/workbench-state.json')) &&
         rehydrated.workbench.savedState.customPacks['pack-u-e2e']?.name === '端到端持久化包' &&
-        savedWeb?.x === 188 && savedWeb?.w === 310 &&
+        savedWeb?.x === -640 && savedWeb?.y === -1280 && savedWeb?.w === 310 &&
         rehydrated.workbench.savedState.textOverrides['chrome:agent-title'] === '专职验收子代理'
       ));
 

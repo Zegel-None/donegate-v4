@@ -1,6 +1,8 @@
 // 工作台交互逻辑分片 F（零外网依赖单文件工作台分片模块，严格 <= 300 行）
 export function buildWbLogicF() {
   return [
+  "        adj.set(n.id, []);",
+  "        undir.set(n.id, new Set());",
   "        indeg.set(n.id, 0);",
   "        parentsMap.set(n.id, []);",
   "      });",
@@ -243,8 +245,6 @@ export function buildWbLogicF() {
   "          n.x = colX[c];",
   "          n.y = rowY[r];",
   "        });",
-  "      }",
-  "",
-  "      const modeMeta = getCurrentTidyModeMeta();"
+  "      }"
   ].join('\n');
 }

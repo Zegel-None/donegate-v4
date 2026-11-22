@@ -26,6 +26,7 @@ const OUT = resolve(outIdx >= 0 && argv[outIdx + 1]
 // 公开仓装什么：完整可运行的 DoneGate（技能 + 判定核 + 硬门禁 + 砂浆适配器 + 卡片与轻量开发流 + 规则原文）；
 // 作者自己的调研过程分册（参考/17,18）、五轮评审记录（归档/）、试点流水与评分器（证据/、pilot-*.mjs）留在私有仓。
 const PAYLOAD = [
+  ['.gitattributes', '跨平台换行规范：源码与钩子保持 LF，Windows 原生批处理脚本强制 CRLF'],
   ['.gitignore', '忽略运行期产物 (.donegate / .dsh / workflows/.deps / node_modules)'],
   ['.github/workflows/donegate-ci.yml', 'GitHub Actions：Linux + Windows 双平台自动门禁与单元测试流水线'],
   ['donegate', '写方技能：路由器 + 15 张精简实操卡'],
@@ -110,6 +111,8 @@ for (const [rel, why] of PAYLOAD) {
   copied.push([rel, n, why]);
 }
 
+const outCmdPath = join(OUT, 'install-dsh-web.cmd');
+if (existsSync(outCmdPath)) writeFileSync(outCmdPath, readFileSync(outCmdPath, 'utf8').replace(/\r?\n/g, '\r\n'), 'utf8');
 writeFileSync(join(OUT, 'VERSION'), PKG_VERSION + '\n', 'utf8');
 writeFileSync(join(OUT, 'LICENSE'), readFileSync(join(ROOT, 'LICENSE')));
 writeFileSync(join(OUT, 'CHANGELOG.md'), `# Changelog\n\n## ${PKG_VERSION}\n\n- 深度绑定 DeepSeek Harness (dsh web) Web UI：提供符合创造模式 (dsh-doc) 规范的 \`@local/dsh-donegate\` 插件包与 Windows \`install-dsh-web.cmd\` 一键安装。\n- 支持类 ComfyUI 轻量预置开发流：未就位依赖自动禁跑，点击开发流右侧「补齐」或右键菜单即可由后台 Agent 将开源项目与环境隔离安装至 \`workflows/.deps/<id>/\`。\n- 公开运行版已彻底剥离内部规格、调研分册与评审过程文档，零额外 Token 负担。\n`, 'utf8');

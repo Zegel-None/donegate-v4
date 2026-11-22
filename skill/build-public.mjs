@@ -36,12 +36,12 @@ const PAYLOAD = [
   ['workflows', '轻量预置开发流目录（外部开源依赖按需一键补齐至 workflows/.deps/<id>/）'],
   ['install-dsh-web.cmd', 'Windows 一键构建并安装 DeepSeek Harness Web 插件包脚本（CRLF + UTF-8）'],
   ['runner/README.md', '判定核说明'],
-  ['runner/donegate.mjs', '判定核 CLI：12 条命令总入口'],
+  ['runner/donegate.mjs', '判定核 CLI：12 条命令总入口与密封切片快捷入口'],
   ['runner/engine.mjs', '判定核引擎：影响面传播与分类器'],
   ['runner/run-criterion.mjs', '判据执行器：三件套哈希链与脏树校验'],
   ['runner/run-stage.mjs', '阶段执行入口'],
   ['runner/self-test.mjs', '判定核红测自检夹具'],
-  ['runner/core', '判定核内部实现：防篡改账本、六道门、隔离探测、三色图'],
+  ['runner/core', '判定核内部实现：防篡改账本、六道门、隔离探测、三色图与密封契约切片'],
   ['runner/atlas', '完结门无限画布工作台：项目看板、确定性开发流、一键补齐依赖与 DSH 引用胶囊联动'],
   ['runner/atlas-fixtures.mjs', '工作台全栈测绘与实时刷新自检夹具'],
   ['runner/dsh', 'DeepSeek Harness Web 原生插件包装配、工作流依赖隔离补齐与确定性工作流引擎'],
@@ -58,6 +58,7 @@ const PAYLOAD = [
   ['tests/donegate-core.test.mjs', '核心命令、三色边与防伪哈希链测试'],
   ['tests/donegate-workflow.test.mjs', '复核包、进度卡、工作台与 Windows 钩子测试'],
   ['tests/preset-workflows.test.mjs', '预置十阶段开发流、懒加载依赖门禁与新增适配器测试'],
+  ['tests/hermetic-slice.test.mjs', '三级渐进路由、AST 接口存根剥离、密封胶囊与单卡微门禁测试'],
   ['tests/preset-real-tools-e2e.mjs', '云端缓存真实外部工具链与 PostgreSQL 16 端到端演练运行器'],
   ['skill/assert.mjs', '基础断言库'],
   ['skill/fs-walk.mjs', '文件遍历库'],
@@ -117,17 +118,9 @@ const outCmdPath = join(OUT, 'install-dsh-web.cmd');
 if (existsSync(outCmdPath)) writeFileSync(outCmdPath, readFileSync(outCmdPath, 'utf8').replace(/\r?\n/g, '\r\n'), 'utf8');
 writeFileSync(join(OUT, 'VERSION'), PKG_VERSION + '\n', 'utf8');
 writeFileSync(join(OUT, 'LICENSE'), readFileSync(join(ROOT, 'LICENSE')));
-writeFileSync(join(OUT, 'CHANGELOG.md'), `# Changelog\n\n## ${PKG_VERSION}\n\n- 深度绑定 DeepSeek Harness (dsh web) Web UI：提供符合创造模式 (dsh-doc) 规范的 \`@local/dsh-donegate\` 插件包与 Windows \`install-dsh-web.cmd\` 一键安装。\n- 支持类 ComfyUI 轻量预置开发流：未就位依赖自动禁跑，点击开发流右侧「补齐」或右键菜单即可由后台 Agent 将开源项目与环境隔离安装至 \`workflows/.deps/<id>/\`。\n- 公开运行版已彻底剥离内部规格、调研分册与评审过程文档，零额外 Token 负担。\n`, 'utf8');
+writeFileSync(join(OUT, 'CHANGELOG.md'), `# Changelog\n\n## ${PKG_VERSION}\n\n- 新增工业级密封契约切片与单卡阅后即焚微门禁（\`donegate slice\` / \`donegate check-node\`）：自动生成 \`.donegate/ROUTER.md\` 三级渐进路由与 AST 接口存根（\`.stub.d.ts\`），实现 0-Hop 源码读写 + 1-Hop 只读存根 + 2-Hop+ 物理屏蔽与 80-Token 结构化回执。\n- 深度绑定 DeepSeek Harness (dsh web) Web UI：提供符合创造模式 (dsh-doc) 规范的 \`@local/dsh-donegate\` 插件包与 Windows \`install-dsh-web.cmd\` 一键安装。\n- 支持类 ComfyUI 轻量预置开发流：未就位依赖自动禁跑，点击开发流右侧「补齐」或右键菜单即可由后台 Agent 将开源项目与环境隔离安装至 \`workflows/.deps/<id>/\`。\n- 公开运行版已彻底剥离内部规格、调研分册与评审过程文档，零额外 Token 负担。\n`, 'utf8');
 writeFileSync(join(OUT, 'README.md'), readFileSync(join(ROOT, 'docs', 'public-README.md'), 'utf8').replaceAll('{{VERSION}}', PKG_VERSION), 'utf8');
 
-// 降级：包里指向「已在私有仓、公开仓不带」的链接，改成纯文本并注明。
-// 为什么必须降级而不是留着：公开仓的门禁要求包内 0 死链——留着就是 20 条死链，
-// 而靠豁免名单糊过去等于把「0 死链」这条门禁变成假的。
-// 注意：URL 里可能有空格（如 `20-一个人的长周期项目-vibe coding成功率横评与推荐做法.md`），
-// 早先用 `[^)\s]+` 会漏掉这类链接，结果它们在包里一直是死链而没被降级（实测 1 条）。
-// 反引号里的 `[标签](地址)` 是**在讲链接怎么写**，不是链接本身。降级与审计都必须跳过代码段，
-// 否则会把自己的说明文字降级掉（实测：公开仓 README 里那句说明被降成了
-// 「链接审计只认 `标签（调研/评审材料，不在公开分发包内）`」）。
 const inCode = (text, at) => {
   const ls = text.lastIndexOf('\n', at) + 1;
   return (text.slice(ls, at).match(/`/g) || []).length % 2 === 1;
@@ -138,7 +131,6 @@ for (const f of walkByExt(OUT, ['.md'])) {
   const text = readFileSync(f, 'utf8');
   const next = text.replace(linkRe, (whole, label, url, offset) => {
     if (inCode(text, offset)) return whole;
-    // `[标签](<带空格的地址>)` 是 markdown 给地址加尖括号的写法，解析前要脱掉
     const bare = url.replace(/^<(.*)>$/, '$1');
     if (/^(https?:|#|mailto:)/.test(bare)) return whole;
     const target = resolve(dirname(f), bare.replace(/#.*$/, ''));
@@ -149,17 +141,8 @@ for (const f of walkByExt(OUT, ['.md'])) {
   if (next !== text) writeFileSync(f, next, 'utf8');
 }
 
-// ── 第二遍：非链接形式的路径提及
-// 为什么不能只查链接：链接审计只认 `[标签](地址)`。而设计正文与清单一类的地方，路径常写在
-// 反引号里或裸写在句中（04-RFC 的「调研依据」表、06 的「由 `skill/check-cards.mjs` 守着」）。
-// 它们不是链接，所以链接审计**结构上看不见**——2026-11-20 复查公开仓时这一层漏了 20 处，
-// 最硬的一处是 `donegate/SKILL.md` 让读者去跑第 4 条自检 `skill/check-plan.mjs`，
-// 而该脚本不在公开包里：读者照着做会直接 ENOENT。
-// 处理方式与链接一致：就地注明「（私有仓）」，而不是留着让人去找一个不存在的文件。
 const MARK = '（私有仓）';
 const MENTION_RE = /(?<![\w/.\-])((?:设计|参考|归档|证据|decisions|contracts|bricks|workflows|runner|tests|docs|skill|tools)\/[^\s`"'\[\]，。、；：|<>]+)/g;
-// 「提到了但两个包里都没有」的历史路径：不是本次删掉的，也不该冒充私有仓。
-// 两条都在冻结区（设计/ 原文），改动要走勘误分支，所以这里只跳过、不改。
 const NEITHER_SIDE = new Map([
   ['tests/fixtures', '规格 §15 举例用的样例目录，从未创建过（私有仓也没有）'],
   ['参考/链接', '散文「业界参考/链接/字数」，不是路径'],
@@ -168,8 +151,6 @@ const NEITHER_SIDE = new Map([
 const pkgFiles = readdirSync(OUT, { recursive: true })
   .map((x) => x.split(sep).join('/'))
   .filter((x) => x !== '.git' && !x.startsWith('.git/') && (() => { try { return statSync(join(OUT, x)).isFile(); } catch { return false; } })());
-// 提及常被截短（`skill/10-规格缺口定论` 少了「（技能版）.md」），所以除精确匹配外还认前缀：
-// 命中是某个包内文件的前缀、或某个包内文件是命中的前缀，都算「说的是包里那一个」。
 const resolveMention = (hit) => {
   for (const c of [hit, hit + '.md', hit + '.jsonl', hit + '.json']) {
     if (existsSync(join(OUT, c))) return true;
@@ -179,13 +160,10 @@ const resolveMention = (hit) => {
 const urlSpans = (line) => [...line.matchAll(/https?:\/\/\S+/g)].map((m) => [m.index, m.index + m[0].length]);
 const inUrl = (spans, at) => spans.some(([a, b]) => at >= a && at < b);
 const isNeither = (hit) => [...NEITHER_SIDE.keys()].some((k) => hit.startsWith(k));
-// 注明要贴着这条提及（60 字符内），否则一行里第一条被注明、第二条还裸着
 const noted = (line, end) => {
   const tail = line.slice(end, end + 60);
   return tail.includes(MARK) || tail.includes('不在公开分发包内');
 };
-// 注明是插在路径尾巴上的，扫描时会被一起吞进命中（`参考/17-问题分册（私有仓）`），
-// 所以命中里若已经带上注明，就说明这条处理过了，不再重复判断。
 const NOTE_HEAD = /[（(](私有仓|不在公开分发包内|调研\/评审材料)/;
 const alreadyNoted = (hit) => NOTE_HEAD.test(hit);
 
@@ -205,7 +183,6 @@ for (const f of walkByExt(OUT, ['.md'])) {
       if (inUrl(spans, at) || isNeither(hit) || alreadyNoted(hit)) continue;
       if (noted(line, end)) continue;
       if (resolveMention(hit)) continue;
-      // 命中后面若紧跟反引号，注明要落在反引号之后——否则会读成「文件名里含（私有仓）」
       const cut0 = line[end] === '`' ? end + 1 : end;
       const cut = line[cut0] === ' ' ? cut0 + 1 : cut0;
       out += line.slice(last, cut) + MARK;
@@ -220,7 +197,6 @@ for (const f of walkByExt(OUT, ['.md'])) {
   if (dirty) writeFileSync(f, lines.join('\n'), 'utf8');
 }
 
-// 审计：降级之后必须 0 死链，否则说明还有没降到的
 const dead = [];
 let links = 0;
 for (const f of walkByExt(OUT, ['.md'])) {
@@ -237,8 +213,6 @@ for (const f of walkByExt(OUT, ['.md'])) {
   }
 }
 
-// 审计 2：注明之后，包里不许再有「提到却找不到、也没注明」的路径。
-// 这一条必须真的会红——否则「包内自洽」又退回成一句靠人记得的话。
 const dangling = [];
 let mentions = 0;
 for (const f of walkByExt(OUT, ['.md'])) {

@@ -65,7 +65,7 @@ node skill/check-escapes.mjs --self-check                     # 期望 21 项全
 node skill/check-escapes.mjs --self-check --project .         # 期望 PASS，并打印项目级漏网与 status 核查通过
 node runner/self-test.mjs                                     # 期望 11/11 符合预期
 node runner/donegate-fixtures.mjs                             # 期望十二条命令端到端 PASS
-node skill/check-declarations.mjs --verify-adapters --offline # 期望 22 套离线必红夹具与 run-stage 反例全过
+node skill/check-declarations.mjs --verify-adapters --offline # 期望 26 套离线必红夹具与 run-stage 反例全过
 node runner/donegate.mjs status                               # 净仓期望「本轮 24 项：通过 0、未通过 0、未验证 24」
 node runner/donegate.mjs gaps                                 # 净仓期望「共 29 条」（24 条未验证 + 5 条孤儿契约）
 node skill/gen-feature-overview.mjs --check                   # 期望 RESULT: PASS

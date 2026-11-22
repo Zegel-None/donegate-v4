@@ -78,6 +78,26 @@
       "id": "actionlint@stage4",
       "tool": "actionlint",
       "reason": "本仓当前无 .github/workflows 目录；供含 CI 工作流的用户项目拦截小模型编造 Action 参数与表达式错误。"
+    },
+    {
+      "id": "ui-interaction-matrix@stage4",
+      "tool": "ui-interaction-matrix",
+      "reason": "前端交互控件决策规则与五态清单属开发流阶段 4 设计前置约束，由用户项目契约按需绑定。"
+    },
+    {
+      "id": "vuln-merge@stage4",
+      "tool": "vuln-merge",
+      "reason": "多源漏洞去重与可达性定级归并器供开发流安全覆盖族收口调用，本仓零运行时第三方依赖暂作旁注。"
+    },
+    {
+      "id": "syft@stage4",
+      "tool": "syft",
+      "reason": "CycloneDX SBOM 物料清单生成器供下游漏洞扫描消费，本身只列清单不作红绿判据。"
+    },
+    {
+      "id": "semgrep@stage4",
+      "tool": "semgrep",
+      "reason": "多语言 SAST 扫描规则由具体用户项目或安全覆盖族指定，本仓作为预置开发流节点提供。"
     }
   ]
 }

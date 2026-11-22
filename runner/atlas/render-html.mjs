@@ -11,6 +11,7 @@ import { buildWbRenderWires } from './wb-render-wires.mjs';
 import { buildWbSubagent } from './wb-subagent.mjs';
 import { buildWbSnapRulers } from './wb-snap-rulers.mjs';
 import { buildWbMenusViewport } from './wb-menus-viewport.mjs';
+import { buildWbViewportOps } from './wb-viewport-ops.mjs';
 import { buildWbEventsWheelDrop } from './wb-events-wheel-drop.mjs';
 import { buildWbEventsPointer } from './wb-events-pointer.mjs';
 import { buildWbInlineRename } from './wb-inline-rename.mjs';
@@ -49,6 +50,7 @@ export function renderAtlasWorkbenchHtml(atlas) {
     buildWbSubagent(),
     buildWbSnapRulers(),
     buildWbMenusViewport(),
+    buildWbViewportOps(),
     buildWbEventsWheelDrop(),
     buildWbEventsPointer(),
     buildWbInlineRename(),

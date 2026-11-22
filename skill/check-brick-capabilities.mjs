@@ -1,6 +1,6 @@
-// 砖头能力清单门禁：bricks/<tool>/capabilities.json 必须与注册表、契约、wiring-baseline 三方一致。
+// 工具能力清单门禁：bricks/<tool>/capabilities.json 必须与注册表、契约、wiring-baseline 三方一致。
 //
-// 为什么需要它：能力清单是「这块砖能观测什么、我们接了哪些、为什么」的唯一记录。没有门禁时它会立刻腐烂——
+// 为什么需要它：能力清单是「这个工具能观测什么、我们接了哪些、为什么」的唯一记录。没有门禁时它会立刻腐烂——
 // 加砖忘写清单、清单说接了什么但注册表没接、advisory 的理由被清空，都会悄悄发生（与 2026-11-20 早先
 // registry ↔ ledger 漂移同一形状）。
 //
@@ -105,7 +105,7 @@ export function auditCapabilities(root) {
         fails.push(`${at} 标了 wired=false 却没写 reason（不接的理由不许留空）`);
       }
       if (o.wired === true && doc.disposition && doc.disposition.state !== 'wired') {
-        fails.push(`${at} 标了 wired=true，但整块砖的 disposition 是 ${doc.disposition.state}（自相矛盾）`);
+        fails.push(`${at} 标了 wired=true，但整个工具的 disposition 是 ${doc.disposition.state}（自相矛盾）`);
       }
     }
 
@@ -114,7 +114,7 @@ export function auditCapabilities(root) {
     if (d.state === 'wired') {
       wiredBricks++;
       if (!anyWiredObs) fails.push(`${a.tool}: disposition=wired 但没有任何 wired 观测`);
-      // 一块砖可能替多条判据作证（如 codegraph 同时管环与影响面），所以 obligation 允许字符串或数组
+      // 一个工具可能替多条判据作证（如 codegraph 同时管环与影响面），所以 obligation 允许字符串或数组
       const obRefs = Array.isArray(d.obligation) ? d.obligation : (typeof d.obligation === 'string' ? [d.obligation] : []);
       if (obRefs.length === 0) fails.push(`${a.tool}: disposition=wired 缺 obligation`);
       const regRefs = Array.isArray(a.checkedBy) ? a.checkedBy : [a.checkedBy];

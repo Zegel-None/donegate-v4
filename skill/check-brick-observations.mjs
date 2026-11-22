@@ -1,7 +1,7 @@
-// 砖头观测断言器：把砂浆层挖出来的 observation.json 判成红或绿。
+// 工具观测断言器：把适配器层挖出来的 observation.json 判成红或绿。
 //
 // 为什么需要它：适配器按 adr/002 只许产声明、不许产结论；于是「这份观测到底合不合格」必须由另一处判。
-// 在它出现之前，18 块砖的声明全部没人认领（checkedBy 指向不存在的 c01），三项门禁全绿而 0 条判据，
+// 在它出现之前，18 个工具的声明全部没人认领（checkedBy 指向不存在的 c01），三项门禁全绿而 0 条判据，
 // 直到手动跑 --claim 才暴露。这个脚本就是「认领」的落点：一条义务 = 一条带 id 的断言。
 //
 // 用法：
@@ -78,7 +78,7 @@ export const RULES = {
   },
   'depcruise-no-violations': {
     tool: 'depcruise',
-    why: '模块边界规则违例意味着架构纪律已经被破（砂浆层越权读判定核、核反向依赖具体砖头、循环依赖）',
+    why: '模块边界规则违例意味着架构纪律已经被破（适配器层越权读判定核、核反向依赖具体工具、循环依赖）',
     check: (o) => {
       const n = Number(o.violationCount || 0);
       if (!Array.isArray(o.violations)) return { ok: false, detail: 'observation 缺 violations 数组（结构不对）' };
@@ -152,7 +152,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (process.argv.includes('--list')) {
     console.log(`接线的义务（${Object.keys(RULES).length} 条）：`);
     for (const [id, r] of Object.entries(RULES)) console.log(`  · ${id}  [${r.tool}]  ${r.why}`);
-    console.log(`\n不接线（advisory，${Object.keys(ADVISORY).length} 块砖）：`);
+    console.log(`\n不接线（advisory，${Object.keys(ADVISORY).length} 个工具）：`);
     for (const [tool, why] of Object.entries(ADVISORY)) console.log(`  · ${tool}: ${why}`);
     process.exit(0);
   }

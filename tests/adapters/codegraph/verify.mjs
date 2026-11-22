@@ -1,4 +1,4 @@
-// codegraph 砂浆适配器必红夹具 + 影响面联动引擎验证
+// codegraph 适配器必红夹具 + 影响面联动引擎验证
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';

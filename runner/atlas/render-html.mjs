@@ -9,6 +9,7 @@ import { buildWbLayoutTidy } from './wb-layout-tidy.mjs';
 import { buildWbRenderCards } from './wb-render-cards.mjs';
 import { buildWbRenderWires } from './wb-render-wires.mjs';
 import { buildWbSubagent } from './wb-subagent.mjs';
+import { buildWbSnapRulers } from './wb-snap-rulers.mjs';
 import { buildWbMenusViewport } from './wb-menus-viewport.mjs';
 import { buildWbEventsWheelDrop } from './wb-events-wheel-drop.mjs';
 import { buildWbEventsPointer } from './wb-events-pointer.mjs';
@@ -46,6 +47,7 @@ export function renderAtlasWorkbenchHtml(atlas) {
     buildWbRenderCards(),
     buildWbRenderWires(),
     buildWbSubagent(),
+    buildWbSnapRulers(),
     buildWbMenusViewport(),
     buildWbEventsWheelDrop(),
     buildWbEventsPointer(),

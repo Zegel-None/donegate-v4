@@ -27,7 +27,7 @@ const ROOT = resolve(HERE, '..');
 const files = [];
 (function walk(d) {
   for (const e of readdirSync(d, { withFileTypes: true })) {
-    if (e.name === '.git' || e.name === 'node_modules' || e.name === '.dsh') continue;
+    if (e.name === '.git' || e.name === 'node_modules' || e.name === '.dsh' || e.name === '.donegate') continue;
     const p = join(d, e.name);
     if (e.isDirectory()) walk(p);
     else if (e.name.endsWith('.md')) files.push(p);

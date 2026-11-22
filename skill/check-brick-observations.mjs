@@ -139,7 +139,7 @@ export const ADVISORY = {
   ruff: '本仓无 Python 业务主体；供 Python 用户项目拦截小模型缩进截断、F821 未定义符号与裸 except。',
   pyright: '本仓无 Python 业务主体；供 Python 用户项目拦截小模型编造对象属性、传错参数个数与跨模块返回类型失配。',
   typos: '未配置项目专属 _typos.toml 缩写白名单前先作旁注观测，防领域缩写误报。',
-  actionlint: '本仓当前无 .github/workflows 目录；供含 CI 工作流的用户项目拦截小模型编造 Action 参数与表达式错误。'
+  actionlint: '本仓单文件 donegate-ci.yml 已由双系统 CI 自验；供含复杂多流水线的用户项目拦截小模型编造 Action 参数与表达式错误。'
 };
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

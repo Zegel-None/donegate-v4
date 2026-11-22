@@ -23,7 +23,7 @@
 ## 3. 架构与工程硬红线（违反即被钩子拦截）
 
 - **生态与系统锁定**：深度绑定 **DeepSeek Harness (`dsh web`) Web UI**（遵循官方创造模式 `dsh-doc` 规范，不做独立桌面客户端）；主力目标系统为 **Windows (`win32`)**，严禁硬编码盘符路径或个人家目录路径（跨平台路径拼接统一走 `node:path` / `win32` 原语）。
-- **单步量级与文件行数上限**：单次提交改动代码文件 `<= 8` 个、净增代码 `<= 300` 行；`runner/core/`、`runner/atlas/`、`runner/dsh/` 下单文件严格 `<= 350` 行（工作台前端分片 `<= 300` 行）。
+- **单步量级与智能有效行数上限**：遵循 `thresholds.json` 与 `check-module-integrity.mjs` / `check-commit-hygiene.mjs` 硬门禁——具体适配器严格 `<= 90` 行并统一委托 `skill/adapters/_shared.mjs`；`runner/core/` 核心子模块 `<= 350` 行（历史基线文件除外）；全仓 JS/ESM 遵循智能有效代码行预算（`600` 行预警 / `850` 有效行硬上限 / 单函数 `160` 行预警），严禁使用 `-[a-z].mjs` 机械字母切碎文件。
 - **零空壳与不可篡改账本**：严禁 `.skip` / `.only` / `.todo`、严禁 `TODO` / `FIXME` 占位符、严禁空 `catch {}`；`decisions/` 目录内已有决策记录只许新增、严禁改写（`INV-13`）；新增代码文件必须被活跃契约 `scope[]` 认领。
 
 ## 4. 提交或发 PR 前必过门禁（全部退出码须为 `0`）
@@ -34,10 +34,11 @@ node skill/install-hooks.mjs --red-self-test
 npm test
 node runner/self-test.mjs
 node runner/dsh-fixtures.mjs
+node runner/atlas-fixtures.mjs
 ```
 
 ## 5. 预置开发流、画布卡片与类 ComfyUI 轻量依赖补齐规范
 
 - **先读内置工坊技能**：接入任何 GitHub 开源项目（含带 UI 工具、生成器、状态机/容器服务、无二进制规则/技能库、多工具覆盖族归并）或编写预置开发流前，**必须先读 `donegate-forge/SKILL.md`、`donegate-forge/references/卡-普适提取与卡片封装.md` 与 `workflows/README.md`**。
 - **零前端改码声明卡片与工作流**：用 `node skill/new-adapter.mjs <tool> --archetype <形态> --card-json` 生成薄适配器与 `bricks/<tool>/capabilities.json` 卡片端口配置；预置开发流直接写成 `workflows/<id>.workflow.json`，无需硬改 `runner/atlas/wb-*.mjs` 前端代码。
-- **严禁捆绑外部开源仓（类 ComfyUI 轻量预置机制）**：预置开发流**严禁将外部 GitHub 项目的源码、体积包或虚拟环境提交进本仓**！只需在 `workflows/<id>.workflow.json` 的 `deps[]` 或 `bricks/<tool>/capabilities.json` 的 `install` 字段写明依赖仓库、版本与安装方式。工作台会自动对未配齐依赖的开发流执行禁跑拦截，并在「开发流」列表右侧提供 **「补齐」按钮与右键菜单「一键补齐此开发流依赖」**，由后台 Agent 按需将项目与运行环境安装进已忽略的 `workflows/.deps/<id>/` 专属目录。
+- **跨连招共享底座池（类 ComfyUI 轻量预置机制）**：预置开发流**严禁将外部 GitHub 项目的源码、体积包或虚拟环境提交进本仓**！只需在 `workflows/<id>.workflow.json` 的 `deps[]` 或 `bricks/<tool>/capabilities.json` 的 `install` 字段写明依赖仓库、版本与安装方式。工作台未就位自动禁跑，点击开发流右侧 **「补齐」** 即优先安装至跨连招共享池 `workflows/.deps/_shared/`（供所有预置宏与节点级 JIT 派生连招零重复复用）。

@@ -1,4 +1,4 @@
-// Stryker 砂浆适配器四组必红夹具（Mortar Protocol v1.1 §七 / adapter-stryker.md §五）
+// Stryker 适配器四组必红夹具（Adapter Protocol v1.1 §七 / adapter-stryker.md §五）
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';

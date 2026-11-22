@@ -1,4 +1,4 @@
-// run-stage.mjs 固定反例自测（Mortar Protocol v1.1 §七.2 / Q8）
+// run-stage.mjs 固定反例自测（Adapter Protocol v1.1 §七.2 / Q8）
 // 验证三例：① 假适配器退 3 绝不吞码原样退 3；② 假适配器输出禁词拦截退 2；③ 脏 git 临时仓拒收退 3。
 // 用法：node tests/adapters/run-stage-self-test.mjs
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';

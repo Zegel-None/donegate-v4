@@ -19,7 +19,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dispatchCommand } from '../runner/donegate.mjs';
-import { evaluateGate0 } from '../runner/core/gates.mjs';
+import { evaluateGate0 } from '../runner/core/contract.mjs';
 import { readJsonStrict } from './io.mjs';
 import { sha256 } from './hash.mjs';
 

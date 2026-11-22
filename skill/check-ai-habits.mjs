@@ -438,8 +438,8 @@ export function auditH5LedgerHonesty(root, overrides = {}) {
 
   const survivedMax = overrides.survivedMax ?? diskSurvived;
   const biomeMax = overrides.biomeMax ?? diskBiome;
-  if (!Number.isInteger(survivedMax) || survivedMax < 0 || survivedMax > 3) {
-    fails.push(`H5 Stryker 棘轮上限被调松：SURVIVED_MAX=${survivedMax}（只许降不许升，上限 3）`);
+  if (!Number.isInteger(survivedMax) || survivedMax !== 0) {
+    fails.push(`H5 Stryker 棘轮上限被调松：SURVIVED_MAX=${survivedMax}（已清零锁死为 0，严禁回调大于 0）`);
   }
   if (biomeMax !== 0) {
     fails.push(`H5 Biome error 棘轮退化：BIOME_ERRORS_MAX=${biomeMax}（已清零，严禁回调大于 0）`);
@@ -559,7 +559,7 @@ function runRedSelfTest(root) {
     mkdirSync(join(d5, 'skill'), { recursive: true });
     writeFileSync(join(d5, 'skill/wiring-baseline.json'), JSON.stringify({ pending: [], advisory: [{ id: 'beads@stage4', reason: '不作判据' }] }));
     writeFileSync(join(d5, 'ledger.json'), JSON.stringify({ bricks: [{ brick: 'beads', registryId: 'beads@stage4', wiredAtBatch: 1, actionsChanged: 1 }] }));
-    const rRed5 = auditH5LedgerHonesty(d5, { survivedMax: 5 });
+    const rRed5 = auditH5LedgerHonesty(d5, { survivedMax: 1 });
     check('必红样本 5 (H5)：advisory 砖虚报 actionsChanged=1 且调高 SURVIVED_MAX → 必红',
       rRed5.fails.some((f) => f.includes('虚报')) && rRed5.fails.some((f) => f.includes('棘轮上限')));
 

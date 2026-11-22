@@ -20,9 +20,9 @@ import { fileURLToPath } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, '..');
 
-// 有牙棘轮基线：Stryker 存活变异体基线 3 个（2026-11-20 实测 57/60；单判据 teeth --tier B 仍严格按 02-规格 §6.1 Survived===0 判 killed）。
-// 本常量由 check-ai-habits.mjs H5 棘轮守卫监督：**只许降不许升（上限 ≤ 3）**。
-export const SURVIVED_MAX = 3;
+// 有牙棘轮基线：Stryker 存活变异体基线已清零为 0 个（2026-11-22 实测 60/60 = 100% Killed）。
+// 本常量由 check-ai-habits.mjs H5 棘轮守卫锁死 === 0：**严禁回调大于 0**。
+export const SURVIVED_MAX = 0;
 
 // Biome error 基线：**2026-11-20 已清零到 0**。从今往后 error 必须为 0；由 H5 棘轮守卫锁死 === 0。
 export const BIOME_ERRORS_MAX = 0;

@@ -1,16 +1,24 @@
 {
   "id": "verdict-core",
-  "title": "判定核：十二条命令与零依赖执行",
-  "why": "它是有权产出五状态与四值退出码的唯一一层；这一层坏了，所有工具的读数都没有意义。",
+  "title": "判定核：十二条命令与密封切片内核",
+  "why": "它是有权产出五状态与四值退出码的唯一一层，并提供三级渐进路由与密封胶囊切片；这一层坏了，所有工具读数与局部微门禁都失去根据。",
   "scope": [
-    "runner/"
+    "runner/core/",
+    "runner/donegate.mjs",
+    "runner/engine.mjs",
+    "runner/run-criterion.mjs",
+    "runner/run-stage.mjs",
+    "runner/self-test.mjs",
+    "runner/donegate-fixtures.mjs",
+    "runner/engine-fixtures.mjs"
   ],
   "owner": "业主",
   "provisional": true,
   "dependsOn": [
-    "gate-tooling"
+    "gate-tooling",
+    "atlas-workbench"
   ],
-  "skipReason": "作为全仓 L0 判定核底座优先校验（被其余工具链与门禁共同依赖）",
+  "skipReason": "作为全仓 L0 判定核底座优先校验（被工作台、挂机编排与门禁共同依赖）",
   "obligations": [
     {
       "id": "core-twelve-commands-e2e",
@@ -77,58 +85,6 @@
         "file": "runner/run-criterion.mjs",
         "from": "process.exit(2);",
         "to": "process.exit(0);"
-      }
-    },
-    {
-      "id": "core-dsh-e2e",
-      "kind": "command",
-      "command": "node runner/dsh-fixtures.mjs",
-      "expect": {
-        "exitCode": 0
-      },
-      "required": true,
-      "claim": "DSH 桥接、混合即时派生、真实适配器执行接线、跨开发流共享依赖池与项目拓扑挂机端到端全绿",
-      "observable": "退出码 0，stdout 含「RESULT: PASS（DSH 混合选配、真实适配器接线与项目级拓扑挂机端到端验证全绿）」",
-      "scope": "覆盖 DSH 编排与契约防伪接线，不强依赖外网下载",
-      "inputClasses": [
-        "正常",
-        "异常"
-      ],
-      "spansContracts": [
-        "verdict-core",
-        "masonry-adapters"
-      ],
-      "servesSuccessCriterion": "判定核能用一条命令从盘上材料现算这一轮的结论。",
-      "breakPatch": {
-        "file": "runner/dsh/workflow-jit.mjs",
-        "from": "export function assignComponentWorkflow(",
-        "to": "export function assignComponentWorkflow_broken("
-      }
-    },
-    {
-      "id": "core-atlas-e2e",
-      "kind": "command",
-      "command": "node runner/atlas-fixtures.mjs",
-      "expect": {
-        "exitCode": 0
-      },
-      "required": true,
-      "claim": "Atlas 零依赖单文件工作台 HTML 拼装、卡包上抽式复刻浮层与脚本语法校验全绿",
-      "observable": "退出码 0，stdout 含「Atlas 夹具全部通过」",
-      "scope": "覆盖 HTML/JS 语法拼装与 DOM 契约断言",
-      "inputClasses": [
-        "正常",
-        "边界"
-      ],
-      "spansContracts": [
-        "verdict-core",
-        "publish-tooling"
-      ],
-      "servesSuccessCriterion": "判定核能用一条命令从盘上材料现算这一轮的结论。",
-      "breakPatch": {
-        "file": "runner/atlas/render-html.mjs",
-        "from": "export function renderAtlasWorkbenchHtml(atlas) {",
-        "to": "export function renderAtlasWorkbenchHtml(atlas) { throw new Error('broken');"
       }
     }
   ]

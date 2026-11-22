@@ -1,0 +1,67 @@
+{
+  "id": "atlas-workbench",
+  "title": "无限画布工作台：全景测绘、单文件拼装与实时水合",
+  "why": "把多语言项目结构、契约状态与开发流可视化为零外网依赖的无限画布工作台；独立成卡后（约 144k Tokens）可单胶囊零截断迭代 UI 且物理隔离判定核。",
+  "scope": [
+    "runner/atlas/",
+    "runner/atlas-fixtures.mjs"
+  ],
+  "owner": "业主",
+  "provisional": true,
+  "dependsOn": [
+    "verdict-core",
+    "dsh-orchestrator",
+    "gate-tooling"
+  ],
+  "skipReason": "前端无限画布工作台独立子域，可在不依赖外部 CLI 工具链的环境下单独验证",
+  "obligations": [
+    {
+      "id": "atlas-workbench-e2e",
+      "kind": "command",
+      "command": "node runner/atlas-fixtures.mjs",
+      "expect": {
+        "exitCode": 0
+      },
+      "required": true,
+      "claim": "Atlas 零依赖单文件工作台 HTML 拼装、卡包抽卡式对话抽屉、负向无界拖曳与脚本语法校验全绿",
+      "observable": "退出码 0，stdout 含「Project Atlas 全栈工作台端到端自检：全过」",
+      "scope": "覆盖 HTML/JS 语法拼装、实时重扫与 DOM 契约断言",
+      "inputClasses": [
+        "正常",
+        "边界"
+      ],
+      "spansContracts": [
+        "atlas-workbench",
+        "verdict-core",
+        "dsh-orchestrator"
+      ],
+      "servesSuccessCriterion": "判定核能用一条命令从盘上材料现算这一轮的结论。",
+      "breakPatch": {
+        "file": "runner/atlas/render-html.mjs",
+        "from": "export function renderAtlasWorkbenchHtml(atlas) {",
+        "to": "export function renderAtlasWorkbenchHtml(atlas) { throw new Error('broken');"
+      }
+    },
+    {
+      "id": "atlas-port-anomaly-guard",
+      "kind": "command",
+      "command": "node --input-type=module -e \"import { computeLivePort } from './runner/atlas/index.mjs'; const p = computeLivePort(''); if (!(p >= 41200 && p < 48200)) process.exit(1);\"",
+      "expect": {
+        "exitCode": 0
+      },
+      "required": true,
+      "claim": "极端空路径输入下工作台确定性端口映射仍严格落在安全高位区间 [41200, 48200)",
+      "observable": "退出码 0，端口落在安全区间内",
+      "scope": "覆盖异常路径端口派生防护",
+      "inputClasses": [
+        "异常"
+      ],
+      "servesSuccessCriterion": "判定核能用一条命令从盘上材料现算这一轮的结论。",
+      "breakPatch": {
+        "file": "runner/atlas/serve-atlas.mjs",
+        "from": "return 41200 + (parseInt(hex, 16) % 7000);",
+        "to": "return -1;"
+      }
+    }
+  ]
+}

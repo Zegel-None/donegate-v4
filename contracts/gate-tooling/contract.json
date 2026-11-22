@@ -155,5 +155,8 @@
         "to": "return 1;"
       }
     }
+  ],
+  "dependsOn": [
+    "verdict-core"
   ]
 }

@@ -21,6 +21,17 @@
   "maxEffectiveFileLines": 850,
   "maxFileLines": 1200,
   "warnFunctionLines": 160,
+  "subagentContextBudget": {
+    "contextWindowTokens": 1000000,
+    "targetUtilization": 0.4,
+    "totalSessionBudgetTokens": 400000,
+    "routerBudgetTokens": 8000,
+    "zeroHopSourceBudgetTokens": 160000,
+    "oneHopContractBudgetTokens": 48000,
+    "onDemandExpandBudgetTokens": 64000,
+    "multiTurnReserveTokens": 120000,
+    "receiptBudgetTokens": 500
+  },
   "bannedPatterns": [
     {
       "id": "adapter-no-raw-node-primitives",

@@ -9,7 +9,7 @@
 //   node skill/gen-feature-overview.mjs --check    只核对，不写盘；与生成结果不一致退 1
 // 退出码（§八 四值）：0 一致 / 1 过期或不一致 / 2 产物结构损坏 / 3 读不出
 //
-// 诚实边界：它只枚举「盘上能读到的东西」（技能、命令、卡、契约、砖头、门禁、台账），
+// 诚实边界：它只枚举「盘上能读到的东西」（技能、命令、卡、契约、工具、门禁、台账），
 // 不判断这些能力是否好用，也不包含状态读数——状态是会变的，读数请跑 donegate status。
 import { existsSync, readFileSync, readdirSync, writeFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -92,7 +92,7 @@ if (existsSync(contractDir)) {
   contracts.sort((a, b) => a.id.localeCompare(b.id));
 }
 
-// ── 5. 砖头（注册表 + 能力清单）──
+// ── 5. 工具（注册表 + 能力清单）──
 const regRes = readJsonStrict(join(ROOT, 'adapters.registry.json'));
 if (!regRes.ok) { console.error('adapters.registry.json 读不出'); process.exit(3); }
 const adapters = (regRes.value.adapters || []).slice().sort((a, b) => String(a.tool).localeCompare(String(b.tool)));
@@ -146,7 +146,7 @@ const selfCheckItems = (() => {
 
 // ── 8b. 公共组件与原语导出自动提取（防止业务层重复手搓）──
 const SHARED_LIBS = [
-  ['skill/adapters/_shared.mjs', '砂浆适配器公共底座：9 步协议流、脏树/禁词/越权传参/哈希落盘（具体适配器必调，禁直引 crypto/child_process）'],
+  ['skill/adapters/_shared.mjs', '适配器公共底座：9 步协议流、脏树/禁词/越权传参/哈希落盘（具体适配器必调，禁直引 crypto/child_process）'],
   ['skill/hash.mjs', 'SHA-256、契约冻结哈希与材料集归一化指纹（全仓禁重复手写 createHash）'],
   ['skill/io.mjs', '严格 UTF-8（自动剥 BOM）JSON 与文本安全读取'],
   ['skill/fs-walk.mjs', '跨平台受控目录递归遍历与扩展名过滤'],
@@ -175,7 +175,7 @@ const L = [];
 L.push('# 功能总览（自动生成，不要手改）');
 L.push('');
 L.push('> 本文件由 `node skill/gen-feature-overview.mjs` 从盘上产物生成。**手改会在下一次 `--check` 时判红**；');
-L.push('> 加技能、加命令、加操作卡、加契约、加砖头、加门禁之后，重跑一次生成即可。');
+L.push('> 加技能、加命令、加操作卡、加契约、加工具、加门禁之后，重跑一次生成即可。');
 L.push('> 本文只列「有什么」，不列状态读数——状态每轮都在变，请跑 `node runner/donegate.mjs status`。');
 L.push('');
 L.push('## 一、对外能力：三个技能');
@@ -205,11 +205,11 @@ L.push('| 契约 | 标题 | 判据条数 | 状态 |');
 L.push('|---|---|---|---|');
 for (const c of contracts) L.push(`| \`${c.id}\` | ${c.title} | ${c.obligations} | ${c.provisional ? 'provisional（未冻结）' : '已冻结'} |`);
 L.push('');
-L.push('## 五、外部砖头（砂浆层接入的工具）');
+L.push('## 五、外部工具（适配器层接入的工具）');
 L.push('');
 L.push(`共 **${bricks.length}** 块；下表「观测」指能力清单里登记的可观测量数，「接线」指其中已接成判据的数量。`);
 L.push('');
-L.push('| 砖头 | 角色 | 阶段 | 观测 | 接线 | 处置 | 需要的项目条件 |');
+L.push('| 工具 | 角色 | 阶段 | 观测 | 接线 | 处置 | 需要的项目条件 |');
 L.push('|---|---|---|---|---|---|---|');
 for (const b of bricks) {
   L.push(`| \`${b.tool}\` | ${b.role} | ${b.stage} | ${b.observables} | ${b.wired} | ${b.state} | ${b.requiresProject.length ? b.requiresProject.join('、') : '—'} |`);
@@ -225,17 +225,17 @@ L.push('## 七、台账与基线');
 L.push('');
 L.push('| 台账 | 条数 | 它回答什么问题 |');
 L.push('|---|---|---|');
-L.push(`| \`adapters.registry.json\` | ${adapters.length} 块砖 | 每块砖的阶段、角色、替哪条判据作证、盲区 |`);
-L.push(`| \`ledger.json\` | ${pawns.bricks} 条 | 砖头何时入网、是否连续三批没改变动作 |`);
+L.push(`| \`adapters.registry.json\` | ${adapters.length} 个工具 | 每个工具的阶段、角色、替哪条判据作证、盲区 |`);
+L.push(`| \`ledger.json\` | ${pawns.bricks} 条 | 工具何时入网、是否连续三批没改变动作 |`);
 L.push(`| \`batches.jsonl\` | ${pawns.batches} 批 | 每次扩容的批次摘要 |`);
-L.push(`| \`bricks/<tool>/capabilities.json\` | ${bricks.filter((b) => b.observables > 0).length} 份 | 每块砖能观测什么、我们接了哪些、为什么不接另外那些 |`);
+L.push(`| \`bricks/<tool>/capabilities.json\` | ${bricks.filter((b) => b.observables > 0).length} 份 | 每个工具能观测什么、我们接了哪些、为什么不接另外那些 |`);
 L.push(`| \`skill/wiring-baseline.json\` | 欠账 ${pawns.pending} 条 / advisory ${pawns.advisory} 条 | 哪些声明还没接线、哪些决定不接（附理由） |`);
 L.push(`| \`escapes.jsonl\` | ${pawns.escapes} 条 | 全绿之后仍漏掉的 bug 与其根因门禁 |`);
 L.push(`| \`decisions/\` | ${decisions.length} 份 | 运行期决策：为什么这么定、什么条件下翻案 |`);
 L.push('');
 L.push('## 八、公共组件与原语速查表（禁止业务层重复手搓）');
 L.push('');
-L.push('写新适配器、门禁或子模块前**先查下表**；新建砂浆适配器直接运行脚手架 `node skill/new-adapter.mjs <tool> --stage <N>`（生成约 31 行填空模板，自动接入 `_shared.mjs`）。`M6` 与 `C6` 门禁在提交前与自检时机械拦截绕过公共库的手搓写法。');
+L.push('写新适配器、门禁或子模块前**先查下表**；新建适配器直接运行脚手架 `node skill/new-adapter.mjs <tool> --stage <N>`（生成约 31 行填空模板，自动接入 `_shared.mjs`）。`M6` 与 `C6` 门禁在提交前与自检时机械拦截绕过公共库的手搓写法。');
 L.push('');
 L.push('| 公共模块 | 行数 | 自动提取的导出接口 | 职责与防手搓红线 |');
 L.push('|---|---|---|---|');
@@ -247,7 +247,7 @@ L.push('');
 L.push('## 九、怎么用这一页');
 L.push('');
 L.push('1. **想知道项目有什么功能**：读第一、二、三节；要细节顺着路径点进去。');
-L.push('2. **想知道某块砖够不够格**：读第五节与 `bricks/<tool>/capabilities.json`。');
+L.push('2. **想知道某个工具够不够格**：读第五节与 `bricks/<tool>/capabilities.json`。');
 L.push('3. **想写新适配器或新门禁脚本**：先查第八节公共原语表或跑 `node skill/new-adapter.mjs <tool>`，严禁重复手搓协议样板或哈希函数。');
 L.push('4. **想知道哪些事还没做完**：跑 `node runner/donegate.mjs gaps`，不要看这一页（这一页不记状态）。');
 L.push('5. **加了东西之后**：重跑本生成器；忘记重跑时 `--self-check` 会红。');
@@ -256,7 +256,7 @@ L.push('');
 const out = L.join('\n');
 if (CHECK) {
   // 非自举环境（没有 contracts/ 的仓库，例如公开分发包）不生成也不核对这份总览：
-  // 它列的是私有仓自己的契约、砖头与台账，公开包里没有这些对象。此时按「无法判断」处置为 SKIP，
+  // 它列的是私有仓自己的契约、工具与台账，公开包里没有这些对象。此时按「无法判断」处置为 SKIP，
   // 让公开仓的 --self-check 保持全绿，而不是让它因为一个不适用的检查变红。
   if (!existsSync(join(ROOT, 'contracts'))) {
     console.log('RESULT: SKIP 本仓没有 contracts/（非自举环境），功能总览不适用');

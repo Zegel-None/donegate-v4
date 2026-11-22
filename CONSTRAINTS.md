@@ -11,4 +11,4 @@
 
 ## 临时
 
-必须 每接一块砖同时登记 `adapters.registry.json`、`ledger.json`、`batches.jsonl` 三处。
+必须 每接一个工具同时登记 `adapters.registry.json`、`ledger.json`、`batches.jsonl` 三处。

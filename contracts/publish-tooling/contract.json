@@ -14,7 +14,7 @@
   "dependsOn": [
     "gate-tooling"
   ],
-  "skipReason": "分发构建链路可在不依赖外部砖头二进制的机器上独立先行校验",
+  "skipReason": "分发构建链路可在不依赖外部工具二进制的机器上独立先行校验",
   "obligations": [
     {
       "id": "publish-dist-numbers",

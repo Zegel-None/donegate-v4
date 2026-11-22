@@ -1,7 +1,7 @@
 {
   "id": "masonry-adapters",
-  "title": "砂浆层：外部砖头适配器与准入",
-  "why": "新增一块砖只应增加一个薄适配器与三处登记；如果接砖要改判定核，这套东西就退化成一堆硬编码。",
+  "title": "适配器层：外部工具适配器与准入",
+  "why": "新增一个工具只应增加一个薄适配器与三处登记；如果接砖要改判定核，这套东西就退化成一堆硬编码。",
   "scope": [
     "skill/adapters/"
   ],
@@ -37,7 +37,7 @@
         "exitCode": 0
       },
       "required": true,
-      "claim": "注册表与入网台账双向覆盖，且没有满三批仍零动作的砖头",
+      "claim": "注册表与入网台账双向覆盖，且没有满三批仍零动作的工具",
       "observable": "退出码 0，stdout 含「双向一致」",
       "scope": "actionsChanged 虚报由 check-ai-habits H5 门禁独立核验",
       "inputClasses": [

@@ -11,7 +11,7 @@
 | `verdict-core` | 为什么「这一轮做完没有」必须由判定核现算，而不是由写代码的 AI 自己说 |
 | `gate-tooling` | 为什么门禁脚本必须能扫自己、且提交前必须全绿 |
 | `masonry-adapters` | 为什么接新工具只许加适配器、不许改判定核 |
-| `brick-observations` | 为什么外部砖头挖出来的观测必须有明确的红绿断言认领，否则等于白接 |
+| `brick-observations` | 为什么外部工具挖出来的观测必须有明确的红绿断言认领，否则等于白接 |
 | `publish-tooling` | 为什么分发包里不许有对不上的数字、也不许有加载不了的技能 |
 
 补齐方式：业主说出原话 → 各写一个 `functions/<id>.json`（`source` 逐字抄原话、`successCriterion` 抄 `INTENT.md` 原文）→ `gaps` 里那 5 条孤儿契约消失 → 再走 `contract freeze`。

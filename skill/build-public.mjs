@@ -23,7 +23,7 @@ const OUT = resolve(outIdx >= 0 && argv[outIdx + 1]
   ? argv[outIdx + 1]
   : join(ROOT, '..', 'DoneGate'));
 
-// 公开仓装什么：完整可运行的 DoneGate（技能 + 判定核 + 硬门禁 + 砂浆适配器 + 卡片与轻量开发流 + 规则原文）；
+// 公开仓装什么：完整可运行的 DoneGate（技能 + 判定核 + 硬门禁 + 适配器 + 卡片与轻量开发流 + 规则原文）；
 // 作者自己的调研过程分册（参考/17,18）、五轮评审记录（归档/）、试点流水与评分器（证据/、pilot-*.mjs）留在私有仓。
 const PAYLOAD = [
   ['.gitattributes', '跨平台换行规范：源码与钩子保持 LF，Windows 原生批处理脚本强制 CRLF'],
@@ -31,8 +31,8 @@ const PAYLOAD = [
   ['.github/workflows/donegate-ci.yml', 'GitHub Actions：Linux + Windows 双平台自动门禁与单元测试流水线'],
   ['donegate', '写方技能：路由器 + 15 张精简实操卡'],
   ['donegate-judge', '判方技能：只能 /donegate-judge 调起，只答 pass/fail/unknown'],
-  ['donegate-forge', '搭积木工坊：普适六形态提取 → 薄适配器与画布卡片 → 三组必红夹具 → 登记与 3 批淘汰'],
-  ['bricks', '外部开源积木能力与画布卡片端口清单（供工作台与依赖巡检读取）'],
+  ['donegate-forge', '扩展工坊：普适六形态提取 → 薄适配器与画布卡片 → 三组必红夹具 → 登记与 3 批淘汰'],
+  ['bricks', '外部工具能力与画布卡片端口清单（供工作台与依赖巡检读取）'],
   ['workflows', '轻量预置开发流目录（外部开源依赖按需一键补齐至 workflows/.deps/<id>/）'],
   ['install-dsh-web.cmd', 'Windows 一键构建并安装 DeepSeek Harness Web 插件包脚本（CRLF + UTF-8）'],
   ['runner/README.md', '判定核说明'],
@@ -46,10 +46,10 @@ const PAYLOAD = [
   ['runner/atlas-fixtures.mjs', '工作台全栈测绘与实时刷新自检夹具'],
   ['runner/dsh', 'DeepSeek Harness Web 原生插件包装配、工作流依赖隔离补齐与确定性工作流引擎'],
   ['runner/dsh-fixtures.mjs', 'DSH Web 创造模式插件包、Windows 路径与客户端插槽 VM 自检夹具'],
-  ['skill/adapters', '砂浆层：22 块外部确定性工具适配器（Mortar Protocol v1.1）'],
+  ['skill/adapters', '适配器层：22 块外部确定性工具适配器（Adapter Protocol v1.1）'],
   ['adapters.registry.json', '适配器注册表（冻结 stage / checkedBy / 盲区）'],
-  ['ledger.json', '砖头入网台账（3 批硬淘汰制）'],
-  ['batches.jsonl', '砖头批次记录'],
+  ['ledger.json', '工具入网台账（3 批硬淘汰制）'],
+  ['batches.jsonl', '工具批次记录'],
   ['escapes.jsonl', '漏网之鱼台账（全绿后仍踩出的 bug 与对应独立门禁）'],
   ['package.json', '可选开发依赖（vitest + stryker）；判定核本身零依赖'],
   ['vitest.config.mjs', 'Vitest 配置（兼容 npm test 与 npx vitest run）'],
@@ -62,12 +62,12 @@ const PAYLOAD = [
   ['skill/hash.mjs', 'SHA-256 与归一化指纹'],
   ['skill/io.mjs', '严格 JSON 读写'],
   ['skill/schema-lite.mjs', '零依赖 schema 校验'],
-  ['skill/check-brick-liveness.mjs', '门禁：砖头 3 批硬淘汰制'],
+  ['skill/check-brick-liveness.mjs', '门禁：工具 3 批硬淘汰制'],
   ['skill/check-commit-hygiene.mjs', '门禁：小模型每轮提交前量级预算、逐 diff 反作弊与反空壳拦截'],
   ['skill/check-module-integrity.mjs', '门禁：零依赖跨文件 ESM 导出绑定、大小写路径与幽灵依赖校验'],
   ['skill/install-hooks.mjs', '辅助：一键部署 .githooks/pre-commit 自动提交前硬拦截'],
   ['skill/new-adapter.mjs', '辅助：填空式薄适配器脚手架生成器（自动委托 _shared.mjs）'],
-  ['skill/check-declarations.mjs', '门禁：砂浆协议九字段校验'],
+  ['skill/check-declarations.mjs', '门禁：适配器协议九字段校验'],
   ['skill/check-escapes.mjs', '门禁：漏网之鱼识别、根因回归门禁与 GitHub Issue 反馈助手'],
   ['skill/check-forge-cards.mjs', '门禁：工坊技能能否加载、六张卡是否齐全且链接可达'],
   ['skill/check-intent.mjs', '门禁：意图与约束校验'],
@@ -79,7 +79,7 @@ const PAYLOAD = [
   ['skill/check-symbols.mjs', '门禁：符号与基线校验'],
   ['skill/install-skills.mjs', '辅助：部署技能目录到 DSH'],
   ['skill/progress-note.mjs', '开放入口：供用户 Agent 向进度卡片追加自定义报喜或报忧'],
-  ['skill/17-砂浆适配器协议.md', '砂浆适配器协议 v1.1：工坊造砖的唯一接口契约（九字段 / 三值退出码 / 必红夹具）']
+  ['skill/17-适配器协议.md', '适配器协议 v1.1：编写适配器的唯一接口契约（九字段 / 三值退出码 / 必红夹具）']
 ];
 
 for (const rel of ['CHANGELOG.md', 'LICENSE', 'docs/public-README.md']) {

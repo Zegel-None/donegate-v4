@@ -10,30 +10,30 @@
 
 ## 0.4.0 — 2026-11-20（DeepSeek 接手后的第一批）
 
-**这一版的主题是「把壁垒立起来，而不是把砖头堆多」**：主交付是新的第三个技能 `donegate-forge`（搭积木工坊），外加两块自用示范砖与一轮去漂移。
+**这一版的主题是「把壁垒立起来，而不是把工具头堆多」**：主交付是新的第三个技能 `donegate-forge`（扩展工坊），外加两块自用示范砖与一轮去漂移。
 
-- **新增技能 `donegate-forge`（搭积木工坊）**：把以前只存在于 `skill/17` 与调研报告里的接砖流程，做成六步可照做的公开技能——栈盘点 → 候选调研（证据分三档，只标【声称】的不许进选型）→ 选型判定（A/B/C 三种接法，抄机制不再是选项）→ 按砂浆协议写适配器 → 三组必红夹具 → 登记与 3 批淘汰。含五张卡与一个真实走通的首批示范。
+- **新增技能 `donegate-forge`（扩展工坊）**：把以前只存在于 `skill/17` 与调研报告里的接砖流程，做成六步可照做的公开技能——栈盘点 → 候选调研（证据分三档，只标【声称】的不许进选型）→ 选型判定（A/B/C 三种接法，抄机制不再是选项）→ 按适配器协议写适配器 → 三组必红夹具 → 登记与 3 批淘汰。含五张卡与一个真实走通的首批示范。
 - **新增门禁 `skill/check-forge-cards.mjs`**：守工坊技能能否被加载、五张卡是否齐全、四段骨架、链接可达、字数区间；自带七个必红样本。已并入提交前自检（自检项由 11 项变 12 项）。
-- **新增两块示范砖（`biome` 与 `ast-grep`，均 role=soft）**：各带六组必红夹具（真跑正样本 / 映射或退出码反转必红 / 上游缺失退 3 / 产物截断退 3 / 非法 registry-id 退 2 / 越权或空参退 2）。**两块砖的退出码语义相反——`biome` 有诊断退 1、`ast-grep` 无命中退 1——都在砂浆里归一化成「业务违规退 0、现场故障退 3」。** 适配器总数 18。
+- **新增两块示范砖（`biome` 与 `ast-grep`，均 role=soft）**：各带六组必红夹具（真跑正样本 / 映射或退出码反转必红 / 上游缺失退 3 / 产物截断退 3 / 非法 registry-id 退 2 / 越权或空参退 2）。**两个工具的退出码语义相反——`biome` 有诊断退 1、`ast-grep` 无命中退 1——都在适配器里归一化成「业务违规退 0、现场故障退 3」。** 适配器总数 18。
 - **去漂移 + 一条防复发门禁**：`skill/09` 与 `skill/15` 长期与盘上事实不一致（写着「还没开始开发」「十六块冻结」），本次对齐；并给 `check-brick-liveness.mjs` 加了**注册表 ↔ 入网台账双向一致**检查（单向缺一条即退 1），防同类漂移复发。
 - **新增「声明挂靠」门禁（这条是本版最重要的补洞）**：每条 `adapters.registry.json` 的 `checkedBy` 必须解析到本仓 `contracts/<契约id>/contract.json` 里真实存在的判据。
-  - 为什么补：接砖发生在自举之前，本仓当时没有契约，18 块砖的 `checkedBy` 只能照抄协议样例的占位 `c01/*`；而核侧三条自动路径都跳过契约查找，于是「18 条声明 + 0 条判据」三项门禁全绿，直到手动跑 `--claim` 才暴露。**规则（`skill/15`：「砖必须让至少一条判据从『不知道』变成『知道』」）写对了，但没有机器守。**
+  - 为什么补：接砖发生在自举之前，本仓当时没有契约，18 个工具的 `checkedBy` 只能照抄协议样例的占位 `c01/*`；而核侧三条自动路径都跳过契约查找，于是「18 条声明 + 0 条判据」三项门禁全绿，直到手动跑 `--claim` 才暴露。**规则（`skill/15`：「砖必须让至少一条判据从『不知道』变成『知道』」）写对了，但没有机器守。**
   - 三档语义：解析不到 → 退 1；本仓还没有 `contracts/` → 退 3（无法判断，不误伤未自举的项目）；`checkedBy` 语法非法 → 退 2。
   - **棘轮**：已知欠账冻结在 `skill/wiring-baseline.json`，每次运行都打印条数，且**只许变少**——接上线不删、或条目已消失，同样退 1，防止基线变成永久洗白名单。
-  - 现状：**已接线 7 块砖 / 8 条判据，欠账 0，advisory 11 块**（每块都写了不接线的理由）。逐块接线需要为它设计一条读它 `observation.json` 的判据并由业主签范围——本轮已完成，见下一条。
-- **砖头观测断言器 `skill/check-brick-observations.mjs` + 契约 `brick-observations`**（只挖有用的）：
-  - **接线 7 块砖 / 8 条判据**：`depcruise`（模块边界零违例，且真巡航到模块；为此立了 `.dependency-cruiser.cjs` 四条规则：禁止循环、砂浆层只许用 node 内置、核不许直接 import 具体砖头、核不许依赖试点评分器）、`stryker`（存活变异体 ≤ 冻结基线 3、Pending/Timeout/NoCoverage/CompileError/RuntimeError 必须为 0）、`codegraph`（环=0；受影响文件全部真实存在）、`gitleaks`（密钥 0）、`osv-scanner`（HIGH/CRITICAL/UNKNOWN 全为 0——为此给适配器补了 severity 提取，**缺严重度记 UNKNOWN 不许当低危**）、`knip`（未声明依赖 0）、`biome`（error = 0，不许改 linter 配置凑绿）。
+  - 现状：**已接线 7 个工具 / 8 条判据，欠账 0，advisory 11 块**（每块都写了不接线的理由）。逐块接线需要为它设计一条读它 `observation.json` 的判据并由业主签范围——本轮已完成，见下一条。
+- **工具观测断言器 `skill/check-brick-observations.mjs` + 契约 `brick-observations`**（只挖有用的）：
+  - **接线 7 个工具 / 8 条判据**：`depcruise`（模块边界零违例，且真巡航到模块；为此立了 `.dependency-cruiser.cjs` 四条规则：禁止循环、适配器层只许用 node 内置、核不许直接 import 具体工具、核不许依赖试点评分器）、`stryker`（存活变异体 ≤ 冻结基线 3、Pending/Timeout/NoCoverage/CompileError/RuntimeError 必须为 0）、`codegraph`（环=0；受影响文件全部真实存在）、`gitleaks`（密钥 0）、`osv-scanner`（HIGH/CRITICAL/UNKNOWN 全为 0——为此给适配器补了 severity 提取，**缺严重度记 UNKNOWN 不许当低危**）、`knip`（未声明依赖 0）、`biome`（error = 0，不许改 linter 配置凑绿）。
   - **11 块降为 advisory 并写明理由**：`jscpd`（克隆属重构建议）、`fuck-u-code`（复杂度是建议）、`dotenv-linter`/`openspec`/`playwright`/`maestro`/`schemathesis`/`trivy`（本仓无对应对象，判据只会恒为「无法判断」）、`srclight`（索引新鲜度是前置条件不是结论）、`beads`（只读排序，判它等于让外部工具推状态）、`ast-grep`（模式由调用方定）。
   - 没有观测时一律退 **3（无法判断）**，不假装通过；观测结构不对退 **2**——「没跑」与「跑绿了」始终是两件事。
-- **两块砖的「把 0 做到真的 0」**（都在全量质检全绿后才提交）：
+- **两个工具的「把 0 做到真的 0」**（都在全量质检全绿后才提交）：
   - `biome` 从 19 个 error 清到 **0**：其中 **11 个是虚报**（适配器没让 biome 遵守 `.gitignore`，把生成物 `dashboard.html` 当源码扫，已加 `--vcs-enabled/--vcs-use-ignore-file` 修正）；**7 个**是本仓 `skill/` 下的写法问题（赋值写在表达式里、`forEach` 回调隐式返回值），全部改写为行为等价形式；**最后 1 个在 `tools/`（发布物），以勘误形式修掉**（`while ((m = …))` → 等价的 `for` 循环，行为不变）。
   - `depcruise` 从 advisory 转为接线：本仓此前从未入库过配置文件，巡航 0 模块（适配器正确退 3）。本轮把**已经成立**的四条架构纪律写成机器可判的 `.dependency-cruiser.cjs`（用 `.cjs` 是因为本仓 `package.json` 是 `type: module`，而用户项目未必有——`.cjs` 两边都能加载）；实测 119 个模块 / 0 条违例。判据额外要求「巡航到模块数 > 0」，让「空跑出来的 0」不算数。
-- **砖头能力清单（`bricks/<tool>/capabilities.json`，18 份）**——把「这块砖能观测什么」与「我们接了哪些、为什么」分开记录：
-  - 每块砖列 1–4 个**可断言的可观测量**（`id` / `from` / `kind` / `assertableAs[]` / `note`），逐个标 `wired: true` 或 `wired: false` + **不接的理由**；另记 `requiresProject[]`（项目要具备什么才对它有判据价值）与 `blindSpots[]`（工具看不见什么）。
+- **工具能力清单（`bricks/<tool>/capabilities.json`，18 份）**——把「这个工具能观测什么」与「我们接了哪些、为什么」分开记录：
+  - 每个工具列 1–4 个**可断言的可观测量**（`id` / `from` / `kind` / `assertableAs[]` / `note`），逐个标 `wired: true` 或 `wired: false` + **不接的理由**；另记 `requiresProject[]`（项目要具备什么才对它有判据价值）与 `blindSpots[]`（工具看不见什么）。
   - 例：`biome` 的 `errors` 接线、`warnings`/`byCategory` 不接（建议类）；`codegraph` 的环与影响面接线、`changedFiles` 不接（它是输入不是结论）；`trivy`/`playwright`/`maestro`/`schemathesis` 全部不接且写明 `requiresProject`（本仓没有 Dockerfile / Web E2E / 模拟器 / 在线 API）。
   - 新增门禁 `skill/check-brick-capabilities.mjs`：守「清单 ↔ 注册表 ↔ 契约 ↔ wiring-baseline」**四方一致**（缺清单、obligation 解析不到、不接不写理由、advisory 砖里混进 wired 观测、advisory 不在基线里，都判红；清单 JSON 坏退 2），自带 6 个必红样本，并已并入提交前自检（自检项由 12 项变 **13 项**）。
-- **本仓自举（骨架级）**：首次给本仓自己建 `INTENT.md`、`CONSTRAINTS.md` 与四个契约（判定核 / 门禁工具链 / 砂浆层 / 分发工具链），`status`、`gaps`、`graph` 三个命令在本仓上都能跑：覆盖率 **68%（55/81）**、0 虚线、0 红线。
-- **公开仓定位重写**：从「一个技能包」改成**两层**——防伪裁判底座 + 可插拔搭积木工坊；并写明与「Markdown 剧本类」技能包的差别在哪。
+- **本仓自举（骨架级）**：首次给本仓自己建 `INTENT.md`、`CONSTRAINTS.md` 与四个契约（判定核 / 门禁工具链 / 适配器层 / 分发工具链），`status`、`gaps`、`graph` 三个命令在本仓上都能跑：覆盖率 **68%（55/81）**、0 虚线、0 红线。
+- **公开仓定位重写**：从「一个技能包」改成**两层**——防伪裁判底座 + 可插拔扩展工坊；并写明与「Markdown 剧本类」技能包的差别在哪。
 
 **这一版没做什么（如实记，别读成已完成）**：
 
@@ -49,7 +49,7 @@
 - **漏网自迭代与防撒谎进度体系**：
   - 新增 `escapes.jsonl` 与 `skill/check-escapes.mjs`（固化 E01–E08 回归门禁、`--project` 用户项目漏网与个人路径硬编码检查、`--self-check` 提交前全量自检、`--report-template` GitHub Issue 脱敏草稿）。
   - 新增 `runner/core/progress.mjs` 与 `skill/progress-note.mjs`：全流程命令机械触发分阶段缩进进度卡与三档报忧卡片，开放入口强制要求实跑 `--verify-cmd` 或哈希 `--evidence` + `noteHash` 封印，禁止空口报喜或伪造百分比。
-- **全周期新接入砖头（非上线部署 DLC 部分）**：
+- **全周期新接入工具（非上线部署 DLC 部分）**：
   - 阶段 1：`grill-me` 决策树拷问澄清（守住 `INV-18` 原话与 `链 F` 配额）+ `CodeGraph` 前移探现状；
   - 阶段 2/3/4 适配器：**Knip**（死依赖/死文件）、**dotenv-linter**（`.env` 规范与对比）、**Playwright**（Web 真实浏览器 E2E）、**Maestro**（本地 App 模拟器 UI 流）、**Schemathesis**（OpenAPI 接口模糊测试）、**Trivy**（IaC/Dockerfile/文件系统扫描），并补齐阶段 2 `Context7` 按需查文档引导。
 

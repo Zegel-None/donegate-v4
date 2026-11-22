@@ -26,7 +26,7 @@
       "id": "adapter-no-raw-node-primitives",
       "pattern": "from\\s+['\"](?:node:)?(?:crypto|child_process)['\"]",
       "pathRegex": "^skill/adapters/(?!_)[^/]+\\.mjs$",
-      "message": "具体适配器禁止直引 node:crypto 或 node:child_process，请统一调用 ./_shared.mjs 的 runMortarAdapter"
+      "message": "具体适配器禁止直引 node:crypto 或 node:child_process，请统一调用 ./_shared.mjs 的 runAdapter"
     },
     {
       "id": "no-duplicate-sha256",

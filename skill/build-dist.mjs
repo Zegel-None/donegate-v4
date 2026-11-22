@@ -32,7 +32,7 @@ function require_sep() { return process.platform === 'win32' ? '\\' : '/'; }
 const PAYLOAD = [
   'donegate',            // 写方 skill（SKILL.md + 15 张卡）
   'donegate-judge',      // 判方 skill
-  'donegate-forge',      // 搭积木工坊 skill（造适配器 / 接入并淘汰新砖头）
+  'donegate-forge',      // 扩展工坊 skill（造适配器 / 接入并淘汰新工具）
   '设计',                      // 规则原文：卡片里 93 处 `../设计/` `../../设计/` 的目标
   'tools',                    // 自检脚本（check-package / verify-spec / check-rot）
   '参考',                      // 设计包引用它的 4 处（67 条矩阵 / 工具审计 / 失效链 / 解法册）
@@ -41,7 +41,7 @@ const PAYLOAD = [
   'LICENSE',                  // MIT（业主 2026-11-19 定）
   'CHANGELOG.md',             // 版本语义
   'skill/10-规格缺口定论（技能版）.md', // 门0 卡唯一点名引用的管理文档
-  'skill/17-砂浆适配器协议.md',        // 工坊技能的规则本体（forge 卡直接引用它）
+  'skill/17-适配器协议.md',        // 工坊技能的规则本体（forge 卡直接引用它）
   'skill/06-机械化需求清单.md'         // skill/10 引用它（M-18 / M-21 的原话）
   , 'skill/check-skills.mjs'            // 第 4 条自检：技能到底能不能被加载（0.1.1 加，冷启动实测缺它）
 ];

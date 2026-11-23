@@ -234,7 +234,7 @@ export function recordSharedPoolDepReady(projectRoot, spec = {}) {
     workflowEntry = { id: depId, ...(itemLabel ? { label: itemLabel } : {}), kind, ...(pkgName ? { pkg: pkgName } : {}), ready, status, sharedPool: true, sharedManifest: '../_shared/manifest.json', version: sharedEntry.version, detectedVersion: sharedEntry.detectedVersion, ...(relBin ? { bin: relBin } : {}), ...(npmProbe.ok ? { entry: npmProbe.relEntry } : {}), ...(note ? { note } : {}), updatedAt: now };
     wfInstalled[depId] = workflowEntry; writeJsonAtomic(workflowManifestPath, { packId: safeWf, ...(preservedWfLabel ? { label: preservedWfLabel } : {}), updatedAt: now, installed: wfInstalled });
   }
-  return { ok: ready, depId, status, sharedEntry, workflowEntry, sharedManifestPath: skel.manifestPath, workflowManifestPath, refreshStamp: writeDualStamp(skel, { trigger: 'cli-mark-ready', workflowId: wfId || null, depId }, sharedInstalled) };
+  return { ok: ready, ready, depId, status, sharedEntry, workflowEntry, sharedManifestPath: skel.manifestPath, workflowManifestPath, refreshStamp: writeDualStamp(skel, { trigger: 'cli-mark-ready', workflowId: wfId || null, depId }, sharedInstalled) };
 }
 
 export function refreshWorkflowDepsStamp(projectRoot, meta = {}) {

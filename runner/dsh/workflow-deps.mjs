@@ -347,7 +347,7 @@ export function summarizeSharedPoolStatus(projectRoot, opts = {}) {
   const platform = opts.platform || process.platform;
   const shared = getSharedWorkflowDepsPaths(root, platform);
   const mRes = existsSync(shared.manifestPath) ? readJsonStrict(shared.manifestPath) : { ok: false };
-  const parsed = mRes.ok && mRes.value ? parseFlexibleDepsManifest(sharedRes.value) : { entriesById: {}, lookup: () => null };
+  const parsed = mRes.ok && mRes.value ? parseFlexibleDepsManifest(mRes.value) : { entriesById: {}, lookup: () => null };
   const disk = scanSharedPoolDiskInventory(root, platform);
   const byId = new Map();
   for (const rec of Object.values(parsed.entriesById)) {

@@ -88,17 +88,25 @@ function wbDshSaveSimPref(k, v) {
   }
 }
 
+function wbDshShouldSuppressStandaloneDock() {
+  if (IS_DSH_EMBED) return true;
+  const embedMode = DSH_URL_PARAMS.get('embed');
+  const isSubagent = DSH_URL_PARAMS.get('subagent') === '1';
+  return Boolean(embedMode === 'uiboard' || isSubagent || window.__DG_UIBOARD_SELF_EMBED__);
+}
+
 function wbDshInitThemeAndViewport() {
-  document.body.classList.add(IS_DSH_EMBED ? 'is-dsh-embed' : 'has-dsh-dock');
+  const suppressDock = wbDshShouldSuppressStandaloneDock();
+  document.body.classList.add(suppressDock ? 'is-dsh-embed' : 'has-dsh-dock');
   state.rightOpen = false;
   const hostTheme = DSH_URL_PARAMS.get('theme');
-  if (IS_DSH_EMBED && (hostTheme === 'dark' || hostTheme === 'light')) {
+  if (suppressDock && (hostTheme === 'dark' || hostTheme === 'light')) {
     state.theme = hostTheme;
     applyThemeClasses(hostTheme);
   }
-  if (IS_DSH_EMBED && window.innerWidth < 820) state.leftOpen = false;
+  if (suppressDock && window.innerWidth < 820) state.leftOpen = false;
   window.addEventListener('resize', () => {
-    if (IS_DSH_EMBED && window.innerWidth < 780 && state.leftOpen) {
+    if (suppressDock && window.innerWidth < 780 && state.leftOpen) {
       state.leftOpen = false;
       renderLeftDrawer();
       requestAnimationFrame(fitCanvas);
@@ -116,28 +124,31 @@ function wbDshMountShellDom() {
     ancLayer.setAttribute('data-ui-owner', 'runner/atlas/wb-dsh-bridge.mjs');
     world.appendChild(ancLayer);
   }
+  if (wbDshShouldSuppressStandaloneDock()) return;
   const stageEl = document.getElementById('canvas-stage');
   const mainRow = stageEl ? stageEl.parentElement : null;
-  if (!IS_DSH_EMBED && mainRow && !document.getElementById('dsh-right-preview')) {
+  if (mainRow && !document.getElementById('dsh-right-preview')) {
     const rp = document.createElement('aside');
     rp.id = 'dsh-right-preview';
     rp.setAttribute('data-ui-owner', 'runner/atlas/wb-dsh-shell.mjs');
     rp.className = 'selectable-text';
     mainRow.appendChild(rp);
   }
-  if (!IS_DSH_EMBED && !document.getElementById('dsh-composer-shell')) {
+  if (!document.getElementById('dsh-composer-shell') && !document.getElementById('dg-dsh-standalone-dock')) {
     const shell = document.createElement('footer');
     shell.id = 'dsh-composer-shell';
     shell.setAttribute('data-ui-owner', 'runner/atlas/wb-dsh-shell.mjs');
     shell.innerHTML = [
-      '<div id="dsh-input-dock" data-ui-owner="runner/atlas/wb-dsh-shell.mjs"></div>',
-      '<div id="dsh-standalone-card" data-ui-owner="runner/atlas/wb-dsh-shell.mjs">',
-      '  <div id="dsh-quote-row" class="flex flex-wrap items-center gap-1.5"></div>',
-      '  <div class="flex items-center gap-2.5">',
-      '    <input id="dsh-sim-input" type="text" placeholder="发消息或创建任务，/ 调用指令，@ 文件或对话" class="flex-1 min-w-0 bg-transparent text-[13.5px] outline-none" style="color:var(--text-main);">',
-      '    <button type="button" id="dsh-sim-send" class="w-7 h-7 rounded-full inline-flex items-center justify-center shrink-0" style="background:var(--btn-primary-bg);color:var(--btn-primary-fg);" aria-label="发送">',
-      '      <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M8.31 0.98c.36.07.67.22.95.45.22.18.47.43.72.68l4.73 4.72-1.42 1.42L9 3.96v11.08H7V3.96L2.71 8.25 1.29 6.83l4.73-4.72c.25-.25.49-.5.72-.68.24-.19.54-.39.95-.45.21-.03.41-.02.62 0Z"/></svg>',
-      '    </button>',
+      '<div id="dg-dsh-standalone-dock" style="display:contents;" data-ui-owner="runner/atlas/wb-dsh-shell.mjs">',
+      '  <div id="dsh-input-dock" data-ui-owner="runner/atlas/wb-dsh-shell.mjs"></div>',
+      '  <div id="dsh-standalone-card" data-ui-owner="runner/atlas/wb-dsh-shell.mjs">',
+      '    <div id="dsh-quote-row" class="flex flex-wrap items-center gap-1.5"></div>',
+      '    <div class="flex items-center gap-2.5">',
+      '      <input id="dsh-sim-input" type="text" placeholder="发消息或创建任务，/ 调用指令，@ 文件或对话" class="flex-1 min-w-0 bg-transparent text-[13.5px] outline-none" style="color:var(--text-main);">',
+      '      <button type="button" id="dsh-sim-send" class="w-7 h-7 rounded-full inline-flex items-center justify-center shrink-0" style="background:var(--btn-primary-bg);color:var(--btn-primary-fg);" aria-label="发送">',
+      '        <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M8.31 0.98c.36.07.67.22.95.45.22.18.47.43.72.68l4.73 4.72-1.42 1.42L9 3.96v11.08H7V3.96L2.71 8.25 1.29 6.83l4.73-4.72c.25-.25.49-.5.72-.68.24-.19.54-.39.95-.45.21-.03.41-.02.62 0Z"/></svg>',
+      '      </button>',
+      '    </div>',
       '  </div>',
       '</div>'
     ].join('');
@@ -258,6 +269,9 @@ function wbDshRenderInputDock() {
 }
 
 function wbDshRenderShell() {
+  if (DSH_URL_PARAMS.get('subagent') === '1' || DSH_URL_PARAMS.get('embed') === 'uiboard' || window.__DG_UIBOARD_SELF_EMBED__) {
+    return;
+  }
   if (IS_DSH_EMBED) {
     if (window.parent && window.parent !== window) {
       window.parent.postMessage({
@@ -769,9 +783,18 @@ function wbDshBindEvents() {
   window.addEventListener('message', wbDshHandleHostMessage);
 }
 
+function wbDshSyncInitialGrillMeNode() {
+  if (typeof ATLAS === 'undefined' || !ATLAS || !ATLAS.workbench || !ATLAS.workbench.savedState) return;
+  const savedGrill = ATLAS.workbench.savedState.grillMeNode;
+  if (savedGrill && typeof syncGrillMeNodeToHostKanban === 'function') {
+    syncGrillMeNodeToHostKanban(savedGrill);
+  }
+}
+
 function initDoneGateDshIntegration() {
   wbDshInitThemeAndViewport();
   wbDshMountShellDom();
+  wbDshSyncInitialGrillMeNode();
   window.renderDshStandaloneShell = wbDshRenderShell;
   const origRenderAll = window.renderAll || renderAll;
   renderAll = function patchedRenderAll() {
@@ -785,16 +808,16 @@ function initDoneGateDshIntegration() {
 }
 
 const WB_DSH_HELPER_FNS = [
-  wbDshSaveSimPref, wbDshInitThemeAndViewport, wbDshMountShellDom, wbDshFindLatestAgentText,
-  wbDshBuildAgentPrefixHtml, wbDshBuildChatTurnsHtml, wbDshBuildExpandedDockHtml, wbDshBuildCollapsedDockHtml,
-  wbDshComputeDockClassName, wbDshBindAgentNameInput, wbDshRenderInputDock, wbDshRenderShell,
-  wbDshResolveCurrentScopeTitle, wbDshPickPromptColor, wbDshApplyInstructionTarget, wbDshDispatchInstruction,
-  wbDshStartDockResize, wbDshBindDockEvents, wbDshResolveButtonLabel, wbDshBuildButtonQuote,
-  wbDshBuildWorkflowQuote, wbDshBuildRepoQuote, wbDshBuildNodeQuote, wbDshPickCanvasQuoteTarget,
-  wbDshResolveAltClickQuote, wbDshCloseExplainAnchors, wbDshHandlePointerDown, wbDshHandleContextAction,
-  wbDshPinAnchorNote, wbDshHandleAnchorClick, wbDshConfirmBlankNode, wbDshHandleDockActionClick,
-  wbDshHandleClick, wbDshHandleHostMessage, wbDshApplyPulseEvent, wbDshConnectEventStream,
-  wbDshSwallowAltFollowup, wbDshBindEvents
+  wbDshSaveSimPref, wbDshShouldSuppressStandaloneDock, wbDshInitThemeAndViewport, wbDshMountShellDom,
+  wbDshFindLatestAgentText, wbDshBuildAgentPrefixHtml, wbDshBuildChatTurnsHtml, wbDshBuildExpandedDockHtml,
+  wbDshBuildCollapsedDockHtml, wbDshComputeDockClassName, wbDshBindAgentNameInput, wbDshRenderInputDock,
+  wbDshRenderShell, wbDshResolveCurrentScopeTitle, wbDshPickPromptColor, wbDshApplyInstructionTarget,
+  wbDshDispatchInstruction, wbDshStartDockResize, wbDshBindDockEvents, wbDshResolveButtonLabel,
+  wbDshBuildButtonQuote, wbDshBuildWorkflowQuote, wbDshBuildRepoQuote, wbDshBuildNodeQuote,
+  wbDshPickCanvasQuoteTarget, wbDshResolveAltClickQuote, wbDshCloseExplainAnchors, wbDshHandlePointerDown,
+  wbDshHandleContextAction, wbDshPinAnchorNote, wbDshHandleAnchorClick, wbDshConfirmBlankNode,
+  wbDshHandleDockActionClick, wbDshHandleClick, wbDshHandleHostMessage, wbDshApplyPulseEvent,
+  wbDshConnectEventStream, wbDshSwallowAltFollowup, wbDshBindEvents, wbDshSyncInitialGrillMeNode
 ];
 
 export function buildWbDshShell() {

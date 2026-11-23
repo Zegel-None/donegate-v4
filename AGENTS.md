@@ -40,10 +40,14 @@
 2. **本地 DeepSeek Harness（Win11 验收端）**：报障提 Issue（含系统/Node 版本、复现命令、报错栈、文件行号）；带修复须先跑绿第 4 节门禁再提短分支 PR。
 3. **Gemini 网页版（主程守门端）**：唯一合入 `main` 与发布人，负责审合 PR/Issue、跑绿真机门禁并同步构建公开仓。
 
-## 3. 工程红线（预提交钩子强拦）
+## 3. 四维结构化工程门禁（预提交钩子强拦）
 
 - **目标环境**：绑定 **DeepSeek Harness (`dsh web`)** `dsh-doc` 规范；主力适配 **Windows (`win32`)**，路径统一走 `node:path` / `win32`，禁硬编码盘符或个人目录。
-- **体积与结构预算**：遵循 `thresholds.json`——单次提交新增代码 `<= 300` 行（含测试文件）、涉及代码文件 `<= 8` 个；具体适配器 `<= 90` 行且委托 `skill/adapters/_shared.mjs`（`runAdapter`）；`runner/core/` 子模块 `<= 350` 行；ESM 单文件有效代码 `600` 行预警 / `850` 行上限、单函数 `160` 行预警，禁 `-[a-z].mjs` 机械切片。
+- **四维结构化预算（`thresholds.json` + `skill/check-commit-hygiene.mjs`）**：
+  1. **测试与数据豁免**：`tests/**`、`*-fixtures.mjs` 与声明式 JSON 免计生产代码行数与生产文件配额，鼓励功能改动同批提交关联单测。
+  2. **双水位生产规模**：单次提交净增生产代码 `<= 250` 行绿灯直通、`251–450` 行弹性软预警放行、`> 450` 行硬熔断（重定位拆分复用自动抵扣，原始硬顶 `900` 行）。
+  3. **文件散度控制**：单次提交改动生产源码文件 `<= 6` 个、含测试总代码文件 `<= 10` 个；具体适配器 `<= 90` 行且委托 `skill/adapters/_shared.mjs`（`runAdapter`）；`runner/core/` 子模块 `<= 350` 行；ESM 单文件有效代码 `600` 行预警 / `850` 行上限，禁 `-[a-z].mjs` 机械切片。
+  4. **认知复杂度与反压行（`--audit-repo`）**：单函数词法认知复杂度 `<= 15` 预警、`> 25` 硬拦截；严禁单行挤压 `>= 4` 条语句或 `>= 4` 重三元表达式钻空子（`C4g`）。
 - **防伪铁律**：禁 `.skip/.only/.todo`、禁删断言凑绿、禁 `TODO/FIXME`、禁空 `catch {}`；`decisions/` 只增不改（`INV-13`）；新增源码须归入活跃契约 `scope[]`。
 
 ## 4. 合入前必过全仓总门禁（退出码全 `0`）
@@ -52,6 +56,7 @@
 
 ```bash
 node skill/check-escapes.mjs --self-check --project .
+node skill/check-commit-hygiene.mjs --audit-repo
 node skill/install-hooks.mjs --red-self-test
 npm test
 node runner/self-test.mjs

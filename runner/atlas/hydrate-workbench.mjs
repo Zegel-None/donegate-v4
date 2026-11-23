@@ -50,7 +50,7 @@ const ADAPTER_HUMAN_META = {
 
 function defaultSavedState() {
   return {
-    schemaVersion: '1.0', customPacks: {}, importedSandboxes: {}, componentWorkflows: {}, hostNodeLayouts: {}, hostGroups: [], hostSubgraphs: [],
+    schemaVersion: '1.0', hostLayoutVer: 2, customPacks: {}, importedSandboxes: {}, componentWorkflows: {}, hostNodeLayouts: {}, hostGroups: [], hostSubgraphs: [],
     collapsedWfGroups: [], collapsedNodeCats: [], workshopOverrides: {}, textOverrides: {}, textStyles: {}, controlStyles: {},
     starredRepos: ['mobile-dev-inc/Maestro', 'biomejs/biome'], updatedAt: null
   };
@@ -61,7 +61,16 @@ export function readSavedWorkbenchState(projectRoot) {
   if (!existsSync(p)) return defaultSavedState();
   const r = readJsonStrict(p);
   if (!r.ok || !r.value || typeof r.value !== 'object') return defaultSavedState();
-  return { ...defaultSavedState(), ...r.value };
+  const merged = { ...defaultSavedState(), ...r.value };
+  if (r.value.hostLayoutVer !== 2 && merged.hostNodeLayouts && typeof merged.hostNodeLayouts === 'object') {
+    const cleaned = {};
+    for (const [k, v] of Object.entries(merged.hostNodeLayouts)) {
+      if (v && typeof v === 'object') { const { x: _x, y: _y, ...rest } = v; void _x; void _y; cleaned[k] = rest; }
+    }
+    merged.hostNodeLayouts = cleaned;
+    merged.hostLayoutVer = 2;
+  }
+  return merged;
 }
 
 function laneOrderRank(lane) {
@@ -83,21 +92,19 @@ function mapModState(mod) {
 
 function buildAcyclicDomainTopology(rawDomains, modules, edges) {
   const modById = new Map(modules.map((m) => [m.id, m]));
-  const weightMap = new Map();
-  const countMap = new Map();
+  const weightMap = new Map(), countMap = new Map(), reverseNotes = new Map();
   for (const e of edges) {
-    const srcMod = modById.get(e.from);
-    const dstMod = modById.get(e.to);
-    if (!srcMod || !dstMod || srcMod.domainId === dstMod.domainId || dstMod.domainKey === 'root') continue;
-    const isAuxCheck = /(?:^|\/)(?:check-|self-test|fixtures|progress-note)[^/]*\./i.test(srcMod.path);
-    const w = isAuxCheck ? 1 : (e.kind === 'script-ref' ? 2 : 4);
+    const srcMod = modById.get(e.from), dstMod = modById.get(e.to);
+    if (!srcMod || !dstMod || srcMod.domainId === dstMod.domainId) continue;
+    if (dstMod.domainKey === 'root') { reverseNotes.set(srcMod.domainId, (reverseNotes.get(srcMod.domainId) || 0) + 1); continue; }
+    const isAuxCheck = /(?:^|\/)(?:tests?|__tests__|e2e|check-|self-test|fixtures?|progress-note)[^/]*\.|\.(?:test|spec)\./i.test(srcMod.path);
+    const w = srcMod.domainKey === 'root' ? 8 : (isAuxCheck ? 1 : (e.kind === 'script-ref' ? 2 : 4));
     const pairKey = `${srcMod.domainId}->${dstMod.domainId}`;
     weightMap.set(pairKey, (weightMap.get(pairKey) || 0) + w);
     countMap.set(pairKey, (countMap.get(pairKey) || 0) + 1);
   }
 
   const nextDomMap = new Map(rawDomains.map((d) => [d.id, new Set()]));
-  const reverseNotes = new Map();
   const domIds = rawDomains.map((d) => d.id);
   for (let i = 0; i < domIds.length; i++) {
     for (let j = i + 1; j < domIds.length; j++) {
@@ -115,25 +122,25 @@ function buildAcyclicDomainTopology(rawDomains, modules, edges) {
     }
   }
 
-  // Ensure strict DAG (break any multi-hop cycle by dropping weakest back-edge)
+  const orderedForDfs = [...rawDomains].sort((a, b) => (a.key === 'root' ? -1 : (b.key === 'root' ? 1 : laneOrderRank(a.primaryLane) - laneOrderRank(b.primaryLane))));
   const color = new Map();
   const dfsBreak = (u) => {
     color.set(u, 1);
     for (const v of [...(nextDomMap.get(u) || [])]) {
-      if (color.get(v) === 1) nextDomMap.get(u).delete(v);
+      if (v === 'dom:root' || color.get(v) === 1) nextDomMap.get(u).delete(v);
       else if (!color.get(v)) dfsBreak(v);
     }
     color.set(u, 2);
   };
-  for (const d of rawDomains) if (!color.get(d.id)) dfsBreak(d.id);
+  for (const d of orderedForDfs) if (!color.get(d.id)) dfsBreak(d.id);
 
-  // Compute topological depth column from DAG
-  const depthByDom = new Map(rawDomains.map((d) => [d.id, 0]));
+  const hasRoot = rawDomains.some((d) => d.key === 'root');
+  const depthByDom = new Map(rawDomains.map((d) => [d.id, d.key === 'root' ? 0 : (hasRoot ? 1 : 0)]));
   for (let pass = 0; pass < rawDomains.length; pass++) {
     for (const [u, targets] of nextDomMap.entries()) {
       const du = depthByDom.get(u) || 0;
       for (const v of targets) {
-        if ((depthByDom.get(v) || 0) < du + 1) depthByDom.set(v, du + 1);
+        if (v !== 'dom:root' && (depthByDom.get(v) || 0) < du + 1) depthByDom.set(v, du + 1);
       }
     }
   }
@@ -167,7 +174,8 @@ function buildHostSandboxFromAtlas(baseAtlas, savedState) {
   const nodes = domains.map((dom, idx) => {
     const domMods = modsByDom.get(dom.id) || [];
     const hasEdges = (baseAtlas.edges || []).length > 0;
-    const col = hasEdges ? (depthByDom.get(dom.id) || 0) : laneOrderRank(dom.primaryLane);
+    const hasRoot = domains.some((d) => d.key === 'root');
+    const col = dom.key === 'root' ? 0 : (hasEdges ? (depthByDom.get(dom.id) || (hasRoot ? 1 : 0)) : laneOrderRank(dom.primaryLane) + (hasRoot ? 1 : 0));
     const rowIdx = colCounts.get(col) || 0;
     colCounts.set(col, rowIdx + 1);
 

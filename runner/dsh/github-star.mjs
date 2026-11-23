@@ -8,6 +8,12 @@ import { readSavedWorkbenchState } from '../atlas/contract.mjs';
 const REPO_SLUG_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 const UNAUTH_REASON = '未检测到有效 GitHub 登录凭据或 Star 权限（可执行 gh auth login 或配置 GITHUB_TOKEN）';
 
+function isValidRepoSlug(repoSlug) {
+  if (!REPO_SLUG_RE.test(repoSlug)) return false;
+  const [owner, repo] = repoSlug.split('/');
+  return owner !== '.' && owner !== '..' && repo !== '.' && repo !== '..' && !repoSlug.includes('..');
+}
+
 function syncStarredRepoInState(projectRoot, repoSlug, star) {
   const root = resolve(projectRoot);
   const st = readSavedWorkbenchState(root);
@@ -41,7 +47,7 @@ function readGitCredentialsToken(customHomeDir) {
 export async function starGitHubRepo(projectRoot, payload = {}, opts = {}) {
   const repoSlug = String(payload.repoSlug || '').trim();
   const star = payload.star !== false;
-  if (!REPO_SLUG_RE.test(repoSlug)) {
+  if (!isValidRepoSlug(repoSlug)) {
     return { status: 400, body: { ok: false, error: '非法的 GitHub 仓库标识 repoSlug' } };
   }
 

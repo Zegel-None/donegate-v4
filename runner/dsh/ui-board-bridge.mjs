@@ -1,10 +1,7 @@
 // 注入被预览应用 <iframe> 的零依赖通信桥：全窗口原生交互放行 + 纯 Alt+单击 (e.altKey) 源码定位拾取桥（防双发胶囊）
-export function buildInjectedUiBridgeScript() {
-  return `(function initDoneGateUiBridge() {
-  if (window.__DG_UI_BRIDGE_ACTIVE__) return;
-  window.__DG_UI_BRIDGE_ACTIVE__ = true;
 
-  var hoverBox = null;
+function buildUiBridgeDomHelpersSource() {
+  return `  var hoverBox = null;
   var selectBox = null;
   var tagPill = null;
   var selectedEl = null;
@@ -26,7 +23,6 @@ export function buildInjectedUiBridgeScript() {
     document.body.appendChild(tagPill);
   }
 
-  // 跨框架源码行列提取：兼容 Lovinsp/code-inspector、React Fiber (react-grab 思路)、Vue VNode 与原生标注
   function resolveElementSource(el) {
     var cur = el;
     while (cur && cur !== document.body) {
@@ -89,9 +85,11 @@ export function buildInjectedUiBridgeScript() {
       tagPill.style.left = Math.max(6, Math.min((window.innerWidth || 800) - 260, Math.round(r.left))) + 'px';
       tagPill.style.top = (r.top > 28 ? Math.round(r.top - 24) : Math.round(r.bottom + 4)) + 'px';
     }
-  }
+  }`;
+}
 
-  function hideHoverBox() {
+function buildUiBridgeEventListenersSource() {
+  return `  function hideHoverBox() {
     if (hoverBox) hoverBox.style.display = 'none';
     if (!selectedEl && tagPill) tagPill.style.display = 'none';
     else if (selectedEl && selectBox && selectBox.style.display === 'block') placeBox(selectBox, selectedEl, true);
@@ -103,7 +101,6 @@ export function buildInjectedUiBridgeScript() {
     }
   }
 
-  // 按住 Alt 移动鼠标时显示蓝色虚线高亮框与源码行列浮标；松开或移出立即隐藏
   document.addEventListener('pointermove', function(e) {
     if (!e.altKey) {
       hideHoverBox();
@@ -121,7 +118,6 @@ export function buildInjectedUiBridgeScript() {
   window.addEventListener('blur', hideHoverBox);
   document.addEventListener('mouseleave', hideHoverBox);
 
-  // 纯 Alt + 左键按下拾取：仅发送 1 次选中胶囊，并在 800ms 抑制窗口内吞掉后续 pointerup/click 防双发与误触
   document.addEventListener('pointerdown', function(e) {
     if (!e.altKey || e.button !== 0) return;
     var t = e.target;
@@ -158,7 +154,6 @@ export function buildInjectedUiBridgeScript() {
     }
   }, true);
 
-  // 普通点击 100% 原生放行，仅在抑制窗口内阻断 Alt 拾取余波，并被动观测动作触发
   document.addEventListener('click', function(e) {
     if (e.altKey || Date.now() < suppressAltClickUntil) {
       e.preventDefault();
@@ -197,6 +192,16 @@ export function buildInjectedUiBridgeScript() {
       Object.keys(d.tokens).forEach(function(k) { root.style.setProperty(k, d.tokens[k]); });
       postUp('dg-ui:tokens-applied', { proposalId: d.proposalId });
     }
-  });
-})();`;
+  });`;
+}
+
+export function buildInjectedUiBridgeScript() {
+  return [
+    '(function initDoneGateUiBridge() {',
+    '  if (window.__DG_UI_BRIDGE_ACTIVE__) return;',
+    '  window.__DG_UI_BRIDGE_ACTIVE__ = true;',
+    buildUiBridgeDomHelpersSource(),
+    buildUiBridgeEventListenersSource(),
+    '})();'
+  ].join('\n');
 }

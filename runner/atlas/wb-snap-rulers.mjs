@@ -42,13 +42,19 @@ export function solveVisioCardEdgeSnap(rawPos, size, siblings, axis, tol = 7) {
   for (const sib of siblings) {
     const base = isX ? sib.x : sib.y;
     const len = isX ? sib.w : sib.h;
+    const sibAnchors = [
+      { val: base, center: false },
+      { val: base + len / 2, center: true },
+      { val: base + len, center: false }
+    ];
     for (const da of dragAnchors) {
-      for (const sa of [base, base + len / 2, base + len]) {
-        const targetPos = sa - da.off;
+      for (const sa of sibAnchors) {
+        if (da.center !== sa.center) continue;
+        const targetPos = sa.val - da.off;
         const absDelta = Math.abs(targetPos - rawPos);
         if (absDelta > tol) continue;
-        const rankScore = absDelta + (da.center ? 0.04 : 0);
-        if (!best || rankScore < best.rankScore) best = { targetPos, absDelta, rankScore, anchor: da.key, linePos: sa };
+        const rankScore = absDelta + (da.center ? 0.15 : 0);
+        if (!best || rankScore < best.rankScore) best = { targetPos, absDelta, rankScore, anchor: da.key, linePos: sa.val };
       }
     }
   }
@@ -72,14 +78,16 @@ function collectVisioMatchedAlignGuides(finalX, finalY, w, h, siblings) {
   const xAs = [['left', finalX, false], ['centerX', finalX + w / 2, true], ['right', finalX + w, false]];
   const yAs = [['top', finalY, false], ['centerY', finalY + h / 2, true], ['bottom', finalY + h, false]];
   for (const sib of siblings) {
+    const sibXs = [[sib.x, false], [sib.x + sib.w / 2, true], [sib.x + sib.w, false]];
     for (const [key, val, isC] of xAs) {
-      for (const sx of [sib.x, sib.x + sib.w / 2, sib.x + sib.w]) {
-        if (Math.abs(val - sx) <= 0.5) mergeGuide('x', sx, Math.min(finalY, sib.y) - 14, Math.max(finalY + h, sib.y + sib.h) + 14, key, isC);
+      for (const [sx, sC] of sibXs) {
+        if (isC === sC && Math.abs(val - sx) <= 0.5) mergeGuide('x', sx, Math.min(finalY, sib.y) - 14, Math.max(finalY + h, sib.y + sib.h) + 14, key, isC);
       }
     }
+    const sibYs = [[sib.y, false], [sib.y + sib.h / 2, true], [sib.y + sib.h, false]];
     for (const [key, val, isC] of yAs) {
-      for (const sy of [sib.y, sib.y + sib.h / 2, sib.y + sib.h]) {
-        if (Math.abs(val - sy) <= 0.5) mergeGuide('y', sy, Math.min(finalX, sib.x) - 14, Math.max(finalX + w, sib.x + sib.w) + 14, key, isC);
+      for (const [sy, sC] of sibYs) {
+        if (isC === sC && Math.abs(val - sy) <= 0.5) mergeGuide('y', sy, Math.min(finalX, sib.x) - 14, Math.max(finalX + w, sib.x + sib.w) + 14, key, isC);
       }
     }
   }
@@ -159,7 +167,7 @@ export function solveVisioEqualSpacingSnap(rawX, rawY, w, h, siblings, axis, tol
 
 function pickWinningAxisSnap(portCand, spaceCand, alignCand) {
   const pool = [];
-  if (portCand) pool.push({ kind: 'port', score: portCand.absDelta - 2, targetPos: portCand.targetPos });
+  if (portCand) pool.push({ kind: 'port', score: portCand.absDelta - 4.5, targetPos: portCand.targetPos });
   if (spaceCand) pool.push({ kind: 'spacing', score: spaceCand.absDelta - 0.5, targetPos: spaceCand.targetPos });
   if (alignCand) pool.push({ kind: 'align', score: alignCand.absDelta, targetPos: alignCand.targetPos });
   if (pool.length === 0) return null;

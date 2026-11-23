@@ -1,11 +1,14 @@
 import { describe, it, expect } from 'vitest';
-import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { buildProjectAtlas } from '../runner/atlas/assemble-atlas.mjs';
 import { renderAtlasWorkbenchHtml } from '../runner/atlas/render-html.mjs';
+import { WB_PRESET_BLOCK_TEMPLATES } from '../runner/atlas/wb-catalog.mjs';
+import { createDoneGateWebRouteHandler } from '../runner/dsh/host-routes.mjs';
 import { listAtomicBrickCatalog, loadCandidateWorkflowMacros } from '../runner/dsh/workflow-jit.mjs';
 import { renderPrototypeHtml } from '../runner/dsh/ui-board-engine.mjs';
 import { executeDeterministicWorkflowRun } from '../runner/dsh/workflow-runner.mjs';
@@ -26,7 +29,26 @@ function makeTempGitDir(prefix) {
   return dir;
 }
 
-describe('DoneGate 第二轮测试问题单（#1–#6, #8–#10, #12）回归验证', () => {
+function r2TestHasDirectedCycle(nodes) {
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const state = new Map();
+  const visit = (id) => {
+    state.set(id, 1);
+    const nd = byId.get(id);
+    for (const nxt of (nd?.nextIds || [])) {
+      if (state.get(nxt) === 1) return true;
+      if (!state.get(nxt) && visit(nxt)) return true;
+    }
+    state.set(id, 2);
+    return false;
+  };
+  for (const n of nodes) {
+    if (!state.get(n.id) && visit(n.id)) return true;
+  }
+  return false;
+}
+
+describe('DoneGate 第二轮与第三轮工作台问题单回归验证', () => {
   const atlas = buildProjectAtlas(REPO_ROOT);
   const html = renderAtlasWorkbenchHtml(atlas);
 
@@ -93,25 +115,126 @@ describe('DoneGate 第二轮测试问题单（#1–#6, #8–#10, #12）回归验
     }
   });
 
-  it('问题 #3：host-dom-root 连通下游模块组、消除 skill/runner 循环互指，且顶栏「模块 (14) 展开」带防拖拽穿透锁', () => {
+  it('第三轮问题 #1：大型项目拆分为 10～16 张职责单一无环卡片，小型项目（<=18模块）严格一模块一卡片，且保留防拖拽穿透锁', () => {
     const hostNodes = atlas.workbench.hostSandbox.nodes;
     const byId = new Map(hostNodes.map((n) => [n.id, n]));
+    expect(hostNodes.length).toBeGreaterThanOrEqual(10);
+    expect(hostNodes.length).toBeLessThanOrEqual(16);
+    expect(r2TestHasDirectedCycle(hostNodes)).toBe(false);
+
     const rootNode = byId.get('host-dom-root');
     const runnerNode = byId.get('host-dom-runner');
-    const skillNode = byId.get('host-dom-skill');
     const toolsNode = byId.get('host-dom-tools');
-
+    expect(rootNode).toBeDefined();
+    expect(runnerNode).toBeDefined();
+    expect(toolsNode).toBeDefined();
     expect(rootNode.nextIds.length).toBeGreaterThan(0);
-    expect(rootNode.nextIds).toContain('host-dom-runner');
-    expect(runnerNode.nextIds).toContain('host-dom-skill');
-    expect(skillNode.nextIds).not.toContain('host-dom-runner');
-    expect(skillNode.nextIds).toContain('host-dom-tools');
-    expect(rootNode.x).toBeLessThan(runnerNode.x);
-    expect(runnerNode.x).toBeLessThan(skillNode.x);
-    expect(skillNode.x).toBeLessThan(toolsNode.x);
+
+    for (const nd of hostNodes) {
+      for (const tid of nd.nextIds) {
+        const dst = byId.get(tid);
+        expect(dst, `目标节点存在: ${tid}`).toBeDefined();
+        expect(dst.nextIds).not.toContain(nd.id);
+        expect(nd.x).toBeLessThan(dst.x);
+      }
+      if (nd.id.startsWith('host-dom-skill-')) {
+        expect(nd.nextIds.some((id) => id.startsWith('host-dom-runner') || id.startsWith('host-dom-core-'))).toBe(false);
+      }
+    }
+
+    const smallDir = mkdtempSync(join(tmpdir(), 'dg-r3-small-'));
+    try {
+      mkdirSync(join(smallDir, 'src/ui'), { recursive: true });
+      mkdirSync(join(smallDir, 'src/api'), { recursive: true });
+      mkdirSync(join(smallDir, 'src/core'), { recursive: true });
+      writeFileSync(join(smallDir, 'src/core/ledger.mjs'), '// 账本核心\nexport function calc() { return 1; }\n', 'utf8');
+      writeFileSync(join(smallDir, 'src/api/orders.mjs'), '// 订单接口\nimport { calc } from "../core/ledger.mjs";\nexport function postOrder() { return calc(); }\n', 'utf8');
+      writeFileSync(join(smallDir, 'src/ui/checkout.mjs'), '// 结账界面\nimport { postOrder } from "../api/orders.mjs";\nexport function view() { return postOrder(); }\n', 'utf8');
+      spawnSync('git', ['-C', smallDir, 'init', '-q', '-b', 'main']);
+      const smallAtlas = buildProjectAtlas(smallDir);
+      const smallNodes = smallAtlas.workbench.hostSandbox.nodes;
+      expect(smallAtlas.modules.length).toBe(3);
+      expect(smallNodes.length).toBe(3);
+      expect(smallNodes.every((n) => n.modules.length === 1)).toBe(true);
+      expect(r2TestHasDirectedCycle(smallNodes)).toBe(false);
+      const uiCard = smallNodes.find((n) => n.sublinePath === 'src/ui/checkout.mjs');
+      const apiCard = smallNodes.find((n) => n.sublinePath === 'src/api/orders.mjs');
+      const coreCard = smallNodes.find((n) => n.sublinePath === 'src/core/ledger.mjs');
+      expect(uiCard.nextIds).toContain(apiCard.id);
+      expect(apiCard.nextIds).toContain(coreCard.id);
+    } finally {
+      rmSync(smallDir, { recursive: true, force: true });
+    }
 
     expect(html).toContain('data-action="toggle-sb-expand" data-node="${esc(node.id)}" data-stop-drag="1"');
     expect(html).toContain('nd.expanded = !nd.expanded; if (nd.expanded) nd.h = null;');
+  });
+
+  it('第三轮问题 #2：节点库预置模板与注册适配器根因去重，gitleaks 等同源节点全局唯一零重影', () => {
+    const presets = Object.values(WB_PRESET_BLOCK_TEMPLATES).filter((t) => !t.isBlank);
+    const merged = [...presets, ...atlas.workbench.registeredTemplates];
+    const seenIds = new Set();
+    const seenSlugs = new Set();
+    const seenTitles = new Set();
+
+    for (const tpl of merged) {
+      expect(seenIds.has(tpl.tplId), `重复 tplId: ${tpl.tplId}`).toBe(false);
+      seenIds.add(tpl.tplId);
+      const slug = String(tpl.repoSlug || '').trim().toLowerCase();
+      if (slug) {
+        expect(seenSlugs.has(slug), `重复开源仓库节点: ${slug}`).toBe(false);
+        seenSlugs.add(slug);
+      }
+      const title = String(tpl.title || '').trim();
+      expect(seenTitles.has(title), `重复节点标题: ${title}`).toBe(false);
+      seenTitles.add(title);
+    }
+
+    const gitleaksItems = merged.filter((t) => String(t.repoSlug || '').toLowerCase() === 'gitleaks/gitleaks' || t.title === '密钥密码防泄漏');
+    expect(gitleaksItems.length).toBe(1);
+    expect(gitleaksItems[0].tplId).toBe('tpl-gitleaks');
+  });
+
+  it('第三轮问题 #13：「👁 观测」改为「📄 检查记录」，且空沙盒请求 /observation-preview 100% 落盘返回真实存在文件', async () => {
+    expect(html).not.toContain('👁 观测');
+    expect(html).toContain('📄 检查记录');
+    expect(html).toContain('data-action="preview-node-obs"');
+    expect(html).toContain('查看该节点的最近一次检查报告；尚未运行时可查看检查规则与适配器源码');
+
+    const emptyRoot = makeTempGitDir('dg-r3-obsprev-');
+    const handler = createDoneGateWebRouteHandler(emptyRoot);
+    const srv = createServer(async (req, res) => {
+      const ok = await handler(req, res, req.url || '/');
+      if (!ok) {
+        res.writeHead(404);
+        res.end();
+      }
+    });
+    await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+    const port = srv.address().port;
+    try {
+      const r1 = await fetch(`http://127.0.0.1:${port}/observation-preview?tool=gitleaks-secrets&nodeId=ag-2`);
+      const j1 = await r1.json();
+      expect(r1.status).toBe(200);
+      expect(j1.ok).toBe(true);
+      expect(j1.sourcePath).toBe('.donegate/previews/gitleaks-record.md');
+      const absFile = join(emptyRoot, j1.sourcePath);
+      expect(existsSync(absFile)).toBe(true);
+      const diskText = readFileSync(absFile, 'utf8');
+      expect(diskText).toContain('密钥密码防泄漏');
+      expect(diskText).toContain('当前尚未在本项目中运行过');
+      expect(diskText).toContain('bricks/gitleaks/capabilities.json');
+      expect(diskText).toContain('skill/adapters/gitleaks-scan.mjs');
+
+      const rFile = await fetch(`http://127.0.0.1:${port}/file-preview?path=${encodeURIComponent(j1.sourcePath)}`);
+      const jFile = await rFile.json();
+      expect(rFile.status).toBe(200);
+      expect(jFile.ok).toBe(true);
+      expect(jFile.content).toContain('密钥密码防泄漏');
+    } finally {
+      srv.close();
+      rmSync(emptyRoot, { recursive: true, force: true });
+    }
   });
 
   it('问题 #4 & #6：07 发布流补齐 rel-perf-router 降级挂起与 rel-docs-audit 死链错词裁决回修真实闭环', async () => {

@@ -8,6 +8,7 @@
     "skill/install-hooks.mjs",
     "skill/new-adapter.mjs",
     "skill/check-commit-hygiene.mjs",
+    "skill/commit-hygiene-metrics.mjs",
     "skill/cognitive-complexity.mjs",
     "skill/check-module-integrity.mjs",
     "skill/check-declarations.mjs",

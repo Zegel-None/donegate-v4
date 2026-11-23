@@ -11,6 +11,9 @@ import { fileURLToPath } from 'node:url';
 import { walkByExt } from './fs-walk.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const bpIsRegularFile = (p) => {
+  try { return statSync(p).isFile(); } catch { return false; }
+};
 const PKG_VERSION = (() => {
   const p = join(ROOT, 'VERSION');
   if (!existsSync(p)) { console.error('缺 VERSION 文件（仓库根）'); process.exit(3); }
@@ -65,8 +68,10 @@ const PAYLOAD = [
   ['skill/hash.mjs', 'SHA-256 与归一化指纹'],
   ['skill/io.mjs', '严格 JSON 读写'],
   ['skill/schema-lite.mjs', '零依赖 schema 校验'],
+  ['skill/cognitive-complexity.mjs', '门禁原语：零依赖词法认知复杂度（Campbell 2018）与反压行钻空子分析器'],
+  ['skill/commit-hygiene-metrics.mjs', '门禁原语：有效代码行度量、重定位搬移折算与预算加载器'],
   ['skill/check-brick-liveness.mjs', '门禁：工具 3 批硬淘汰制'],
-  ['skill/check-commit-hygiene.mjs', '门禁：小模型每轮提交前量级预算、逐 diff 反作弊与反空壳拦截'],
+  ['skill/check-commit-hygiene.mjs', '门禁：四维结构化提交预算、认知复杂度、逐 diff 反作弊与反空壳拦截'],
   ['skill/check-module-integrity.mjs', '门禁：零依赖跨文件 ESM 导出绑定、大小写路径与幽灵依赖校验'],
   ['skill/install-hooks.mjs', '辅助：一键部署 .githooks/pre-commit 自动提交前硬拦截'],
   ['skill/new-adapter.mjs', '辅助：填空式薄适配器脚手架生成器（自动委托 _shared.mjs）'],
@@ -110,7 +115,7 @@ for (const [rel, why] of PAYLOAD) {
     filter: (s) => !s.replace(/\\/g, '/').includes('/workflows/.deps')
   });
   const n = statSync(dst).isDirectory()
-    ? readdirSync(dst, { recursive: true }).filter((x) => statSync(join(dst, x)).isFile()).length
+    ? readdirSync(dst, { recursive: true }).filter((x) => bpIsRegularFile(join(dst, x))).length
     : 1;
   copied.push([rel, n, why]);
 }
@@ -152,7 +157,7 @@ const NEITHER_SIDE = new Map([
 ]);
 const pkgFiles = readdirSync(OUT, { recursive: true })
   .map((x) => x.split(sep).join('/'))
-  .filter((x) => x !== '.git' && !x.startsWith('.git/') && (() => { try { return statSync(join(OUT, x)).isFile(); } catch { return false; } })());
+  .filter((x) => x !== '.git' && !x.startsWith('.git/') && bpIsRegularFile(join(OUT, x)));
 const resolveMention = (hit) => {
   for (const c of [hit, hit + '.md', hit + '.jsonl', hit + '.json']) {
     if (existsSync(join(OUT, c))) return true;
@@ -237,7 +242,7 @@ for (const f of walkByExt(OUT, ['.md'])) {
 
 const allFiles = readdirSync(OUT, { recursive: true })
   .map((x) => x.split(sep).join('/'))
-  .filter((x) => x !== '.git' && !x.startsWith('.git/') && (() => { try { return statSync(join(OUT, x)).isFile(); } catch { return false; } })());
+  .filter((x) => x !== '.git' && !x.startsWith('.git/') && bpIsRegularFile(join(OUT, x)));
 const totalKB = Math.round(allFiles.reduce((s, x) => s + statSync(join(OUT, x)).size, 0) / 1024);
 
 console.log(`公开分发包：${relative(ROOT, OUT) || OUT}  （版本 ${PKG_VERSION}）`);

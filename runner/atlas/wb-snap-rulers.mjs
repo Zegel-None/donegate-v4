@@ -1,6 +1,230 @@
-// Visual Studio 风格卡片缩放与移动等宽/等高标尺磁吸及边缘对齐参考线模块
-export function buildWbSnapRulers() {
-  return [
+// Visual Studio / Visio 风格卡片缩放与移动智能标尺（连接点拉直、六向边缘/中心对齐与水平/垂直等间距几何解算）
+
+export function solveVisioPortAxisSnap(rawPos, portPairs, axis, portTol = 8) {
+  if (!Array.isArray(portPairs) || portPairs.length === 0) return null;
+  const isY = axis === 'y';
+  let best = null;
+  for (const pair of portPairs) {
+    const off = isY ? Number(pair.portOffsetY) : Number(pair.portOffsetX);
+    const peer = isY ? Number(pair.peerPortY) : Number(pair.peerPortX);
+    if (!Number.isFinite(off) || !Number.isFinite(peer)) continue;
+    const targetPos = peer - off;
+    const absDelta = Math.abs(targetPos - rawPos);
+    if (absDelta > portTol) continue;
+    const rankScore = absDelta + (pair.muted ? 0.08 : 0);
+    if (!best || rankScore < best.rankScore) best = { targetPos, absDelta, rankScore };
+  }
+  if (!best) return null;
+  const snappedPos = best.targetPos;
+  const matches = [];
+  for (const pair of portPairs) {
+    const off = isY ? Number(pair.portOffsetY) : Number(pair.portOffsetX);
+    const peer = isY ? Number(pair.peerPortY) : Number(pair.peerPortX);
+    if (Number.isFinite(off) && Number.isFinite(peer) && Math.abs((snappedPos + off) - peer) <= 0.5) {
+      matches.push({
+        axis, linePos: peer,
+        portOffsetX: Number(pair.portOffsetX) || 0, portOffsetY: Number(pair.portOffsetY) || 0,
+        peerPortX: Number(pair.peerPortX) || 0, peerPortY: Number(pair.peerPortY) || 0,
+        peerNodeId: pair.peerNodeId || ''
+      });
+    }
+  }
+  return { targetPos: snappedPos, absDelta: best.absDelta, matches };
+}
+
+export function solveVisioCardEdgeSnap(rawPos, size, siblings, axis, tol = 7) {
+  if (!Array.isArray(siblings) || siblings.length === 0) return null;
+  const isX = axis === 'x';
+  const dragAnchors = isX
+    ? [{ key: 'left', off: 0, center: false }, { key: 'centerX', off: size / 2, center: true }, { key: 'right', off: size, center: false }]
+    : [{ key: 'top', off: 0, center: false }, { key: 'centerY', off: size / 2, center: true }, { key: 'bottom', off: size, center: false }];
+  let best = null;
+  for (const sib of siblings) {
+    const base = isX ? sib.x : sib.y;
+    const len = isX ? sib.w : sib.h;
+    for (const da of dragAnchors) {
+      for (const sa of [base, base + len / 2, base + len]) {
+        const targetPos = sa - da.off;
+        const absDelta = Math.abs(targetPos - rawPos);
+        if (absDelta > tol) continue;
+        const rankScore = absDelta + (da.center ? 0.04 : 0);
+        if (!best || rankScore < best.rankScore) best = { targetPos, absDelta, rankScore, anchor: da.key, linePos: sa };
+      }
+    }
+  }
+  return best ? { targetPos: best.targetPos, absDelta: best.absDelta, anchor: best.anchor, linePos: best.linePos } : null;
+}
+
+function collectVisioMatchedAlignGuides(finalX, finalY, w, h, siblings) {
+  if (!Array.isArray(siblings) || siblings.length === 0) return [];
+  const guidesMap = new Map();
+  const mergeGuide = (axis, pos, start, end, anchor, isCenter) => {
+    const k = `${axis}:${Math.round(pos * 2) / 2}`;
+    const prev = guidesMap.get(k);
+    if (!prev) {
+      guidesMap.set(k, { axis, pos, start, end, anchor, isCenter });
+    } else {
+      prev.start = Math.min(prev.start, start);
+      prev.end = Math.max(prev.end, end);
+      if (!isCenter) { prev.isCenter = false; prev.anchor = anchor; }
+    }
+  };
+  const xAs = [['left', finalX, false], ['centerX', finalX + w / 2, true], ['right', finalX + w, false]];
+  const yAs = [['top', finalY, false], ['centerY', finalY + h / 2, true], ['bottom', finalY + h, false]];
+  for (const sib of siblings) {
+    for (const [key, val, isC] of xAs) {
+      for (const sx of [sib.x, sib.x + sib.w / 2, sib.x + sib.w]) {
+        if (Math.abs(val - sx) <= 0.5) mergeGuide('x', sx, Math.min(finalY, sib.y) - 14, Math.max(finalY + h, sib.y + sib.h) + 14, key, isC);
+      }
+    }
+    for (const [key, val, isC] of yAs) {
+      for (const sy of [sib.y, sib.y + sib.h / 2, sib.y + sib.h]) {
+        if (Math.abs(val - sy) <= 0.5) mergeGuide('y', sy, Math.min(finalX, sib.x) - 14, Math.max(finalX + w, sib.x + sib.w) + 14, key, isC);
+      }
+    }
+  }
+  return [...guidesMap.values()];
+}
+
+export function solveVisioEqualSpacingSnap(rawX, rawY, w, h, siblings, axis, tol = 8) {
+  if (!Array.isArray(siblings) || siblings.length < 2) return null;
+  const isY = axis === 'y';
+  const rawP = isY ? rawY : rawX, pSize = isY ? h : w;
+  const rawC = isY ? rawX : rawY, cSize = isY ? w : h;
+  const items = [];
+  for (const sib of siblings) {
+    const sc = isY ? sib.x : sib.y, scSize = isY ? sib.w : sib.h;
+    const overlap = Math.min(rawC + cSize, sc + scSize) - Math.max(rawC, sc);
+    const centerDist = Math.abs((rawC + cSize / 2) - (sc + scSize / 2));
+    if (overlap <= 0 && centerDist > Math.max(cSize, scSize) * 1.15) continue;
+    const sp = isY ? sib.y : sib.x, spSize = isY ? sib.h : sib.w;
+    items.push({ id: sib.id, p: sp, pe: sp + spSize, c: sc, ce: sc + scSize });
+  }
+  if (items.length < 2) return null;
+
+  const prev1 = items.filter((it) => it.pe <= rawP + tol).sort((a, b) => b.pe - a.pe)[0] || null;
+  const next1 = items.filter((it) => it.p >= rawP + pSize - tol).sort((a, b) => a.p - b.p)[0] || null;
+  const cands = [];
+  if (prev1 && next1 && (next1.p - prev1.pe) >= pSize) {
+    const blocked = items.some((m) => m.id !== prev1.id && m.id !== next1.id && m.p >= prev1.pe - 0.5 && m.pe <= next1.p + 0.5);
+    if (!blocked) {
+      const gap = (next1.p - prev1.pe - pSize) / 2, targetP = prev1.pe + gap, absDelta = Math.abs(rawP - targetP);
+      if (absDelta <= tol) cands.push({ targetP, gap, absDelta, mode: 'between' });
+    }
+  }
+  if (prev1) {
+    const prev2 = items.filter((it) => it.id !== prev1.id && it.pe <= prev1.p + 0.5).sort((a, b) => b.pe - a.pe)[0] || null;
+    if (prev2 && prev1.p - prev2.pe >= -0.5) {
+      const refGap = Math.max(0, prev1.p - prev2.pe), targetP = prev1.pe + refGap, absDelta = Math.abs(rawP - targetP);
+      if (absDelta <= tol) cands.push({ targetP, gap: refGap, absDelta, mode: 'after' });
+    }
+  }
+  if (next1) {
+    const next2 = items.filter((it) => it.id !== next1.id && it.p >= next1.pe - 0.5).sort((a, b) => a.p - b.p)[0] || null;
+    if (next2 && next2.p - next1.pe >= -0.5) {
+      const refGap = Math.max(0, next2.p - next1.pe), targetP = next1.p - refGap - pSize, absDelta = Math.abs(rawP - targetP);
+      if (absDelta <= tol) cands.push({ targetP, gap: refGap, absDelta, mode: 'before' });
+    }
+  }
+  if (cands.length === 0) return null;
+
+  cands.sort((a, b) => (a.absDelta - b.absDelta) || (a.mode === 'between' ? -1 : 1));
+  const best = cands[0];
+  const dragNode = { id: '__drag__', p: best.targetP, pe: best.targetP + pSize, c: rawC, ce: rawC + cSize };
+  const rawPairs = [];
+  let curB = dragNode;
+  const seenB = new Set([dragNode.id]);
+  while (curB) {
+    const prv = items.filter((it) => !seenB.has(it.id) && Math.abs((curB.p - it.pe) - best.gap) <= 1)
+      .sort((a, b) => Math.abs((curB.p - a.pe) - best.gap) - Math.abs((curB.p - b.pe) - best.gap))[0];
+    if (!prv) break;
+    seenB.add(prv.id); rawPairs.push({ from: prv, to: curB }); curB = prv;
+  }
+  let curF = dragNode;
+  const seenF = new Set([dragNode.id]);
+  while (curF) {
+    const nxt = items.filter((it) => !seenF.has(it.id) && Math.abs((it.p - curF.pe) - best.gap) <= 1)
+      .sort((a, b) => Math.abs((a.p - curF.pe) - best.gap) - Math.abs((b.p - curF.pe) - best.gap))[0];
+    if (!nxt) break;
+    seenF.add(nxt.id); rawPairs.push({ from: curF, to: nxt }); curF = nxt;
+  }
+  rawPairs.sort((a, b) => a.from.pe - b.from.pe);
+  const segments = rawPairs.map(({ from, to }) => {
+    const ovS = Math.max(from.c, to.c), ovE = Math.min(from.ce, to.ce);
+    const crossMid = ovE > ovS ? (ovS + ovE) / 2 : ((from.c + from.ce) / 2 + (to.c + to.ce) / 2) / 2;
+    return { axis, p1: from.pe, p2: to.p, crossPos: Math.round(crossMid), gap: Math.round((to.p - from.pe) * 10) / 10, fromId: from.id, toId: to.id };
+  });
+  return { targetPos: best.targetP, gap: best.gap, absDelta: best.absDelta, mode: best.mode, segments };
+}
+
+function pickWinningAxisSnap(portCand, spaceCand, alignCand) {
+  const pool = [];
+  if (portCand) pool.push({ kind: 'port', score: portCand.absDelta - 2, targetPos: portCand.targetPos });
+  if (spaceCand) pool.push({ kind: 'spacing', score: spaceCand.absDelta - 0.5, targetPos: spaceCand.targetPos });
+  if (alignCand) pool.push({ kind: 'align', score: alignCand.absDelta, targetPos: alignCand.targetPos });
+  if (pool.length === 0) return null;
+  const order = { port: 0, spacing: 1, align: 2 };
+  pool.sort((a, b) => (a.score - b.score) || (order[a.kind] - order[b.kind]));
+  return pool[0];
+}
+
+export function solveVisioMoveSnap(params = {}) {
+  const rawX = Number(params.rawX) || 0, rawY = Number(params.rawY) || 0;
+  const w = Number(params.w) || 252, h = Number(params.h) || 140;
+  if (params.altKey) {
+    return { x: rawX, y: rawY, dx: 0, dy: 0, snappedX: false, snappedY: false, winnerX: null, winnerY: null, portSnaps: [], alignGuides: [], equalGapsX: [], equalGapsY: [] };
+  }
+  const siblings = Array.isArray(params.siblings) ? params.siblings : [];
+  const portPairs = Array.isArray(params.portPairs) ? params.portPairs : [];
+  const alignTol = params.alignTol ?? 7, spaceTol = params.spaceTol ?? 8, portTol = params.portTol ?? 8;
+
+  const winX = pickWinningAxisSnap(
+    solveVisioPortAxisSnap(rawX, portPairs, 'x', portTol),
+    solveVisioEqualSpacingSnap(rawX, rawY, w, h, siblings, 'x', spaceTol),
+    solveVisioCardEdgeSnap(rawX, w, siblings, 'x', alignTol)
+  );
+  const finalX = winX ? winX.targetPos : rawX;
+
+  const winY = pickWinningAxisSnap(
+    solveVisioPortAxisSnap(rawY, portPairs, 'y', portTol),
+    solveVisioEqualSpacingSnap(finalX, rawY, w, h, siblings, 'y', spaceTol),
+    solveVisioCardEdgeSnap(rawY, h, siblings, 'y', alignTol)
+  );
+  const finalY = winY ? winY.targetPos : rawY;
+
+  const finalSpaceX = solveVisioEqualSpacingSnap(finalX, finalY, w, h, siblings, 'x', 0.5);
+  const finalSpaceY = solveVisioEqualSpacingSnap(finalX, finalY, w, h, siblings, 'y', 0.5);
+  const finalPortX = solveVisioPortAxisSnap(finalX, portPairs, 'x', 0.5);
+  const finalPortY = solveVisioPortAxisSnap(finalY, portPairs, 'y', 0.5);
+
+  const portSnaps = [];
+  if (finalPortX) {
+    for (const m of finalPortX.matches) {
+      portSnaps.push({ axis: 'x', linePos: m.linePos, dragPortX: m.linePos, dragPortY: finalY + m.portOffsetY, peerPortX: m.peerPortX, peerPortY: m.peerPortY, peerNodeId: m.peerNodeId });
+    }
+  }
+  if (finalPortY) {
+    for (const m of finalPortY.matches) {
+      portSnaps.push({ axis: 'y', linePos: m.linePos, dragPortX: finalX + m.portOffsetX, dragPortY: m.linePos, peerPortX: m.peerPortX, peerPortY: m.peerPortY, peerNodeId: m.peerNodeId });
+    }
+  }
+  return {
+    x: finalX, y: finalY, dx: finalX - rawX, dy: finalY - rawY,
+    snappedX: Boolean(winX), snappedY: Boolean(winY),
+    winnerX: winX ? winX.kind : null, winnerY: winY ? winY.kind : null,
+    portSnaps,
+    alignGuides: collectVisioMatchedAlignGuides(finalX, finalY, w, h, siblings),
+    equalGapsX: (finalSpaceX && finalSpaceX.segments.length >= 2) ? finalSpaceX.segments : [],
+    equalGapsY: (finalSpaceY && finalSpaceY.segments.length >= 2) ? finalSpaceY.segments : []
+  };
+}
+
+const WB_SNAP_SOLVER_FNS = [
+  solveVisioPortAxisSnap, solveVisioCardEdgeSnap, collectVisioMatchedAlignGuides,
+  solveVisioEqualSpacingSnap, pickWinningAxisSnap, solveVisioMoveSnap
+];
+
+const WB_LEGACY_SNAP_SCRIPT = [
   "    // 13. 桌面级级联右键菜单",
   "    // ============================================================================",
   "    ",
@@ -171,45 +395,17 @@ export function buildWbSnapRulers() {
   "      const nodes = getActiveNodesList();",
   "      const leadEl = document.getElementById(`card-${leadId}`);",
   "      if (!leadEl) return { x: rawX, y: rawY };",
-  "      const w = leadEl.offsetWidth;",
-  "      const h = leadEl.offsetHeight;",
-  "",
-  "      const TOL = 6;",
-  "      let snapX = rawX;",
-  "      let snapY = rawY;",
-  "      const lines = [];",
-  "",
+  "      const siblings = [];",
   "      nodes.forEach((n) => {",
   "        if (movingIdsSet.has(n.id)) return;",
   "        const el = document.getElementById(`card-${n.id}`);",
-  "        if (!el) return;",
-  "        const ox = el.offsetLeft;",
-  "        const oy = el.offsetTop;",
-  "        const ow = el.offsetWidth;",
-  "        const oh = el.offsetHeight;",
-  "",
-  "        if (Math.abs(rawX - ox) <= TOL) {",
-  "          snapX = ox;",
-  "          lines.push(`<line class=\"vs-align-line\" x1=\"${ox}\" y1=\"${Math.min(rawY, oy) - 12}\" x2=\"${ox}\" y2=\"${Math.max(rawY + h, oy + oh) + 12}\"></line>`);",
-  "        } else if (Math.abs((rawX + w) - (ox + ow)) <= TOL) {",
-  "          snapX = ox + ow - w;",
-  "          lines.push(`<line class=\"vs-align-line\" x1=\"${ox + ow}\" y1=\"${Math.min(rawY, oy) - 12}\" x2=\"${ox + ow}\" y2=\"${Math.max(rawY + h, oy + oh) + 12}\"></line>`);",
-  "        }",
-  "",
-  "        if (Math.abs(rawY - oy) <= TOL) {",
-  "          snapY = oy;",
-  "          lines.push(`<line class=\"vs-align-line\" x1=\"${Math.min(snapX, ox) - 12}\" y1=\"${oy}\" x2=\"${Math.max(snapX + w, ox + ow) + 12}\" y2=\"${oy}\"></line>`);",
-  "        } else if (Math.abs((rawY + h) - (oy + oh)) <= TOL) {",
-  "          snapY = oy + oh - h;",
-  "          lines.push(`<line class=\"vs-align-line\" x1=\"${Math.min(snapX, ox) - 12}\" y1=\"${oy + oh}\" x2=\"${Math.max(snapX + w, ox + ow) + 12}\" y2=\"${oy + oh}\"></line>`);",
-  "        }",
+  "        if (el) siblings.push({ id: n.id, x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight });",
   "      });",
-  "",
-  "      const svg = document.getElementById('snaplines-svg');",
-  "      if (svg) svg.innerHTML = lines.join('');",
-  "      return { x: snapX, y: snapY };",
-  "    }",
-  "",
-  "    // ============================================================================"
-  ].join('\n');
+  "      return solveVisioMoveSnap({ rawX, rawY, w: leadEl.offsetWidth, h: leadEl.offsetHeight, siblings });",
+  "    }"
+].join('\n');
+
+export function buildWbSnapRulers() {
+  const fnsText = WB_SNAP_SOLVER_FNS.map((fn) => fn.toString().replace(/^export\s+/, '')).join('\n\n');
+  return `${WB_LEGACY_SNAP_SCRIPT}\n${fnsText}`;
 }

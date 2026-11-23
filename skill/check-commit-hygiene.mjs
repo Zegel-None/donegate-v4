@@ -14,18 +14,11 @@ import { fileURLToPath } from 'node:url';
 import { readJsonStrict } from './io.mjs';
 
 export const DEFAULT_HYGIENE_BUDGETS = {
-  maxCommitCodeLines: 300,
-  maxCommitFiles: 8,
-  warnEffectiveFileLines: 600,
-  maxEffectiveFileLines: 850,
-  maxFileLines: 1200,
-  warnFunctionLines: 160
+  maxCommitCodeLines: 300, maxCommitFiles: 8, warnEffectiveFileLines: 600,
+  maxEffectiveFileLines: 850, maxFileLines: 1200, warnFunctionLines: 160
 };
 
-const DEFAULT_MAX_RAW_COMMIT_LINES = 650;
-const MIN_DECLARATIVE_BLOCK_LINES = 12;
-const FOLDED_DECLARATIVE_LINES = 6;
-
+const DEFAULT_MAX_RAW_COMMIT_LINES = 650, MIN_DECLARATIVE_BLOCK_LINES = 12, FOLDED_DECLARATIVE_LINES = 6;
 const CODE_EXT_RE = /\.(mjs|cjs|js|ts|tsx|jsx|py|go|rs)$/i;
 const TEST_FILE_RE = /(^|\/)(tests?|__tests__)(\/|$)|\.(test|spec)\.[a-z0-9]+$|(^|\/)check-[a-z0-9-]+\.mjs$/i;
 const FIXTURE_OR_PILOT_RE = /(^|\/)(tests\/|skill\/pilot-|.*-fixtures\.mjs$|skill\/check-commit-hygiene\.mjs$|skill\/check-ai-habits\.mjs$|skill\/check-escapes\.mjs$|skill\/check-module-integrity\.mjs$|skill\/install-hooks\.mjs$)/i;
@@ -48,10 +41,7 @@ const CODE_SLOP_PATTERNS = [
   { name: '空壳未实现异常 (Not implemented)', re: /throw\s+new\s+Error\(\s*['"`](?:not implemented|todo|unimplemented)/i },
   { name: '残留调试断点 (debugger)', re: /^\s*debugger\s*;?\s*$/ },
   { name: '空 catch 静默吞异常', re: /catch\s*(?:\([^)]*\))?\s*\{\s*\}/ },
-  {
-    name: 'AI 懒惰省略注释疑似静默删代码 (existing code / rest unchanged / 其余代码不变)',
-    re: /(?:\/\/|#|\/\*)\s*(?:\.\.\.|…)?\s*(?:(?:existing|unchanged|remaining|previous|rest\s+of(?:\s+the)?)\s+(?:code|implementation|logic|methods?|functions?|file|body|lines?)|omitted\s+for\s+brevity|(?:其余|剩余|原有|上述|中间)(?:代码|逻辑|实现|内容|部分)\s*(?:保持不变|不变|省略|同上|略))/i
-  }
+  { name: 'AI 懒惰省略注释疑似静默删代码 (existing code / rest unchanged / 其余代码不变)', re: /(?:\/\/|#|\/\*)\s*(?:\.\.\.|…)?\s*(?:(?:existing|unchanged|remaining|previous|rest\s+of(?:\s+the)?)\s+(?:code|implementation|logic|methods?|functions?|file|body|lines?)|omitted\s+for\s+brevity|(?:其余|剩余|原有|上述|中间)(?:代码|逻辑|实现|内容|部分)\s*(?:保持不变|不变|省略|同上|略))/i }
 ];
 
 const CONFLICT_MARKER_RE = /^(?:<{7}\s|={7}\s*$|>{7}\s)/;
@@ -84,17 +74,13 @@ function foldPureStringJoinBlocks(rawLines, lineEffective, plainCodeLine, folded
  * 统计有效代码行数（剥离空行与注释）与最大顶层函数过程逻辑行数（对跨 >=12 行模板字面量及纯字符串 .join 数组折算为 <=6 行）
  */
 export function countEffectiveCodeLines(text) {
-  const rawLines = String(text || '').split(/\r?\n/);
-  const n = rawLines.length;
-  const lineEffective = new Array(n).fill(false);
-  const plainCodeLine = new Array(n).fill(false);
-  const foldedLines = new Set();
+  const rawLines = String(text || '').split(/\r?\n/), n = rawLines.length;
+  const lineEffective = new Array(n).fill(false), plainCodeLine = new Array(n).fill(false), foldedLines = new Set();
   const fnSpans = [], modeStack = [];
   let effectiveLines = 0, inBlockComment = false, jsBraceDepth = 0, curFn = null;
 
   for (let li = 0; li < n; li++) {
-    const raw = rawLines[li], trimmed = raw.trim();
-    const topAtStart = modeStack[modeStack.length - 1];
+    const raw = rawLines[li], trimmed = raw.trim(), topAtStart = modeStack[modeStack.length - 1];
     const startsInPlainCode = !inBlockComment && (!topAtStart || topAtStart.kind !== 'tpl');
     plainCodeLine[li] = startsInPlainCode;
     const braceBefore = jsBraceDepth;
@@ -207,17 +193,18 @@ function loadBudgets(projectRoot) {
   if (!existsSync(p)) return base;
   const r = readJsonStrict(p);
   if (!r.ok || !r.value) return base;
+  const v = r.value;
   return {
-    maxCommitCodeLines: Number(r.value.maxCommitCodeLines) || DEFAULT_HYGIENE_BUDGETS.maxCommitCodeLines,
-    maxRawCommitCodeLines: Number(r.value.maxRawCommitCodeLines) || DEFAULT_MAX_RAW_COMMIT_LINES,
-    maxCommitFiles: Number(r.value.maxCommitFiles) || DEFAULT_HYGIENE_BUDGETS.maxCommitFiles,
-    warnEffectiveFileLines: Number(r.value.warnEffectiveFileLines) || DEFAULT_HYGIENE_BUDGETS.warnEffectiveFileLines,
-    maxEffectiveFileLines: Number(r.value.maxEffectiveFileLines) || DEFAULT_HYGIENE_BUDGETS.maxEffectiveFileLines,
-    maxFileLines: Number(r.value.maxFileLines) || DEFAULT_HYGIENE_BUDGETS.maxFileLines,
-    warnFunctionLines: Number(r.value.warnFunctionLines) || DEFAULT_HYGIENE_BUDGETS.warnFunctionLines,
-    maxFunctionLines: Number(r.value.maxFunctionLines) || 0,
-    allowedRootDirs: Array.isArray(r.value.allowedRootDirs) ? r.value.allowedRootDirs.map(String) : [],
-    bannedPatterns: Array.isArray(r.value.bannedPatterns) ? r.value.bannedPatterns : []
+    maxCommitCodeLines: Number(v.maxCommitCodeLines) || DEFAULT_HYGIENE_BUDGETS.maxCommitCodeLines,
+    maxRawCommitCodeLines: Number(v.maxRawCommitCodeLines) || DEFAULT_MAX_RAW_COMMIT_LINES,
+    maxCommitFiles: Number(v.maxCommitFiles) || DEFAULT_HYGIENE_BUDGETS.maxCommitFiles,
+    warnEffectiveFileLines: Number(v.warnEffectiveFileLines) || DEFAULT_HYGIENE_BUDGETS.warnEffectiveFileLines,
+    maxEffectiveFileLines: Number(v.maxEffectiveFileLines) || DEFAULT_HYGIENE_BUDGETS.maxEffectiveFileLines,
+    maxFileLines: Number(v.maxFileLines) || DEFAULT_HYGIENE_BUDGETS.maxFileLines,
+    warnFunctionLines: Number(v.warnFunctionLines) || DEFAULT_HYGIENE_BUDGETS.warnFunctionLines,
+    maxFunctionLines: Number(v.maxFunctionLines) || 0,
+    allowedRootDirs: Array.isArray(v.allowedRootDirs) ? v.allowedRootDirs.map(String) : [],
+    bannedPatterns: Array.isArray(v.bannedPatterns) ? v.bannedPatterns : []
   };
 }
 
@@ -230,22 +217,17 @@ function loadActiveContractScopes(projectRoot) {
     const r = readJsonStrict(join(cDir, e.name, 'contract.json'));
     if (!r.ok || !r.value || r.value.retired) continue;
     for (const s of (Array.isArray(r.value.scope) ? r.value.scope : [])) {
-      if (typeof s === 'string' && s.trim()) {
-        scopes.push(s.trim().replace(/\\/g, '/').replace(/^\.\//, ''));
-      }
+      if (typeof s === 'string' && s.trim()) scopes.push(s.trim().replace(/\\/g, '/').replace(/^\.\//, ''));
     }
   }
   return scopes;
 }
 
-function isClaimedByScopes(relPath, scopes) {
-  return scopes.some((s) => (s.endsWith('/') ? relPath.startsWith(s) : (relPath === s || relPath.startsWith(s + '/'))));
-}
+const isClaimedByScopes = (relPath, scopes) => scopes.some((s) => (s.endsWith('/') ? relPath.startsWith(s) : (relPath === s || relPath.startsWith(s + '/'))));
 
 function listUntrackedFiles(projectRoot) {
   const r = spawnSync('git', ['-C', projectRoot, '-c', 'core.quotepath=false', 'ls-files', '--others', '--exclude-standard'], { encoding: 'utf8' });
-  if (r.status !== 0) return [];
-  return (r.stdout || '').split(/\r?\n/).map((l) => l.trim().replace(/\\/g, '/')).filter(Boolean);
+  return r.status === 0 ? (r.stdout || '').split(/\r?\n/).map((l) => l.trim().replace(/\\/g, '/')).filter(Boolean) : [];
 }
 
 export function cleanScratchDir(projectRoot) {
@@ -261,39 +243,22 @@ export function cleanScratchDir(projectRoot) {
 }
 
 export function quarantineUnclaimedFiles(projectRoot) {
-  const budgets = loadBudgets(projectRoot);
-  const allowedSet = new Set(budgets.allowedRootDirs);
-  const scopes = loadActiveContractScopes(projectRoot);
-  const untracked = listUntrackedFiles(projectRoot);
-  const targets = untracked.filter((p) => {
+  const budgets = loadBudgets(projectRoot), allowedSet = new Set(budgets.allowedRootDirs), scopes = loadActiveContractScopes(projectRoot);
+  const targets = listUntrackedFiles(projectRoot).filter((p) => {
     const seg0 = p.includes('/') ? p.split('/')[0] : null;
     if (seg0 && ROGUE_ROOT_DIR_RE.test(seg0) && !allowedSet.has(seg0)) return true;
     if (/\.(bak|orig|tmp|swp)$/i.test(p) || /(?:_copy|-copy|_backup)\./i.test(p)) return true;
-    if (scopes.length > 0 && CODE_EXT_RE.test(p) && !TEST_FILE_RE.test(p) && !ROOT_CONFIG_FILE_RE.test(p) && !isClaimedByScopes(p, scopes)) {
-      return true;
-    }
-    return false;
+    return scopes.length > 0 && CODE_EXT_RE.test(p) && !TEST_FILE_RE.test(p) && !ROOT_CONFIG_FILE_RE.test(p) && !isClaimedByScopes(p, scopes);
   });
-
   if (targets.length === 0) return { moved: [], batchDir: null };
-  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-  const qRoot = join(projectRoot, '.donegate', 'quarantine');
-  const batchDir = join(qRoot, stamp);
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-'), qRoot = join(projectRoot, '.donegate', 'quarantine'), batchDir = join(qRoot, stamp);
   mkdirSync(batchDir, { recursive: true });
-  const moved = [];
-  const nowIso = new Date().toISOString();
+  const moved = [], nowIso = new Date().toISOString();
   for (const rel of targets) {
-    const src = join(projectRoot, rel);
+    const src = join(projectRoot, rel), dst = join(batchDir, rel);
     if (!existsSync(src)) continue;
-    const dst = join(batchDir, rel);
-    mkdirSync(dirname(dst), { recursive: true });
-    renameSync(src, dst);
-    moved.push(rel);
-    appendFileSync(join(qRoot, 'manifest.jsonl'), JSON.stringify({
-      at: nowIso,
-      from: rel,
-      quarantinePath: `.donegate/quarantine/${stamp}/${rel}`
-    }) + '\n', 'utf8');
+    mkdirSync(dirname(dst), { recursive: true }); renameSync(src, dst); moved.push(rel);
+    appendFileSync(join(qRoot, 'manifest.jsonl'), JSON.stringify({ at: nowIso, from: rel, quarantinePath: `.donegate/quarantine/${stamp}/${rel}` }) + '\n', 'utf8');
   }
   return { moved, batchDir: `.donegate/quarantine/${stamp}` };
 }
@@ -305,100 +270,74 @@ function parseUnifiedDiff(diffText) {
     if (rawLine.startsWith('diff --git ')) {
       const m = rawLine.match(/^diff --git a\/(.+?) b\/(.+)$/);
       cur = { path: m ? m[2].trim() : null, isNew: false, isDeleted: false, isRename: false, added: [], removed: [] };
-      all.push(cur);
-      continue;
+      all.push(cur); continue;
     }
-    if (!cur) continue;
-    if (rawLine.startsWith('new file mode ')) { cur.isNew = true; continue; }
-    if (rawLine.startsWith('deleted file mode ')) { cur.isDeleted = true; continue; }
-    if (rawLine.startsWith('rename to ')) { cur.isRename = true; cur.path = rawLine.slice(10).trim(); continue; }
-    if (rawLine.startsWith('+++ b/')) { cur.path = rawLine.slice(6).trim(); continue; }
-    if (rawLine.startsWith('+++ /dev/null')) { cur.isDeleted = true; continue; }
-    if (rawLine.startsWith('--- ') || rawLine.startsWith('@@ ')) continue;
-    if (rawLine.startsWith('+')) cur.added.push(rawLine.slice(1));
+    if (!cur || rawLine.startsWith('--- ') || rawLine.startsWith('@@ ')) continue;
+    if (rawLine.startsWith('new file mode ')) cur.isNew = true;
+    else if (rawLine.startsWith('deleted file mode ') || rawLine.startsWith('+++ /dev/null')) cur.isDeleted = true;
+    else if (rawLine.startsWith('rename to ')) { cur.isRename = true; cur.path = rawLine.slice(10).trim(); }
+    else if (rawLine.startsWith('+++ b/')) cur.path = rawLine.slice(6).trim();
+    else if (rawLine.startsWith('+')) cur.added.push(rawLine.slice(1));
     else if (rawLine.startsWith('-')) cur.removed.push(rawLine.slice(1));
   }
-  return {
-    activeFiles: all.filter((f) => f.path && !f.isDeleted),
-    deletedFiles: all.filter((f) => f.path && f.isDeleted)
-  };
+  return { activeFiles: all.filter((f) => f.path && !f.isDeleted), deletedFiles: all.filter((f) => f.path && f.isDeleted) };
 }
 
-function checkAllowComment(line) {
+function applyAllowOrFail(line, p, rulePrefix, ruleKey, failMsg, ctx) {
   const m = line.match(ALLOW_MARKER_RE);
-  if (!m) return { allowed: false, abuse: false, reason: '' };
+  if (!m) { ctx.fails.push(failMsg); return; }
   const reason = m[1].trim();
   if (reason.length < 6 || /^(ok|pass|temp|skip|ignore|todo|允许|跳过|豁免)$/i.test(reason)) {
-    return { allowed: false, abuse: true, reason };
+    ctx.abuses.push(`${rulePrefix} ${p} 逃生口 dg-allow 缺少具体理由（退 2）：${line.trim()}`);
+  } else {
+    ctx.bypasses.push({ rule: ruleKey, file: p, reason });
   }
-  return { allowed: true, abuse: false, reason };
 }
 
 function auditCodeFileRules(f, p, absFile, isFixture, isTestFile, ctx) {
-  const { files, compiledBanned, budgetBypassed, fails, abuses, bypasses } = ctx;
   if (isTestFile) {
     for (const line of f.added) {
       if (isFixture && /^\s*(?:check|t|writeFileSync|\{ name:)/.test(line)) continue;
       const isCommentLine = /^\s*(?:\/\/|\*|\/\*|#)/.test(line);
       for (const pat of TEST_CHEAT_PATTERNS) {
-        if (isCommentLine && !pat.name.includes('静态检查强行豁免')) continue;
-        if (pat.re.test(line)) {
-          const al = checkAllowComment(line);
-          if (al.abuse) abuses.push(`C2 ${p} 逃生口 dg-allow 缺少具体理由（退 2）：${line.trim()}`);
-          else if (al.allowed) bypasses.push({ rule: `C2:${pat.name}`, file: p, reason: al.reason });
-          else fails.push(`C2 测试反作弊拦截 [${pat.name}] (${p})：${line.trim().slice(0, 100)}`);
+        if ((!isCommentLine || pat.name.includes('静态检查强行豁免')) && pat.re.test(line)) {
+          applyAllowOrFail(line, p, 'C2', `C2:${pat.name}`, `C2 测试反作弊拦截 [${pat.name}] (${p})：${line.trim().slice(0, 100)}`, ctx);
         }
       }
     }
     if (!f.isNew) {
       const addedAsserts = f.added.filter((l) => ASSERT_TOKEN_RE.test(l)).length;
       const removedAsserts = f.removed.filter((l) => ASSERT_TOKEN_RE.test(l)).length;
-      if (removedAsserts > addedAsserts && !files.some((x) => x.isNew && x.path.startsWith('decisions/')) && !budgetBypassed) {
-        fails.push(`C2 疑似删断言凑绿 (${p})：删除了 ${removedAsserts} 处断言但仅新增 ${addedAsserts} 处（确需废弃无效断言请同步新增 decisions/ 记录说明）`);
+      if (removedAsserts > addedAsserts && !ctx.files.some((x) => x.isNew && x.path.startsWith('decisions/')) && !ctx.budgetBypassed) {
+        ctx.fails.push(`C2 疑似删断言凑绿 (${p})：删除了 ${removedAsserts} 处断言但仅新增 ${addedAsserts} 处（确需废弃无效断言请同步新增 decisions/ 记录说明）`);
       }
     }
   }
-
   if (!isFixture) {
     const isConcreteAdapter = /^skill\/adapters\/(?!_)[^/]+\.mjs$/.test(p);
     if (isConcreteAdapter && existsSync(absFile)) {
       const adpLines = readFileSync(absFile, 'utf8').split(/\r?\n/).length;
-      if (adpLines > 90) fails.push(`C6 具体适配器行数超限 (${p})：当前 ${adpLines} 行 > 上限 90 行（请复用 ./_shared.mjs 的 runAdapter）`);
+      if (adpLines > 90) ctx.fails.push(`C6 具体适配器行数超限 (${p})：当前 ${adpLines} 行 > 上限 90 行（请复用 ./_shared.mjs 的 runAdapter）`);
     }
     for (const line of f.added) {
       if (/^\s*(?:\/\/|\*|\/\*|#)/.test(line)) continue;
       if (isConcreteAdapter && /from\s+['"](?:node:)?(?:crypto|child_process)['"]/.test(line)) {
-        const al = checkAllowComment(line);
-        if (al.abuse) abuses.push(`C6 ${p} 逃生口 dg-allow 缺少具体理由（退 2）：${line.trim()}`);
-        else if (al.allowed) bypasses.push({ rule: 'C6:adapter-primitive', file: p, reason: al.reason });
-        else fails.push(`C6 反手搓拦截 (${p})：具体适配器禁止直引 node:crypto 或 node:child_process，请调 ./_shared.mjs → ${line.trim().slice(0, 90)}`);
+        applyAllowOrFail(line, p, 'C6', 'C6:adapter-primitive', `C6 反手搓拦截 (${p})：具体适配器禁止直引 node:crypto 或 node:child_process，请调 ./_shared.mjs → ${line.trim().slice(0, 90)}`, ctx);
       }
-      if (/^(?:runner|skill)\/.*\.mjs$/.test(p) && p !== 'skill/hash.mjs' && p !== 'skill/adapters/_shared.mjs' &&
-          /\bcreateHash\s*\(\s*['"]sha256['"]\s*\)/.test(line)) {
-        const al = checkAllowComment(line);
-        if (al.abuse) abuses.push(`C6 ${p} 逃生口 dg-allow 缺少具体理由（退 2）：${line.trim()}`);
-        else if (al.allowed) bypasses.push({ rule: 'C6:dup-sha256', file: p, reason: al.reason });
-        else fails.push(`C6 反手搓拦截 (${p})：禁止重复手搓 createHash('sha256')，请复用 skill/hash.mjs 的 sha256() → ${line.trim().slice(0, 90)}`);
+      if (/^(?:runner|skill)\/.*\.mjs$/.test(p) && p !== 'skill/hash.mjs' && p !== 'skill/adapters/_shared.mjs' && /\bcreateHash\s*\(\s*['"]sha256['"]\s*\)/.test(line)) {
+        applyAllowOrFail(line, p, 'C6', 'C6:dup-sha256', `C6 反手搓拦截 (${p})：禁止重复手搓 createHash('sha256')，请复用 skill/hash.mjs 的 sha256() → ${line.trim().slice(0, 90)}`, ctx);
       }
-      for (const bp of compiledBanned) {
-        if ((bp.pathRe && !bp.pathRe.test(p)) || (bp.excludeRe && bp.excludeRe.test(p)) || !bp.re.test(line)) continue;
-        const al = checkAllowComment(line);
-        if (al.abuse) abuses.push(`C6 ${p} 逃生口 dg-allow 缺少具体理由（退 2）：${line.trim()}`);
-        else if (al.allowed) bypasses.push({ rule: `C6:${bp.id}`, file: p, reason: al.reason });
-        else fails.push(`C6 公共库防手搓拦截 [${bp.id}] (${p})：${bp.message} → ${line.trim().slice(0, 90)}`);
+      for (const bp of ctx.compiledBanned) {
+        if ((!bp.pathRe || bp.pathRe.test(p)) && (!bp.excludeRe || !bp.excludeRe.test(p)) && bp.re.test(line)) {
+          applyAllowOrFail(line, p, 'C6', `C6:${bp.id}`, `C6 公共库防手搓拦截 [${bp.id}] (${p})：${bp.message} → ${line.trim().slice(0, 90)}`, ctx);
+        }
       }
     }
   }
-
   if (!isTestFile && !isFixture) {
     for (const line of f.added) {
       for (const pat of CODE_SLOP_PATTERNS) {
-        if (pat.re.test(line)) {
-          const al = checkAllowComment(line);
-          if (al.abuse) abuses.push(`C3 ${p} 逃生口 dg-allow 缺少具体理由（退 2）：${line.trim()}`);
-          else if (al.allowed) bypasses.push({ rule: `C3:${pat.name}`, file: p, reason: al.reason });
-          else fails.push(`C3 源码反空壳拦截 [${pat.name}] (${p})：${line.trim().slice(0, 100)}`);
-        }
+        if (pat.re.test(line)) applyAllowOrFail(line, p, 'C3', `C3:${pat.name}`, `C3 源码反空壳拦截 [${pat.name}] (${p})：${line.trim().slice(0, 100)}`, ctx);
       }
     }
   }
@@ -410,14 +349,11 @@ export function auditCommitDiff(projectRoot, opts = {}) {
     ? ['-C', projectRoot, '-c', 'core.quotepath=false', 'diff', '--unified=0', opts.range]
     : ['-C', projectRoot, '-c', 'core.quotepath=false', 'diff', '--cached', '--unified=0'];
   const diffR = spawnSync('git', gitArgs, { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
-  if (diffR.status !== 0) {
-    return { exitCode: 3, fails: [`无法读取 git diff (${mode})：${diffR.stderr || ''}`], warnings: [], bypasses: [] };
-  }
+  if (diffR.status !== 0) return { exitCode: 3, fails: [`无法读取 git diff (${mode})：${diffR.stderr || ''}`], warnings: [], bypasses: [] };
 
   const budgets = { ...loadBudgets(projectRoot), ...(opts.budgets || {}) };
   const maxRawCommitLines = Number(budgets.maxRawCommitCodeLines) || DEFAULT_MAX_RAW_COMMIT_LINES;
-  const allowedRootSet = new Set(budgets.allowedRootDirs || []);
-  const activeScopes = loadActiveContractScopes(projectRoot);
+  const allowedRootSet = new Set(budgets.allowedRootDirs || []), activeScopes = loadActiveContractScopes(projectRoot);
   const { activeFiles: files, deletedFiles } = parseUnifiedDiff(diffR.stdout || '');
   const fails = [], warnings = [], abuses = [], bypasses = [], compiledBanned = [];
 
@@ -445,10 +381,8 @@ export function auditCommitDiff(projectRoot, opts = {}) {
   }
 
   let codeFilesCount = 0, codeAddedLines = 0, budgetBypassed = false;
-  const allCodeAdded = [];
-  const deletedCodeFiles = deletedFiles.filter((f) => CODE_EXT_RE.test(f.path.replace(/\\/g, '/')));
-  const deletedCodeLines = deletedCodeFiles.reduce((s, f) => s + f.removed.length, 0);
-  const allCodeRemoved = deletedCodeFiles.flatMap((f) => f.removed);
+  const allCodeAdded = [], deletedCodeFiles = deletedFiles.filter((f) => CODE_EXT_RE.test(f.path.replace(/\\/g, '/')));
+  const deletedCodeLines = deletedCodeFiles.reduce((s, f) => s + f.removed.length, 0), allCodeRemoved = deletedCodeFiles.flatMap((f) => f.removed);
   const envBudgetBypass = typeof opts.budgetBypassReason === 'string' ? opts.budgetBypassReason : (process.env.DG_ALLOW_COMMIT_BUDGET || '');
   if (envBudgetBypass !== '') {
     const cleanReason = envBudgetBypass.trim();
@@ -536,44 +470,89 @@ export function auditCommitDiff(projectRoot, opts = {}) {
   return { exitCode: fails.length > 0 ? 1 : 0, fails, warnings, bypasses, stats };
 }
 
+function runExtendedV41Cases(makeRepo, stage, commit, t) {
+  const dSplit = makeRepo('relocated-split', true);
+  const origLines = Array.from({ length: 330 }, (_, i) => `  const stepValue${i} = input + ${i * 3 + 100};`).join('\n');
+  writeFileSync(join(dSplit, 'src/monolith.mjs'), `export function runPipeline(input) {\n${origLines}\n  return stepValue329;\n}\n`);
+  commit(dSplit, 'seed-monolith');
+  const partA = Array.from({ length: 170 }, (_, i) => `  const stepValue${i} = input + ${i * 3 + 100};`).join('\n');
+  const partB = Array.from({ length: 160 }, (_, i) => `  const stepValue${i + 170} = input + ${(i + 170) * 3 + 100};`).join('\n');
+  writeFileSync(join(dSplit, 'src/monolith.mjs'), `import { runFirst } from './stage-first.mjs';\nimport { runSecond } from './stage-second.mjs';\nexport const runPipeline = (input) => runSecond(runFirst(input));\n`);
+  writeFileSync(join(dSplit, 'src/stage-first.mjs'), `export function runFirst(input) {\n${partA}\n  return stepValue169;\n}\n`);
+  writeFileSync(join(dSplit, 'src/stage-second.mjs'), `export function runSecond(input) {\n${partB}\n  return stepValue329;\n}\n`);
+  stage(dSplit);
+  const rSplit = auditCommitDiff(dSplit, { budgetBypassReason: '' });
+  t('正样本 (C1 重定位拆分净增豁免)：+339/-333 拆分子函数与子模块（净增仅数行）→ 平滑放行退 0',
+    rSplit.exitCode === 0 && rSplit.stats.codeAdded > 300 && rSplit.stats.relocatedCodeLines >= 320 && rSplit.stats.netNewCodeLines <= 20, rSplit.fails.join('；'));
+
+  const dBloat = makeRepo('net-bloat');
+  writeFileSync(join(dBloat, 'src/seed.mjs'), Array.from({ length: 10 }, (_, i) => `export const oldItem${i} = ${i + 1000};`).join('\n') + '\n');
+  commit(dBloat, 'seed-10');
+  writeFileSync(join(dBloat, 'src/seed.mjs'), Array.from({ length: 320 }, (_, i) => `export const brandNewFeatureLine${i} = ${i * 7 + 99};`).join('\n') + '\n');
+  stage(dBloat);
+  const rBloat = auditCommitDiff(dBloat, { budgetBypassReason: '' });
+
+  const dCap = makeRepo('raw-cap');
+  const capBody = Array.from({ length: 660 }, (_, i) => `  const movedStmt${i} = base + ${i + 10000};`).join('\n');
+  writeFileSync(join(dCap, 'src/giant.mjs'), `export function giant(base) {\n${capBody}\n}\n`);
+  commit(dCap, 'seed-giant');
+  writeFileSync(join(dCap, 'src/giant.mjs'), 'export const giant = () => 0;\n');
+  writeFileSync(join(dCap, 'src/relocated.mjs'), `export function relocated(base) {\n${capBody}\n}\n`);
+  stage(dCap);
+  const rCap = auditCommitDiff(dCap, { budgetBypassReason: '' });
+  t('必红样本 10 (C1 净增与 650 硬顶双守卫)：+320/-10 新代码堆砌及 +663/-662 超 650 原始硬顶均被拦截 → 必红退 1',
+    rBloat.exitCode === 1 && rBloat.fails.some((f) => f.includes('加行数超预算')) &&
+    rCap.exitCode === 1 && rCap.fails.some((f) => f.includes('触发原始硬顶')), [...rBloat.fails, ...rCap.fails].join('；'));
+
+  const dDecl = makeRepo('decl-fn');
+  const htmlTpl = Array.from({ length: 190 }, (_, i) => `  <div class="row-${i}"><span>\${title}</span></div>`).join('\n');
+  const joinArr = Array.from({ length: 175 }, (_, i) => `    '.item-${i} { display: flex; }',`).join('\n');
+  const declSrc = ['export function renderWorkbenchView(title) {', '  const safe = String(title || "");', '  const tpl = String.raw`', htmlTpl, '  `;', '  const styles = [', joinArr, "  ].join('\\n');", '  return safe + tpl + styles;', '}'].join('\n') + '\n';
+  const mDecl = countEffectiveCodeLines(declSrc);
+  writeFileSync(join(dDecl, 'src/view.mjs'), declSrc); stage(dDecl);
+  const rDecl = auditCommitDiff(dDecl, { budgetBypassReason: '', budgets: { maxCommitCodeLines: 500 } });
+  t('正样本 (C1c 声明式多行模板折算)：含 190 行 String.raw 模板与 175 行 .join 数组函数折算 <=20 逻辑行零误报',
+    mDecl.maxFnLines <= 20 && rDecl.exitCode === 0 && !rDecl.warnings.some((w) => w.includes('V8 内联预警')), `maxFnLines=${mDecl.maxFnLines}`);
+
+  const dProc = makeRepo('proc-fn');
+  const procStmts = Array.from({ length: 175 }, (_, i) => `  if (acc > ${i}) { acc += (${i} % 3) + 1; }`).join('\n');
+  const procSrc = `export function heavyProceduralLoop(seed) {\n  let acc = seed;\n${procStmts}\n  return acc;\n}\n`;
+  const mProc = countEffectiveCodeLines(procSrc);
+  writeFileSync(join(dProc, 'src/proc.mjs'), procSrc); stage(dProc);
+  const rProcWarn = auditCommitDiff(dProc, { budgetBypassReason: '' });
+  const rProcBlock = auditCommitDiff(dProc, { budgetBypassReason: '', budgets: { maxFunctionLines: 160 } });
+  t('必红样本 11 (C1c 过程式长函数预警与拦截)：>160 行真实语句分支长函数触发 V8 预警并在硬顶下退 1 → 必红',
+    mProc.maxFnLines > 160 && rProcWarn.warnings.some((w) => w.includes('V8 内联预警')) &&
+    rProcBlock.exitCode === 1 && rProcBlock.fails.some((f) => f.includes('单函数过程逻辑超限')));
+}
+
 function runRedSelfTest() {
   const tmp = mkdtempSync(join(tmpdir(), 'dg-hygiene-red-'));
   let bad = 0;
-  const t = (label, cond, detail = '') => {
-    console.log('  ' + (cond ? '✓' : '✗') + ' ' + label + (!cond && detail ? ' → ' + detail : ''));
-    if (!cond) bad++;
-  };
+  const t = (label, cond, detail = '') => { console.log('  ' + (cond ? '✓' : '✗') + ' ' + label + (!cond && detail ? ' → ' + detail : '')); if (!cond) bad++; };
   const stage = (d) => spawnSync('git', ['-C', d, 'add', '.']);
   const commit = (d, m) => { stage(d); spawnSync('git', ['-C', d, '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', m]); };
   const makeRepo = (name, withContract = false) => {
     const d = join(tmp, name);
     mkdirSync(join(d, 'src'), { recursive: true }); mkdirSync(join(d, 'tests'), { recursive: true }); mkdirSync(join(d, 'decisions'), { recursive: true });
-    if (withContract) {
-      mkdirSync(join(d, 'contracts/c1'), { recursive: true });
-      writeFileSync(join(d, 'contracts/c1/contract.json'), JSON.stringify({ id: 'c1', scope: ['src/'], obligations: [] }));
-    }
-    writeFileSync(join(d, '.gitignore'), '.donegate/\n');
-    writeFileSync(join(d, 'src/app.mjs'), 'export const run = (x) => x + 1;\n');
+    if (withContract) { mkdirSync(join(d, 'contracts/c1'), { recursive: true }); writeFileSync(join(d, 'contracts/c1/contract.json'), JSON.stringify({ id: 'c1', scope: ['src/'], obligations: [] })); }
+    writeFileSync(join(d, '.gitignore'), '.donegate/\n'); writeFileSync(join(d, 'src/app.mjs'), 'export const run = (x) => x + 1;\n');
     writeFileSync(join(d, 'tests/app.test.mjs'), 'import { expect, it } from "vitest";\nit("ok", () => {\n  expect(1 + 1).toBe(2);\n  expect(2 + 2).toBe(4);\n});\n');
     writeFileSync(join(d, 'decisions/2026-11-21-01-init.md'), '# init\n');
     spawnSync('git', ['-C', d, 'init', '-q']); spawnSync('git', ['-C', d, 'config', 'user.email', 't@local']); spawnSync('git', ['-C', d, 'config', 'user.name', 'T']);
-    commit(d, 'base');
-    return d;
+    commit(d, 'base'); return d;
   };
 
   try {
     const dGood = makeRepo('good', true);
     const richComments = Array.from({ length: 520 }, (_, i) => `// 详尽设计注释第 ${i} 行（不计入有效代码行上限）`).join('\n');
-    writeFileSync(join(dGood, 'src/documented.mjs'), richComments + '\nexport const documentedApi = (x) => x * 2;\n');
-    commit(dGood, 'seed-doc');
-    writeFileSync(join(dGood, 'src/documented.mjs'), richComments + '\nexport const documentedApi = (x) => x * 2;\nexport const nextApi = (x) => x + 3;\n');
-    stage(dGood);
+    writeFileSync(join(dGood, 'src/documented.mjs'), richComments + '\nexport const documentedApi = (x) => x * 2;\n'); commit(dGood, 'seed-doc');
+    writeFileSync(join(dGood, 'src/documented.mjs'), richComments + '\nexport const documentedApi = (x) => x * 2;\nexport const nextApi = (x) => x + 3;\n'); stage(dGood);
     const rGood = auditCommitDiff(dGood, { recordBypasses: false, budgetBypassReason: '' });
     t('好样本：有效代码行智能剥离 520 行注释（总 523 行但仅 2 有效行）→ 退 0 不误伤', rGood.exitCode === 0, rGood.fails.join('；'));
 
     const dBig = makeRepo('big');
-    writeFileSync(join(dBig, 'src/huge.mjs'), Array.from({ length: 320 }, (_, i) => `export const v${i} = ${i};`).join('\n') + '\n');
-    stage(dBig);
+    writeFileSync(join(dBig, 'src/huge.mjs'), Array.from({ length: 320 }, (_, i) => `export const v${i} = ${i};`).join('\n') + '\n'); stage(dBig);
     const rBig = auditCommitDiff(dBig, { budgetBypassReason: '' });
     t('必红样本 1 (C1)：单次提交超 300 行代码 → 必红退 1', rBig.exitCode === 1 && rBig.fails.some((f) => f.includes('加行数超预算')));
 
@@ -584,83 +563,57 @@ function runRedSelfTest() {
     t('必红样本 2 (C1)：单次提交跨 9 个代码文件 → 必红退 1', rMany.exitCode === 1 && rMany.fails.some((f) => f.includes('涉及源码文件数超预算')));
 
     const dSkip = makeRepo('skip');
-    writeFileSync(join(dSkip, 'tests/app.test.mjs'), 'it.skip("broken", () => { expect(true).toBe(true); });\n');
-    stage(dSkip);
+    writeFileSync(join(dSkip, 'tests/app.test.mjs'), 'it.skip("broken", () => { expect(true).toBe(true); });\n'); stage(dSkip);
     const rSkip = auditCommitDiff(dSkip, { budgetBypassReason: '' });
-    t('必红样本 3 (C2)：测试加 it.skip / 恒真断言 / 净删断言 → 必红退 1',
-      rSkip.exitCode === 1 && rSkip.fails.some((f) => f.includes('跳过用例')) && rSkip.fails.some((f) => f.includes('疑似删断言')));
+    t('必红样本 3 (C2)：测试加 it.skip / 恒真断言 / 净删断言 → 必红退 1', rSkip.exitCode === 1 && rSkip.fails.some((f) => f.includes('跳过用例')) && rSkip.fails.some((f) => f.includes('疑似删断言')));
 
     const dSlop = makeRepo('slop');
-    writeFileSync(join(dSlop, 'src/app.mjs'), 'export function f() {\n  // TODO: finish later\n  try { work(); } catch (e) {}\n}\n');
-    stage(dSlop);
+    writeFileSync(join(dSlop, 'src/app.mjs'), 'export function f() {\n  // TODO: finish later\n  try { work(); } catch (e) {}\n}\n'); stage(dSlop);
     const rSlop = auditCommitDiff(dSlop, { budgetBypassReason: '' });
-    t('必红样本 4 (C3)：源码留 TODO 占位与空 catch {} 吞错 → 必红退 1',
-      rSlop.exitCode === 1 && rSlop.fails.some((f) => f.includes('未完成占位符')) && rSlop.fails.some((f) => f.includes('空 catch')));
+    t('必红样本 4 (C3)：源码留 TODO 占位与空 catch {} 吞错 → 必红退 1', rSlop.exitCode === 1 && rSlop.fails.some((f) => f.includes('未完成占位符')) && rSlop.fails.some((f) => f.includes('空 catch')));
 
     const dElide = makeRepo('elide');
-    writeFileSync(join(dElide, 'src/app.mjs'), 'export function f() {\n  // ... existing code ...\n}\n<<<<<<< HEAD\n');
-    stage(dElide);
+    writeFileSync(join(dElide, 'src/app.mjs'), 'export function f() {\n  // ... existing code ...\n}\n<<<<<<< HEAD\n'); stage(dElide);
     const rElide = auditCommitDiff(dElide, { budgetBypassReason: '' });
-    t('必红样本 5 (C3b/C3c)：小模型写 // ... existing code ... 省略删码与冲突标记残留 → 必红退 1',
-      rElide.exitCode === 1 && rElide.fails.some((f) => f.includes('懒惰省略')) && rElide.fails.some((f) => f.includes('合并冲突标记')));
+    t('必红样本 5 (C3b/C3c)：小模型写 // ... existing code ... 省略删码与冲突标记残留 → 必红退 1', rElide.exitCode === 1 && rElide.fails.some((f) => f.includes('懒惰省略')) && rElide.fails.some((f) => f.includes('合并冲突标记')));
 
     const dMess = makeRepo('mess');
-    writeFileSync(join(dMess, 'decisions/2026-11-21-无序号补记.md'), '# bad order\n');
-    writeFileSync(join(dMess, 'src/plan_v2.md'), '# draft\n');
-    writeFileSync(join(dMess, 'src/logic-a.mjs'), 'export const sliceA = 1;\n');
-    stage(dMess);
+    writeFileSync(join(dMess, 'decisions/2026-11-21-无序号补记.md'), '# bad order\n'); writeFileSync(join(dMess, 'src/plan_v2.md'), '# draft\n'); writeFileSync(join(dMess, 'src/logic-a.mjs'), 'export const sliceA = 1;\n'); stage(dMess);
     const rMess = auditCommitDiff(dMess, { budgetBypassReason: '' });
-    t('必红样本 6 (C4)：同日无序号决策记录、_v2 平行草稿与 logic-a.mjs 机械字母切片 → 必红退 1',
-      rMess.exitCode === 1 && rMess.fails.some((f) => f.includes('必须加序号前缀')) && rMess.fails.some((f) => f.includes('版本号后缀')) && rMess.fails.some((f) => f.includes('禁止机械按字母')));
+    t('必红样本 6 (C4)：同日无序号决策记录、_v2 平行草稿与 logic-a.mjs 机械字母切片 → 必红退 1', rMess.exitCode === 1 && rMess.fails.some((f) => f.includes('必须加序号前缀')) && rMess.fails.some((f) => f.includes('版本号后缀')) && rMess.fails.some((f) => f.includes('禁止机械按字母')));
 
     const dUnclaimed = makeRepo('unclaimed', true);
-    mkdirSync(join(dUnclaimed, '_gh-docs'), { recursive: true });
-    writeFileSync(join(dUnclaimed, '_gh-docs/draft.md'), '# rogue\n');
-    mkdirSync(join(dUnclaimed, 'extra'), { recursive: true });
-    writeFileSync(join(dUnclaimed, 'extra/rogue.mjs'), 'export const z = 1;\n');
+    mkdirSync(join(dUnclaimed, '_gh-docs'), { recursive: true }); writeFileSync(join(dUnclaimed, '_gh-docs/draft.md'), '# rogue\n');
+    mkdirSync(join(dUnclaimed, 'extra'), { recursive: true }); writeFileSync(join(dUnclaimed, 'extra/rogue.mjs'), 'export const z = 1;\n');
     spawnSync('git', ['-C', dUnclaimed, 'add', 'extra/rogue.mjs']);
     const rUnclaimed = auditCommitDiff(dUnclaimed, { budgetBypassReason: '' });
-    t('必红样本 7 (C5)：根级野目录 _gh-docs 与未被契约 scope 认领的新源码 → 必红退 1',
-      rUnclaimed.exitCode === 1 && rUnclaimed.fails.some((f) => f.includes('野目录')) && rUnclaimed.fails.some((f) => f.includes('未被任何活跃契约')));
+    t('必红样本 7 (C5)：根级野目录 _gh-docs 与未被契约 scope 认领的新源码 → 必红退 1', rUnclaimed.exitCode === 1 && rUnclaimed.fails.some((f) => f.includes('野目录')) && rUnclaimed.fails.some((f) => f.includes('未被任何活跃契约')));
 
     const qRes = quarantineUnclaimedFiles(dUnclaimed);
-    mkdirSync(join(dUnclaimed, '.donegate/scratch'), { recursive: true });
-    writeFileSync(join(dUnclaimed, '.donegate/scratch/probe.mjs'), 'console.log(1);\n');
+    mkdirSync(join(dUnclaimed, '.donegate/scratch'), { recursive: true }); writeFileSync(join(dUnclaimed, '.donegate/scratch/probe.mjs'), 'console.log(1);\n');
     const scRes = cleanScratchDir(dUnclaimed);
-    t('正样本 (隔离箱与草稿箱)：--quarantine 安全归入隔离箱附还原账本，scratch 自动清扫',
-      qRes.moved.includes('_gh-docs/draft.md') && existsSync(join(dUnclaimed, '.donegate/quarantine/manifest.jsonl')) && scRes.cleaned === 1);
+    t('正样本 (隔离箱与草稿箱)：--quarantine 安全归入隔离箱附还原账本，scratch 自动清扫', qRes.moved.includes('_gh-docs/draft.md') && existsSync(join(dUnclaimed, '.donegate/quarantine/manifest.jsonl')) && scRes.cleaned === 1);
 
     const dAbuse = makeRepo('abuse');
-    writeFileSync(join(dAbuse, 'src/app.mjs'), 'export function f() {\n  try { work(); } catch (e) {} // dg-allow: ok\n}\n');
-    stage(dAbuse);
+    writeFileSync(join(dAbuse, 'src/app.mjs'), 'export function f() {\n  try { work(); } catch (e) {} // dg-allow: ok\n}\n'); stage(dAbuse);
     t('必红样本 8 (逃生口防滥用)：写 dg-allow: ok 敷衍理由 → 必退 2（事故）', auditCommitDiff(dAbuse, { budgetBypassReason: '' }).exitCode === 2);
 
     const dAllow = makeRepo('allow');
-    writeFileSync(join(dAllow, 'src/app.mjs'), 'export function f() {\n  try { cleanupTmp(); } catch (e) {} // dg-allow: 临时目录清理失败不影响主退出码\n}\n');
-    stage(dAllow);
-    const rAllow = auditCommitDiff(dAllow, { budgetBypassReason: '' });
-    t('正样本 (合规逃生口)：带具体理由放行退 0 且写入 hygiene-bypasses.jsonl 留痕', rAllow.exitCode === 0 && existsSync(join(dAllow, '.donegate/hygiene-bypasses.jsonl')));
+    writeFileSync(join(dAllow, 'src/app.mjs'), 'export function f() {\n  try { cleanupTmp(); } catch (e) {} // dg-allow: 临时目录清理失败不影响主退出码\n}\n'); stage(dAllow);
+    t('正样本 (合规逃生口)：带具体理由放行退 0 且写入 hygiene-bypasses.jsonl 留痕', auditCommitDiff(dAllow, { budgetBypassReason: '' }).exitCode === 0 && existsSync(join(dAllow, '.donegate/hygiene-bypasses.jsonl')));
 
     const dHandroll = makeRepo('handroll', true);
-    const c1Hr = JSON.parse(readFileSync(join(dHandroll, 'contracts/c1/contract.json'), 'utf8'));
-    c1Hr.scope.push('skill/adapters/');
-    writeFileSync(join(dHandroll, 'contracts/c1/contract.json'), JSON.stringify(c1Hr));
-    writeFileSync(join(dHandroll, 'thresholds.json'), JSON.stringify({
-      bannedPatterns: [{ id: 'use-shared-http', pattern: String.raw`\bfetch\s*\(`, pathRegex: '^src/', excludePathRegex: '^src/shared/', message: '请调用 src/shared/http.mjs 的 request()，禁止业务层裸调 fetch' }]
-    }));
+    const c1Hr = JSON.parse(readFileSync(join(dHandroll, 'contracts/c1/contract.json'), 'utf8')); c1Hr.scope.push('skill/adapters/'); writeFileSync(join(dHandroll, 'contracts/c1/contract.json'), JSON.stringify(c1Hr));
+    writeFileSync(join(dHandroll, 'thresholds.json'), JSON.stringify({ bannedPatterns: [{ id: 'use-shared-http', pattern: String.raw`\bfetch\s*\(`, pathRegex: '^src/', excludePathRegex: '^src/shared/', message: '请调用 src/shared/http.mjs 的 request()，禁止业务层裸调 fetch' }] }));
     mkdirSync(join(dHandroll, 'src/shared'), { recursive: true }); mkdirSync(join(dHandroll, 'skill/adapters'), { recursive: true });
-    writeFileSync(join(dHandroll, 'src/shared/http.mjs'), 'export const request = (u) => fetch(u);\n');
-    writeFileSync(join(dHandroll, 'src/page.mjs'), 'export const load = () => fetch("/api/items");\n');
-    writeFileSync(join(dHandroll, 'skill/adapters/custom.mjs'), 'import { spawnSync } from "node:child_process";\nexport const a = spawnSync;\n');
-    stage(dHandroll);
+    writeFileSync(join(dHandroll, 'src/shared/http.mjs'), 'export const request = (u) => fetch(u);\n'); writeFileSync(join(dHandroll, 'src/page.mjs'), 'export const load = () => fetch("/api/items");\n');
+    writeFileSync(join(dHandroll, 'skill/adapters/custom.mjs'), 'import { spawnSync } from "node:child_process";\nexport const a = spawnSync;\n'); stage(dHandroll);
     const rHandroll = auditCommitDiff(dHandroll, { budgetBypassReason: '' });
     t('必红样本 9 (C6)：适配器直引 child_process 或业务代码绕过项目公共库命中 bannedPatterns（且白名单目录放行）→ 必红退 1',
-      rHandroll.exitCode === 1 && rHandroll.fails.some((f) => f.includes('具体适配器禁止直引')) &&
-      rHandroll.fails.some((f) => f.includes('use-shared-http') && f.includes('src/page.mjs')) &&
-      !rHandroll.fails.some((f) => f.includes('(src/shared/http.mjs)')), rHandroll.fails.join('；'));
-  } finally {
-    rmSync(tmp, { recursive: true, force: true });
-  }
+      rHandroll.exitCode === 1 && rHandroll.fails.some((f) => f.includes('具体适配器禁止直引')) && rHandroll.fails.some((f) => f.includes('use-shared-http') && f.includes('src/page.mjs')) && !rHandroll.fails.some((f) => f.includes('(src/shared/http.mjs)')), rHandroll.fails.join('；'));
+
+    runExtendedV41Cases(makeRepo, stage, commit, t);
+  } finally { rmSync(tmp, { recursive: true, force: true }); }
 
   console.log(bad === 0 ? '\nRESULT: PASS 提交前小模型防翻车门禁与 11 组红绿样本全过' : `\nRESULT: FAIL ${bad} 项未过`);
   return bad === 0 ? 0 : 1;
@@ -669,8 +622,7 @@ function runRedSelfTest() {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const argv = process.argv.slice(2);
   if (argv.includes('--red-self-test')) process.exit(runRedSelfTest());
-  const rIdx = argv.indexOf('--root');
-  const root = resolve(rIdx >= 0 && argv[rIdx + 1] ? argv[rIdx + 1] : process.cwd());
+  const rIdx = argv.indexOf('--root'), root = resolve(rIdx >= 0 && argv[rIdx + 1] ? argv[rIdx + 1] : process.cwd());
   if (!existsSync(root)) { console.error('目录不存在：' + root); process.exit(3); }
   if (argv.includes('--quarantine')) {
     const q = quarantineUnclaimedFiles(root);
@@ -679,8 +631,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   }
   if (argv.includes('--clean-scratch')) { console.log(`已清扫 .donegate/scratch/ 临时草稿 ${cleanScratchDir(root).cleaned} 项。`); process.exit(0); }
 
-  const rangeIdx = argv.indexOf('--range');
-  const range = rangeIdx >= 0 && argv[rangeIdx + 1] ? argv[rangeIdx + 1] : null;
+  const rangeIdx = argv.indexOf('--range'), range = rangeIdx >= 0 && argv[rangeIdx + 1] ? argv[rangeIdx + 1] : null;
   if (argv.includes('--staged') || range) {
     const res = auditCommitDiff(root, { range });
     for (const w of (res.warnings || [])) console.warn('  ⚠ ' + w);

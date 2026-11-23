@@ -21,6 +21,7 @@
     "skill/check-judge.mjs",
     "skill/check-orphans.mjs",
     "skill/check-symbols.mjs",
+    "skill/check-terminology.mjs",
     "skill/check-citations.mjs",
     "skill/check-arch-graph.mjs",
     "skill/check-plan.mjs",

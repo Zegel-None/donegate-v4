@@ -39,8 +39,8 @@ Upstream: GitHub 双仓唯一同步主线（私有母仓 `q862877400-ux/donegate
 | 技能目录 | 3 个（`donegate`、`donegate-judge`、`donegate-forge`） |
 | 本仓契约 | 7 个、共 26 条判据（全部 `provisional: true` 未冻结，三类输入与 `breakPatch` 已备齐） |
 | 外部工具 | 26 块（硬底线判据接线 7 块 + 预置十阶段开发流与即时派生实跑接线 9 块、advisory 10 块） |
-| 门禁脚本 | 22 个 `skill/check-*.mjs` + 3 个 `tools/*.mjs` |
-| 提交前自检 | **21 项**（`node skill/check-escapes.mjs --self-check` 全绿） |
+| 门禁脚本 | 23 个 `skill/check-*.mjs` + 3 个 `tools/*.mjs` |
+| 提交前自检 | **23 项**（`node skill/check-escapes.mjs --self-check` 全绿） |
 
 ## In progress
 
@@ -61,7 +61,7 @@ Upstream: GitHub 双仓唯一同步主线（私有母仓 `q862877400-ux/donegate
 ```bash
 git status --porcelain                                        # 期望输出为空（干净树）
 git branch --show-current                                     # 期望 main
-node skill/check-escapes.mjs --self-check                     # 期望 21 项全过，末行 RESULT: PASS
+node skill/check-escapes.mjs --self-check                     # 期望 23 项全过，末行 RESULT: PASS
 node skill/check-escapes.mjs --self-check --project .         # 期望 PASS，并打印项目级漏网与 status 核查通过
 node runner/self-test.mjs                                     # 期望 11/11 符合预期
 node runner/donegate-fixtures.mjs                             # 期望十二条命令端到端 PASS

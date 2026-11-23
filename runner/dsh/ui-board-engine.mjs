@@ -182,63 +182,70 @@ function decorateInspectorMetadata(rawBody, archetype, blockTypeMap) {
   return withBlocks.replace(/(?<!data-insp-path="[^"]*"\s)data-dg-source="([^"]+)"/g, 'data-insp-path="$1" data-dg-source="$1"');
 }
 
-export function renderPrototypeHtml(projectRoot, opts = {}) {
-  const root = resolve(projectRoot);
-  const { layout, wiring } = loadOrInitUiLayoutAndWiring(root);
-  const toolchain = readUiToolchainStatus(root);
-  const lock = readDesignSystemLock(root);
-  const activeProposalId = opts.proposalId || lock?.proposalId || 'swiss-minimal';
-  const archetype = resolveProposalArchetype(activeProposalId);
-  const cssVars = buildCssVariablesStyleText(activeProposalId);
+function uibWritePrototypeArtifact(root, fileName, html) {
+  const protoDir = join(root, '.donegate', 'ui-prototype');
+  mkdirSync(protoDir, { recursive: true });
+  const outPath = join(protoDir, fileName);
+  writeFileSync(outPath, html, 'utf8');
+  return outPath;
+}
 
-  if (opts.editorMode === 'puck' && toolchain.puckInstalled) {
-    const puckHtml = renderPuckInteractiveEditorHtml({
-      layout, wiring, activeProposalId, archetype, cssVars,
-      puckVersion: toolchain.versions.puck || '0.24.1',
-      blockTemplates: PUCK_BLOCK_TEMPLATES,
-      toolchain
-    });
-    const protoDir = join(root, '.donegate', 'ui-prototype');
-    mkdirSync(protoDir, { recursive: true });
-    const puckOutPath = join(protoDir, 'puck-editor.html');
-    writeFileSync(puckOutPath, puckHtml, 'utf8');
-    return { outPath: puckOutPath, html: puckHtml, editorMode: 'puck', activeProposalId, archetype, layout, wiring, toolchain };
-  }
+function uibBuildWireStatusMap(wiring) {
+  return new Map(
+    wiring.actions.map((a) => [a.actionId, a.status === 'wired' || a.status === 'verified' ? 'wired' : 'mock'])
+  );
+}
 
-  const wireById = new Map(wiring.actions.map((a) => [a.actionId, a.status === 'wired' || a.status === 'verified' ? 'wired' : 'mock']));
-  const content = layout.content || [];
-  const blockTypeMap = new Map(content.map((b) => [b.id, b.type]));
-  const findBlk = (t) => content.find((b) => b.type === t);
+function uibResolveExtraBlockActionId(props) {
+  if (!props) return undefined;
+  return props.actionId || props.ctaActionId || props.submitActionId || props.exportActionId;
+}
+
+function uibPickCoreBlocks(content) {
   const usedIds = new Set();
-  const hBlk = findBlk('hero_nav'); if (hBlk) usedIds.add(hBlk.id);
-  const kBlk = findBlk('kpi_row'); if (kBlk) usedIds.add(kBlk.id);
-  const fBlk = findBlk('action_form'); if (fBlk) usedIds.add(fBlk.id);
-  const tBlk = findBlk('data_table'); if (tBlk) usedIds.add(tBlk.id);
-  const extraBlocks = content.filter((b) => !usedIds.has(b.id)).map((b) => ({
-    ...b,
-    wiring: wireById.get(b.props?.actionId || b.props?.ctaActionId || b.props?.submitActionId || b.props?.exportActionId) || 'mock'
-  }));
+  const pick = (type) => {
+    const blk = content.find((b) => b.type === type);
+    if (blk) usedIds.add(blk.id);
+    return blk;
+  };
+  return {
+    hBlk: pick('hero_nav'),
+    kBlk: pick('kpi_row'),
+    fBlk: pick('action_form'),
+    tBlk: pick('data_table'),
+    usedIds
+  };
+}
 
-  const hp = (hBlk && hBlk.props) || PUCK_BLOCK_TEMPLATES.hero_nav.defaultProps;
-  const kp = (kBlk && kBlk.props) || PUCK_BLOCK_TEMPLATES.kpi_row.defaultProps;
-  const fp = (fBlk && fBlk.props) || PUCK_BLOCK_TEMPLATES.action_form.defaultProps;
-  const tp = (tBlk && tBlk.props) || PUCK_BLOCK_TEMPLATES.data_table.defaultProps;
-  const rawBodyMarkup = renderProposalArchetypeBody(activeProposalId, {
+function uibBuildArchetypeModel(content, wireById) {
+  const { hBlk, kBlk, fBlk, tBlk, usedIds } = uibPickCoreBlocks(content);
+  const extraBlocks = content
+    .filter((b) => !usedIds.has(b.id))
+    .map((b) => ({
+      ...b,
+      wiring: wireById.get(uibResolveExtraBlockActionId(b.props)) || 'mock'
+    }));
+  const hp = hBlk?.props || PUCK_BLOCK_TEMPLATES.hero_nav.defaultProps;
+  const kp = kBlk?.props || PUCK_BLOCK_TEMPLATES.kpi_row.defaultProps;
+  const fp = fBlk?.props || PUCK_BLOCK_TEMPLATES.action_form.defaultProps;
+  const tp = tBlk?.props || PUCK_BLOCK_TEMPLATES.data_table.defaultProps;
+  return {
     sourceFile: '.donegate/ui-prototype/index.html',
-    hero: { id: (hBlk && hBlk.id) || 'blk-hero', ...hp, ctaWiring: wireById.get(hp.ctaActionId) || 'mock' },
-    kpi: { id: (kBlk && kBlk.id) || 'blk-kpi', ...kp },
-    form: { id: (fBlk && fBlk.id) || 'blk-form', ...fp, submitWiring: wireById.get(fp.submitActionId) || 'mock' },
-    table: { id: (tBlk && tBlk.id) || 'blk-table', ...tp, exportWiring: wireById.get(tp.exportActionId) || 'mock' },
+    hero: { id: hBlk?.id || 'blk-hero', ...hp, ctaWiring: wireById.get(hp.ctaActionId) || 'mock' },
+    kpi: { id: kBlk?.id || 'blk-kpi', ...kp },
+    form: { id: fBlk?.id || 'blk-form', ...fp, submitWiring: wireById.get(fp.submitActionId) || 'mock' },
+    table: { id: tBlk?.id || 'blk-table', ...tp, exportWiring: wireById.get(tp.exportActionId) || 'mock' },
     extraBlocks
-  });
-  const bodyMarkup = decorateInspectorMetadata(rawBodyMarkup, archetype, blockTypeMap);
+  };
+}
 
-  const html = `<!DOCTYPE html>
+function uibBuildPrototypeDocumentHtml({ title, cssVars, activeProposalId, archetype, toolchain, bodyMarkup }) {
+  return `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${escHtml(layout.root?.title || 'UI Prototype')}</title>
+  <title>${escHtml(title || 'UI Prototype')}</title>
   <style>
 ${cssVars}
     * { box-sizing: border-box; }
@@ -284,11 +291,37 @@ ${bodyMarkup}
   <script src="/donegate/api/uiboard/bridge.js"></script>
 </body>
 </html>`;
+}
 
-  const protoDir = join(root, '.donegate', 'ui-prototype');
-  mkdirSync(protoDir, { recursive: true });
-  const outPath = join(protoDir, 'index.html');
-  writeFileSync(outPath, html, 'utf8');
+export function renderPrototypeHtml(projectRoot, opts = {}) {
+  const root = resolve(projectRoot);
+  const { layout, wiring } = loadOrInitUiLayoutAndWiring(root);
+  const toolchain = readUiToolchainStatus(root);
+  const lock = readDesignSystemLock(root);
+  const activeProposalId = opts.proposalId || lock?.proposalId || 'swiss-minimal';
+  const archetype = resolveProposalArchetype(activeProposalId);
+  const cssVars = buildCssVariablesStyleText(activeProposalId);
+
+  if (opts.editorMode === 'puck' && toolchain.puckInstalled) {
+    const puckHtml = renderPuckInteractiveEditorHtml({
+      layout, wiring, activeProposalId, archetype, cssVars,
+      puckVersion: toolchain.versions.puck || '0.24.1',
+      blockTemplates: PUCK_BLOCK_TEMPLATES,
+      toolchain
+    });
+    const puckOutPath = uibWritePrototypeArtifact(root, 'puck-editor.html', puckHtml);
+    return { outPath: puckOutPath, html: puckHtml, editorMode: 'puck', activeProposalId, archetype, layout, wiring, toolchain };
+  }
+
+  const content = layout.content || [];
+  const blockTypeMap = new Map(content.map((b) => [b.id, b.type]));
+  const model = uibBuildArchetypeModel(content, uibBuildWireStatusMap(wiring));
+  const rawBodyMarkup = renderProposalArchetypeBody(activeProposalId, model);
+  const bodyMarkup = decorateInspectorMetadata(rawBodyMarkup, archetype, blockTypeMap);
+  const html = uibBuildPrototypeDocumentHtml({
+    title: layout.root?.title, cssVars, activeProposalId, archetype, toolchain, bodyMarkup
+  });
+  const outPath = uibWritePrototypeArtifact(root, 'index.html', html);
   return { outPath, html, editorMode: 'builtin', activeProposalId, archetype, layout, wiring, toolchain };
 }
 
@@ -357,20 +390,46 @@ export function detectProjectUiEntry(projectRoot) {
   };
 }
 
+function uibResolveSpawnSpec(bin, args) {
+  if (process.platform === 'win32' && /\.(cmd|bat)$/i.test(bin)) {
+    const wb = buildWinCmdSpawn(bin, args);
+    return { cmd: wb.cmd, cmdArgs: wb.args, extra: { windowsHide: true, ...wb.extraOpts } };
+  }
+  return { cmd: bin, cmdArgs: args, extra: { windowsHide: true } };
+}
+
 function spawnAsync(bin, args, timeoutMs = 8000) {
   return new Promise((resolveRun) => {
-    let cmd = bin, cmdArgs = args, extra = { windowsHide: true };
-    if (process.platform === 'win32' && /\.(cmd|bat)$/i.test(bin)) {
-      const wb = buildWinCmdSpawn(bin, args);
-      cmd = wb.cmd; cmdArgs = wb.args; extra = { windowsHide: true, ...wb.extraOpts };
-    }
-    let stdout = '', stderr = '', settled = false;
-    const done = (status) => { if (!settled) { settled = true; clearTimeout(timer); resolveRun({ status, stdout, stderr }); } };
+    const { cmd, cmdArgs, extra } = uibResolveSpawnSpec(bin, args);
+    let stdout = '';
+    let stderr = '';
+    let settled = false;
+    let timer = null;
+    const done = (status) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolveRun({ status, stdout, stderr });
+    };
     const child = spawn(cmd, cmdArgs, { stdio: ['ignore', 'pipe', 'pipe'], ...extra });
-    const timer = setTimeout(() => { try { child.kill(); } catch (err) { void err; } done(124); }, timeoutMs);
-    child.stdout?.on('data', (c) => { stdout += String(c); });
-    child.stderr?.on('data', (c) => { stderr += String(c); });
-    child.on('error', (err) => { stderr += String(err.message || err); done(1); });
+    timer = setTimeout(() => {
+      try {
+        child.kill();
+      } catch (err) {
+        void err;
+      }
+      done(124);
+    }, timeoutMs);
+    child.stdout?.on('data', (c) => {
+      stdout += String(c);
+    });
+    child.stderr?.on('data', (c) => {
+      stderr += String(c);
+    });
+    child.on('error', (err) => {
+      stderr += String(err.message || err);
+      done(1);
+    });
     child.on('close', (code) => done(code ?? 1));
   });
 }

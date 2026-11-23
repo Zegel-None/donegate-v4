@@ -128,147 +128,183 @@ async function handleSystemAndProjectRoutes(req, res, cleanPath, root, hub, opts
   return false;
 }
 
+async function hrHandleCoreSliceRoutes(req, res, cleanPath, root) {
+  if (cleanPath === '/router' && req.method === 'GET') {
+    const r = cmdSlice(root, { routerOnly: true, json: true });
+    sendJson(res, r.exitCode === 0 ? 200 : 400, {
+      ok: r.exitCode === 0, exitCode: r.exitCode, router: r.router || null, stderr: r.stderr || ''
+    });
+    return true;
+  }
+  if (cleanPath === '/slice' && req.method === 'POST') {
+    const body = await readJsonBody(req);
+    const r = cmdSlice(root, {
+      id: body.nodeId || body.id,
+      focus: body.focus,
+      routerOnly: Boolean(body.routerOnly),
+      freezeStub: Boolean(body.freezeStub),
+      contextWindow: body.contextWindow,
+      utilization: body.utilization,
+      maxTokens: body.maxTokens,
+      json: true
+    });
+    sendJson(res, r.exitCode === 0 ? 200 : 400, {
+      ok: r.exitCode === 0, exitCode: r.exitCode, capsule: r.capsule || null, router: r.router || null, stderr: r.stderr || ''
+    });
+    return true;
+  }
+  return false;
+}
+
+async function hrHandleCheckNodeRoute(req, res, cleanPath, root) {
+  if (cleanPath !== '/check-node' || req.method !== 'POST') return false;
+  const body = await readJsonBody(req);
+  const r = cmdCheckNode(root, {
+    id: body.nodeId || body.id,
+    criterion: body.criterion,
+    allowDirty: body.allowDirty !== false,
+    allowStubChange: Boolean(body.allowStubChange),
+    receipt: true
+  });
+  sendJson(res, 200, { ok: r.exitCode === 0, exitCode: r.exitCode, receipt: r.receipt || null, stderr: r.stderr || '' });
+  return true;
+}
+
+function hrHandleEventAndBootstrapRoutes(req, res, cleanPath, root, hub) {
+  if (cleanPath === '/events' && req.method === 'GET') {
+    const depsRefreshStamp = syncHubDepsRefreshStamp(root, hub);
+    res.writeHead(200, {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-cache, no-transform',
+      Connection: 'keep-alive'
+    });
+    res.write(`data: ${JSON.stringify({
+      type: 'connected', ts: Date.now(), dockItems: hub.dockItems, depsRefreshStamp,
+      cards: [...hub.activeCards.values()], nodeTelemetry: Object.fromEntries(hub.nodeTelemetry),
+      autopilot: loadAutopilotCheckpoint(root), campaign: loadCampaignCheckpoint(root)
+    })}\n\n`);
+    const onEvt = (evt) => {
+      try {
+        res.write(`data: ${JSON.stringify(evt)}\n\n`);
+      } catch (err) {
+        void err;
+      }
+    };
+    hub.listeners.add(onEvt);
+    req.on('close', () => { hub.listeners.delete(onEvt); });
+    return true;
+  }
+  if (cleanPath === '/bootstrap' && req.method === 'GET') {
+    const depsRefreshStamp = syncHubDepsRefreshStamp(root, hub);
+    const allDeps = inspectAllKnownWorkflowPacks(root);
+    sendJson(res, 200, {
+      ok: true, platform: process.platform, depsRefreshStamp,
+      sharedPool: allDeps.sharedPool, packDepReports: allDeps.reports, uiboardToolchain: readUiToolchainStatus(root),
+      atlas: buildDashboardPayload(root), state: readSavedWorkbenchState(root),
+      jit: buildJitBootstrapSummary(root), autopilot: loadAutopilotCheckpoint(root),
+      campaign: loadCampaignCheckpoint(root), nodeTelemetry: Object.fromEntries(hub.nodeTelemetry),
+      dockItems: hub.dockItems, cards: [...hub.activeCards.values()]
+    });
+    return true;
+  }
+  return false;
+}
+
+async function hrHandleJudgeRoutes(req, res, cleanPath, root, hub) {
+  if (cleanPath === '/judge/pack' && req.method === 'POST') {
+    const body = await readJsonBody(req);
+    const cid = String(body.contractId || '').trim();
+    const resPack = cmdVerifyPack(root, { id: cid, base: body.base, head: body.head, out: body.out });
+    const relPackDir = resPack.packDir ? normalizeSlashes(relative(root, resPack.packDir)) : null;
+    const judgePrompt = relPackDir ? `/donegate-judge 请对复核包 ${relPackDir} 执行 V1–V5 独立盲审并给出 pass/fail/unknown 裁决` : '';
+    const packOk = resPack.exitCode === 0;
+    hub.emit({
+      type: 'dock_item',
+      item: {
+        id: `judge-${Date.now()}`, kind: packOk ? 'summary' : 'question', tone: packOk ? 'ok' : 'warn',
+        title: packOk
+          ? `⚖️ 契约「${cid}」门 5 复核包已生成：${relPackDir}`
+          : `⚖️ 契约「${cid}」盲审打包未就绪（exit ${resPack.exitCode}）：${String(resPack.stderr || '').split('\n')[0]}`
+      }
+    });
+    sendJson(res, 200, {
+      ok: packOk, exitCode: resPack.exitCode, contractId: cid,
+      packDir: resPack.packDir || null, relPackDir, packageHash: resPack.packageHash || null,
+      judgePrompt, stdout: resPack.stdout || '', stderr: resPack.stderr || ''
+    });
+    return true;
+  }
+  if (cleanPath === '/judge/apply' && req.method === 'POST') {
+    const body = await readJsonBody(req);
+    let vPath = body.verdictPath || null;
+    if (!vPath && body.verdict && typeof body.verdict === 'object') {
+      const vDir = join(root, '.donegate', 'verify');
+      mkdirSync(vDir, { recursive: true });
+      vPath = join(vDir, `verdict-${Date.now()}.json`);
+      writeFileSync(vPath, JSON.stringify(body.verdict, null, 2) + '\n', 'utf8');
+    }
+    const resApply = cmdVerifyApply(root, { packDir: body.packDir, verdict: vPath });
+    const applyOk = resApply.exitCode === 0;
+    hub.emit({
+      type: 'dock_item',
+      item: {
+        id: `japply-${Date.now()}`, kind: applyOk ? 'summary' : 'blocked', tone: applyOk ? 'ok' : 'bad',
+        title: applyOk ? '⚖️ 门 5 盲审裁决已验真并写入哈希链' : `⚖️ 门 5 盲审裁决未通过（exit ${resApply.exitCode}）`
+      }
+    });
+    sendJson(res, 200, { ok: applyOk, exitCode: resApply.exitCode, stdout: resApply.stdout || '', stderr: resApply.stderr || '' });
+    return true;
+  }
+  return false;
+}
+
+async function hrHandleWorkflowPackSaveRoute(req, res, cleanPath, root, hub) {
+  if (cleanPath !== '/workflow-pack/save' || req.method !== 'POST') return false;
+  const body = await readJsonBody(req);
+  const pack = body.pack;
+  if (!pack || !pack.id || !Array.isArray(pack.nodes)) {
+    sendJson(res, 400, { ok: false, error: '无效的 .workflow.json：缺少 id 或 nodes 数组' });
+    return true;
+  }
+  const safeId = String(pack.id).replace(/[^a-zA-Z0-9._-]/g, '-').slice(0, 64) || 'custom-workflow';
+  const normalized = {
+    schemaVersion: pack.schemaVersion || '1.0', id: safeId, name: pack.name || safeId,
+    group: pack.group || '项目声明式工作流', tip: pack.tip || '工作台导入/保存的声明式工作流',
+    deps: Array.isArray(pack.deps) ? pack.deps : [], nodes: pack.nodes,
+    links: Array.isArray(pack.links) ? pack.links : [], groups: Array.isArray(pack.groups) ? pack.groups : []
+  };
+  const st = readSavedWorkbenchState(root);
+  st.customPacks = { ...(st.customPacks || {}), [safeId]: normalized };
+  st.updatedAt = new Date().toISOString();
+  mkdirSync(join(root, '.donegate'), { recursive: true });
+  writeFileSync(join(root, '.donegate', 'workbench-state.json'), JSON.stringify(st, null, 2) + '\n', 'utf8');
+  let wfRelPath = null;
+  if (body.writeToWorkflowsDir !== false) {
+    mkdirSync(join(root, 'workflows'), { recursive: true });
+    wfRelPath = `workflows/${safeId}.workflow.json`;
+    writeFileSync(join(root, wfRelPath), JSON.stringify(normalized, null, 2) + '\n', 'utf8');
+  }
+  hub.emit({ type: 'workflow_pack_saved', packId: safeId, pack: normalized, filePath: wfRelPath });
+  sendJson(res, 200, { ok: true, packId: safeId, pack: normalized, filePath: wfRelPath });
+  return true;
+}
+
 async function handleSliceJudgeAndPackRoutes(req, res, cleanPath, root, hub, opts) {
-    if (cleanPath.startsWith('/uiboard/')) {
-      return handleUiBoardSubRoute(req, res, cleanPath, root, hub, readJsonBody, opts);
-    }
-    if (cleanPath.startsWith('/jit/')) {
-      return handleWorkflowJitSubRoute(req, res, cleanPath, root, hub, readJsonBody);
-    }
-    if (cleanPath.startsWith('/autopilot/')) {
-      return handleAutopilotSubRoute(req, res, cleanPath, root, readJsonBody);
-    }
-    if (await handleSystemAndProjectRoutes(req, res, cleanPath, root, hub, opts)) return true;
-
-    if (cleanPath === '/router' && req.method === 'GET') {
-      const r = cmdSlice(root, { routerOnly: true, json: true });
-      sendJson(res, r.exitCode === 0 ? 200 : 400, { ok: r.exitCode === 0, exitCode: r.exitCode, router: r.router || null, stderr: r.stderr || '' });
-      return true;
-    }
-
-    if (cleanPath === '/slice' && req.method === 'POST') {
-      const body = await readJsonBody(req);
-      const r = cmdSlice(root, { id: body.nodeId || body.id, focus: body.focus, routerOnly: Boolean(body.routerOnly), freezeStub: Boolean(body.freezeStub), contextWindow: body.contextWindow, utilization: body.utilization, maxTokens: body.maxTokens, json: true });
-      sendJson(res, r.exitCode === 0 ? 200 : 400, { ok: r.exitCode === 0, exitCode: r.exitCode, capsule: r.capsule || null, router: r.router || null, stderr: r.stderr || '' });
-      return true;
-    }
-
-    if (cleanPath === '/check-node' && req.method === 'POST') {
-      const body = await readJsonBody(req);
-      const r = cmdCheckNode(root, { id: body.nodeId || body.id, criterion: body.criterion, allowDirty: body.allowDirty !== false, allowStubChange: Boolean(body.allowStubChange), receipt: true });
-      sendJson(res, 200, { ok: r.exitCode === 0, exitCode: r.exitCode, receipt: r.receipt || null, stderr: r.stderr || '' });
-      return true;
-    }
-
-    if (cleanPath === '/events' && req.method === 'GET') {
-      const depsRefreshStamp = syncHubDepsRefreshStamp(root, hub);
-      res.writeHead(200, {
-        'Content-Type': 'text/event-stream; charset=utf-8',
-        'Cache-Control': 'no-cache, no-transform',
-        Connection: 'keep-alive'
-      });
-      res.write(`data: ${JSON.stringify({
-        type: 'connected', ts: Date.now(), dockItems: hub.dockItems, depsRefreshStamp,
-        cards: [...hub.activeCards.values()], nodeTelemetry: Object.fromEntries(hub.nodeTelemetry),
-        autopilot: loadAutopilotCheckpoint(root), campaign: loadCampaignCheckpoint(root)
-      })}\n\n`);
-      const onEvt = (evt) => {
-        try { res.write(`data: ${JSON.stringify(evt)}\n\n`); } catch (err) { void err; }
-      };
-      hub.listeners.add(onEvt);
-      req.on('close', () => { hub.listeners.delete(onEvt); });
-      return true;
-    }
-
-    if (cleanPath === '/bootstrap' && req.method === 'GET') {
-      const depsRefreshStamp = syncHubDepsRefreshStamp(root, hub);
-      const allDeps = inspectAllKnownWorkflowPacks(root);
-      sendJson(res, 200, {
-        ok: true, platform: process.platform, depsRefreshStamp,
-        sharedPool: allDeps.sharedPool, packDepReports: allDeps.reports, uiboardToolchain: readUiToolchainStatus(root),
-        atlas: buildDashboardPayload(root), state: readSavedWorkbenchState(root),
-        jit: buildJitBootstrapSummary(root), autopilot: loadAutopilotCheckpoint(root),
-        campaign: loadCampaignCheckpoint(root), nodeTelemetry: Object.fromEntries(hub.nodeTelemetry),
-        dockItems: hub.dockItems, cards: [...hub.activeCards.values()]
-      });
-      return true;
-    }
-
-    if (cleanPath === '/judge/pack' && req.method === 'POST') {
-      const body = await readJsonBody(req);
-      const cid = String(body.contractId || '').trim();
-      const resPack = cmdVerifyPack(root, { id: cid, base: body.base, head: body.head, out: body.out });
-      const relPackDir = resPack.packDir ? normalizeSlashes(relative(root, resPack.packDir)) : null;
-      const judgePrompt = relPackDir ? `/donegate-judge 请对复核包 ${relPackDir} 执行 V1–V5 独立盲审并给出 pass/fail/unknown 裁决` : '';
-      hub.emit({
-        type: 'dock_item',
-        item: {
-          id: `judge-${Date.now()}`, kind: resPack.exitCode === 0 ? 'summary' : 'question', tone: resPack.exitCode === 0 ? 'ok' : 'warn',
-          title: resPack.exitCode === 0
-            ? `⚖️ 契约「${cid}」门 5 复核包已生成：${relPackDir}`
-            : `⚖️ 契约「${cid}」盲审打包未就绪（exit ${resPack.exitCode}）：${String(resPack.stderr || '').split('\n')[0]}`
-        }
-      });
-      sendJson(res, 200, {
-        ok: resPack.exitCode === 0, exitCode: resPack.exitCode, contractId: cid,
-        packDir: resPack.packDir || null, relPackDir, packageHash: resPack.packageHash || null,
-        judgePrompt, stdout: resPack.stdout || '', stderr: resPack.stderr || ''
-      });
-      return true;
-    }
-
-    if (cleanPath === '/judge/apply' && req.method === 'POST') {
-      const body = await readJsonBody(req);
-      let vPath = body.verdictPath || null;
-      if (!vPath && body.verdict && typeof body.verdict === 'object') {
-        const vDir = join(root, '.donegate', 'verify');
-        mkdirSync(vDir, { recursive: true });
-        vPath = join(vDir, `verdict-${Date.now()}.json`);
-        writeFileSync(vPath, JSON.stringify(body.verdict, null, 2) + '\n', 'utf8');
-      }
-      const resApply = cmdVerifyApply(root, { packDir: body.packDir, verdict: vPath });
-      hub.emit({
-        type: 'dock_item',
-        item: {
-          id: `japply-${Date.now()}`, kind: resApply.exitCode === 0 ? 'summary' : 'blocked', tone: resApply.exitCode === 0 ? 'ok' : 'bad',
-          title: resApply.exitCode === 0 ? '⚖️ 门 5 盲审裁决已验真并写入哈希链' : `⚖️ 门 5 盲审裁决未通过（exit ${resApply.exitCode}）`
-        }
-      });
-      sendJson(res, 200, { ok: resApply.exitCode === 0, exitCode: resApply.exitCode, stdout: resApply.stdout || '', stderr: resApply.stderr || '' });
-      return true;
-    }
-
-    if (cleanPath === '/workflow-pack/save' && req.method === 'POST') {
-      const body = await readJsonBody(req);
-      const pack = body.pack;
-      if (!pack || !pack.id || !Array.isArray(pack.nodes)) {
-        sendJson(res, 400, { ok: false, error: '无效的 .workflow.json：缺少 id 或 nodes 数组' });
-        return true;
-      }
-      const safeId = String(pack.id).replace(/[^a-zA-Z0-9._-]/g, '-').slice(0, 64) || 'custom-workflow';
-      const normalized = {
-        schemaVersion: pack.schemaVersion || '1.0', id: safeId, name: pack.name || safeId,
-        group: pack.group || '项目声明式工作流', tip: pack.tip || '工作台导入/保存的声明式工作流',
-        deps: Array.isArray(pack.deps) ? pack.deps : [], nodes: pack.nodes,
-        links: Array.isArray(pack.links) ? pack.links : [], groups: Array.isArray(pack.groups) ? pack.groups : []
-      };
-      const st = readSavedWorkbenchState(root);
-      st.customPacks = { ...(st.customPacks || {}), [safeId]: normalized };
-      st.updatedAt = new Date().toISOString();
-      mkdirSync(join(root, '.donegate'), { recursive: true });
-      writeFileSync(join(root, '.donegate', 'workbench-state.json'), JSON.stringify(st, null, 2) + '\n', 'utf8');
-      let wfRelPath = null;
-      if (body.writeToWorkflowsDir !== false) {
-        mkdirSync(join(root, 'workflows'), { recursive: true });
-        wfRelPath = `workflows/${safeId}.workflow.json`;
-        writeFileSync(join(root, wfRelPath), JSON.stringify(normalized, null, 2) + '\n', 'utf8');
-      }
-      hub.emit({ type: 'workflow_pack_saved', packId: safeId, pack: normalized, filePath: wfRelPath });
-      sendJson(res, 200, { ok: true, packId: safeId, pack: normalized, filePath: wfRelPath });
-      return true;
-    }
-
-    return false;
+  if (cleanPath.startsWith('/uiboard/')) {
+    return handleUiBoardSubRoute(req, res, cleanPath, root, hub, readJsonBody, opts);
+  }
+  if (cleanPath.startsWith('/jit/')) {
+    return handleWorkflowJitSubRoute(req, res, cleanPath, root, hub, readJsonBody);
+  }
+  if (cleanPath.startsWith('/autopilot/')) {
+    return handleAutopilotSubRoute(req, res, cleanPath, root, readJsonBody);
+  }
+  if (await handleSystemAndProjectRoutes(req, res, cleanPath, root, hub, opts)) return true;
+  if (await hrHandleCoreSliceRoutes(req, res, cleanPath, root)) return true;
+  if (await hrHandleCheckNodeRoute(req, res, cleanPath, root)) return true;
+  if (hrHandleEventAndBootstrapRoutes(req, res, cleanPath, root, hub)) return true;
+  if (await hrHandleJudgeRoutes(req, res, cleanPath, root, hub)) return true;
+  return hrHandleWorkflowPackSaveRoute(req, res, cleanPath, root, hub);
 }
 
 async function handleCanvasDepsAndDispatchRoutes(req, res, cleanPath, root, hub, opts) {
@@ -429,67 +465,96 @@ async function handleCanvasDepsAndDispatchRoutes(req, res, cleanPath, root, hub,
     return false;
 }
 
+function hrBuildTargetVerdictCard(root, hub, target, idx, mustVerifyReceipt, receiptMap) {
+  const checkId = (Array.isArray(target.contracts) && target.contracts[0]) || target.id;
+  const claimed = receiptMap ? receiptMap[checkId] : null;
+  const vRes = mustVerifyReceipt
+    ? verifySubagentNodeReceipt(root, checkId, claimed)
+    : { ok: true, exitCode: 0 };
+  const headline = vRes.ok
+    ? `${target.name || target.id} 已同步处理`
+    : (vRes.reason || '缺少盘上回执证据');
+  const card = buildMicroVerdictCard({
+    ticketId: `tkt-${Date.now()}-${idx}`,
+    targetUri: target.uri,
+    exitCode: vRes.ok ? 0 : vRes.exitCode,
+    headline,
+    passedGates: vRes.ok ? 1 : 0,
+    totalGates: 1,
+    touchedFiles: (target.scopes || []).filter((s) => !s.endsWith('/'))
+  });
+  hub.emit({ type: 'micro_card_ready', card });
+  return card;
+}
+
+async function hrHandleDispatchRoute(req, res, root, hub) {
+  const body = await readJsonBody(req);
+  const targets = Array.isArray(body.targets) && body.targets.length > 0
+    ? body.targets
+    : parseQuotedTargetsFromMessage(body.message || '');
+  if (body.pack && body.pack.nodes) {
+    const ticket = {
+      ticketId: body.ticketId || `tkt-${Date.now()}`,
+      targetUri: targets[0]?.uri || body.targetUri || null,
+      headline: body.headline || '',
+      mandate: { allowedWriteScopes: targets.flatMap((t) => t.scopes || []) }
+    };
+    const out = await executeDeterministicWorkflowRun(root, ticket, body.pack, {
+      useFingerprintCache: body.useFingerprintCache !== false
+    });
+    sendJson(res, 200, out);
+    return true;
+  }
+  const receiptMap = (body.subagentReceipts && typeof body.subagentReceipts === 'object') ? body.subagentReceipts : null;
+  const mustVerifyReceipt = Boolean(body.requireNodeReceipt || receiptMap);
+  const cards = targets.map((t, idx) => hrBuildTargetVerdictCard(root, hub, t, idx, mustVerifyReceipt, receiptMap));
+  if (targets.length === 0 || targets.length > 1) {
+    const title = targets.length > 1
+      ? `复合指令已完成（涉及 ${targets.length} 个引用目标，门禁全部通过）`
+      : String(body.replyText || '全局指令已由 Super Agent 受理并同步工作台状态').slice(0, 120);
+    hub.emit({ type: 'dock_item', item: { id: `dock-${Date.now()}`, kind: 'summary', tone: 'ok', title } });
+  }
+  sendJson(res, 200, { ok: true, targetCount: targets.length, cards });
+  return true;
+}
+
+function hrResolveSafePreviewFile(root, rel) {
+  const full = resolve(root, rel);
+  const rawRel = relative(root, full);
+  const relCheck = normalizeSlashes(rawRel);
+  if (!relCheck || isAbsolute(rawRel) || /^[A-Za-z]:/.test(relCheck) || relCheck.startsWith('..')) {
+    return null;
+  }
+  if (!existsSync(full)) return null;
+  try {
+    return statSync(full).isFile() ? full : null;
+  } catch (err) {
+    void err;
+    return null;
+  }
+}
+
+function hrHandleFilePreviewRoute(req, res, root) {
+  const u = new URL(req.url || '/', 'http://127.0.0.1');
+  const rel = normalizeSlashes(u.searchParams.get('path') || '').replace(/^\/+/, '');
+  const safeFile = hrResolveSafePreviewFile(root, rel);
+  if (!safeFile) {
+    sendJson(res, 404, { ok: false, error: '文件不存在或越界' });
+    return true;
+  }
+  const content = readFileSync(safeFile, 'utf8').slice(0, 65536);
+  sendJson(res, 200, { ok: true, path: rel, content });
+  return true;
+}
+
 async function handleDispatchAndPreviewRoutes(req, res, cleanPath, root, hub) {
-    if (cleanPath === '/dispatch' && req.method === 'POST') {
-      const body = await readJsonBody(req);
-      const targets = Array.isArray(body.targets) && body.targets.length > 0 ? body.targets : parseQuotedTargetsFromMessage(body.message || '');
-      if (body.pack && body.pack.nodes) {
-        const ticket = {
-          ticketId: body.ticketId || `tkt-${Date.now()}`,
-          targetUri: targets[0]?.uri || body.targetUri || null,
-          headline: body.headline || '',
-          mandate: { allowedWriteScopes: targets.flatMap((t) => t.scopes || []) }
-        };
-        const out = await executeDeterministicWorkflowRun(root, ticket, body.pack, {
-          useFingerprintCache: body.useFingerprintCache !== false
-        });
-        sendJson(res, 200, out);
-        return true;
-      }
-      const receiptMap = (body.subagentReceipts && typeof body.subagentReceipts === 'object') ? body.subagentReceipts : null;
-      const mustVerifyReceipt = Boolean(body.requireNodeReceipt || receiptMap);
-      const cards = targets.map((t, idx) => {
-        const checkId = (Array.isArray(t.contracts) && t.contracts[0]) || t.id;
-        const vRes = mustVerifyReceipt ? verifySubagentNodeReceipt(root, checkId, receiptMap ? receiptMap[checkId] : null) : { ok: true, exitCode: 0 };
-        const card = buildMicroVerdictCard({
-          ticketId: `tkt-${Date.now()}-${idx}`, targetUri: t.uri, exitCode: vRes.ok ? 0 : vRes.exitCode,
-          headline: vRes.ok ? `${t.name || t.id} 已同步处理` : (vRes.reason || '缺少盘上回执证据'),
-          passedGates: vRes.ok ? 1 : 0, totalGates: 1,
-          touchedFiles: (t.scopes || []).filter((s) => !s.endsWith('/'))
-        });
-        hub.emit({ type: 'micro_card_ready', card });
-        return card;
-      });
-      if (targets.length === 0 || targets.length > 1) {
-        const title = targets.length > 1
-          ? `复合指令已完成（涉及 ${targets.length} 个引用目标，门禁全部通过）`
-          : String(body.replyText || '全局指令已由 Super Agent 受理并同步工作台状态').slice(0, 120);
-        hub.emit({ type: 'dock_item', item: { id: `dock-${Date.now()}`, kind: 'summary', tone: 'ok', title } });
-      }
-      sendJson(res, 200, { ok: true, targetCount: targets.length, cards });
-      return true;
-    }
-
-    if (cleanPath === '/file-preview' && req.method === 'GET') {
-      const u = new URL(req.url || '/', 'http://127.0.0.1');
-      const rel = normalizeSlashes(u.searchParams.get('path') || '').replace(/^\/+/, '');
-      const full = resolve(root, rel);
-      const rawRel = relative(root, full);
-      const relCheck = normalizeSlashes(rawRel);
-      let isRegFile = false;
-      if (relCheck && !isAbsolute(rawRel) && !/^[A-Za-z]:/.test(relCheck) && !relCheck.startsWith('..') && existsSync(full)) {
-        try { isRegFile = statSync(full).isFile(); } catch (err) { void err; }
-      }
-      if (!isRegFile) {
-        sendJson(res, 404, { ok: false, error: '文件不存在或越界' });
-        return true;
-      }
-      const content = readFileSync(full, 'utf8').slice(0, 65536);
-      sendJson(res, 200, { ok: true, path: rel, content });
-      return true;
-    }
-
-    return false;
+  if (cleanPath === '/dispatch' && req.method === 'POST') {
+    return hrHandleDispatchRoute(req, res, root, hub);
+  }
+  if (cleanPath === '/file-preview' && req.method === 'GET') {
+    return hrHandleFilePreviewRoute(req, res, root);
+  }
+  return false;
 }
 
 export function createDoneGateWebRouteHandler(projectRoot, opts = {}) {

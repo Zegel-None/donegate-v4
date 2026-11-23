@@ -11,3 +11,4 @@ export {
 } from './quote-protocol.mjs';
 export { buildInjectedUiBridgeScript } from './ui-board-bridge.mjs';
 export { AESTHETIC_GROUPS, AESTHETIC_PROPOSALS } from './ui-aesthetics.mjs';
+export { ARCHETYPE_CSS, renderProposalArchetypeBody, resolveProposalArchetype } from './ui-archetypes.mjs';

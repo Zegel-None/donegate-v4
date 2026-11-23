@@ -178,7 +178,7 @@ ${ARCHETYPE_CSS}
 ${bodyMarkup}
   <div id="ui-mock-toast"></div>
   <div id="ui-confirm-modal">
-    <div class="ui-surface-card ck-panel bt-card ep-panel" style="max-width: 360px; width: 90%; background: var(--ui-surface); padding: 18px 20px;">
+    <div class="ui-modal-dialog ck-panel bt-card ep-panel" style="max-width: 360px; width: 90%; background: var(--ui-surface); padding: 18px 20px;">
       <h2 style="margin:0 0 8px;font-size:16px;" id="ui-modal-title">确认执行此操作？</h2>
       <p style="margin:0 0 14px;font-size:13px;color:var(--ui-muted);">当前为原型交互模拟弹窗（接通真实后端接口后将自动切换为正式请求）。</p>
       <div style="display:flex;justify-content:flex-end;gap:8px;">

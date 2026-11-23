@@ -5,7 +5,7 @@
     "sameName · arg · skill/check-brick-capabilities.mjs:26 | skill/check-brick-observations.mjs:150 | skill/check-escapes.mjs:32 | skill/new-adapter.mjs:175 | skill/pilot-score.mjs:28 | skill/pilot-w6-census.mjs:13 | skill/progress-note.mjs:22 · 5623fed1",
     "sameName · bad · skill/check-arch-graph.mjs:45 | skill/check-cards.mjs:52 | skill/check-decisions.mjs:136 | skill/check-intent.mjs:148 | skill/check-judge.mjs:151 | skill/check-orphans.mjs:183 | skill/check-reviewpack.mjs:265 | tools/check-rot.mjs:57 | tools/verify-spec.mjs:35 · 65ede1e3",
     "sameName · build · skill/check-brick-capabilities.mjs:161 | skill/check-forge-cards.mjs:148 · 6602b066",
-    "sameName · check · skill/check-ai-habits.mjs:526 | skill/hash-fixtures.mjs:9 | skill/install-hooks.mjs:132 | skill/io-fixtures.mjs:12 | runner/dsh-fixtures.mjs:449 · 38472d8e",
+    "sameName · check · skill/check-ai-habits.mjs:526 | skill/hash-fixtures.mjs:9 | skill/install-hooks.mjs:132 | skill/io-fixtures.mjs:12 | runner/dsh-fixtures.mjs:457 · 38472d8e",
     "sameName · commit · skill/check-commit-hygiene.mjs:510 | skill/check-decisions.mjs:83 · 20907c50",
     "sameName · git · skill/check-ai-habits.mjs:149 | skill/check-decisions.mjs:28 | runner/atlas-fixtures.mjs:21 | tools/verify-spec.mjs:194 · 280a2099",
     "sameName · has · skill/check-escapes.mjs:36 | skill/pilot-w16-score.mjs:110 | skill/progress-note.mjs:26 · 72825945",

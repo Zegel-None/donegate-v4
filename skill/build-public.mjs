@@ -23,7 +23,7 @@ const OUT = resolve(outIdx >= 0 && argv[outIdx + 1]
   ? argv[outIdx + 1]
   : join(ROOT, '..', 'DoneGate'));
 
-// 公开仓装什么：完整可运行的 DoneGate（技能 + 判定核 + 硬门禁 + 适配器 + 卡片与轻量开发流 + 规则原文）；
+// 公开仓装什么：完整可运行的 DoneGate（技能 + 判定核 + 硬门禁 + 适配器 + 卡片与轻量工作流 + 规则原文）；
 // 作者自己的调研过程分册（参考/17,18）、五轮评审记录（归档/）、试点流水与评分器（证据/、pilot-*.mjs）留在私有仓。
 const PAYLOAD = [
   ['.gitattributes', '跨平台换行规范：源码与钩子保持 LF，Windows 原生批处理脚本强制 CRLF'],
@@ -33,7 +33,7 @@ const PAYLOAD = [
   ['donegate-judge', '判方技能：只能 /donegate-judge 调起，只答 pass/fail/unknown'],
   ['donegate-forge', '扩展工坊：普适六形态提取 → 薄适配器与画布卡片 → 三组必红夹具 → 登记与 3 批淘汰'],
   ['bricks', '外部工具能力与画布卡片端口清单（供工作台与依赖巡检读取）'],
-  ['workflows', '轻量预置开发流目录（外部开源依赖按需一键补齐至 workflows/.deps/<id>/）'],
+  ['workflows', '轻量预置工作流目录（外部开源依赖按需一键补齐至 workflows/.deps/<id>/）'],
   ['install-dsh-web.cmd', 'Windows 一键构建并安装 DeepSeek Harness Web 插件包脚本（CRLF + UTF-8）'],
   ['runner/README.md', '判定核说明'],
   ['runner/donegate.mjs', '判定核 CLI：12 条命令总入口与密封切片快捷入口'],
@@ -42,7 +42,7 @@ const PAYLOAD = [
   ['runner/run-stage.mjs', '阶段执行入口'],
   ['runner/self-test.mjs', '判定核红测自检夹具'],
   ['runner/core', '判定核内部实现：防篡改账本、六道门、隔离探测、三色图与密封契约切片'],
-  ['runner/atlas', '完结门无限画布工作台：项目看板、确定性开发流、一键补齐依赖与 DSH 引用胶囊联动'],
+  ['runner/atlas', '完结门无限画布工作台：项目看板、确定性工作流、一键补齐依赖与 DSH 引用胶囊联动'],
   ['runner/atlas-fixtures.mjs', '工作台全栈测绘与实时刷新自检夹具'],
   ['runner/dsh', 'DeepSeek Harness Web 原生插件包装配、工作流依赖隔离补齐与确定性工作流引擎'],
   ['runner/dsh-fixtures.mjs', 'DSH Web 创造模式插件包、Windows 路径与客户端插槽 VM 自检夹具'],
@@ -57,7 +57,7 @@ const PAYLOAD = [
   ['tests/hash.test.mjs', '哈希与归一化指纹测试'],
   ['tests/donegate-core.test.mjs', '核心命令、三色边与防伪哈希链测试'],
   ['tests/donegate-workflow.test.mjs', '复核包、进度卡、工作台与 Windows 钩子测试'],
-  ['tests/preset-workflows.test.mjs', '预置十阶段开发流、懒加载依赖门禁与新增适配器测试'],
+  ['tests/preset-workflows.test.mjs', '预置十阶段工作流、懒加载依赖门禁与新增适配器测试'],
   ['tests/hermetic-slice.test.mjs', '三级渐进路由、AST 接口存根剥离、密封胶囊与单卡微门禁测试'],
   ['tests/preset-real-tools-e2e.mjs', '云端缓存真实外部工具链与 PostgreSQL 16 端到端演练运行器'],
   ['skill/assert.mjs', '基础断言库'],
@@ -80,6 +80,7 @@ const PAYLOAD = [
   ['skill/check-skills.mjs', '门禁：技能是否可被 AI 加载'],
   ['skill/check-stage.mjs', '门禁：阶段推进硬门'],
   ['skill/check-symbols.mjs', '门禁：符号与基线校验'],
+  ['skill/check-terminology.mjs', '门禁：全局界面与工程名词归一化检查（拦截开发流/宏/资产等口语漂移词）'], // dg-term-allow: 登记名词门禁职责说明
   ['skill/install-skills.mjs', '辅助：部署技能目录到 DSH'],
   ['skill/progress-note.mjs', '开放入口：供用户 Agent 向进度卡片追加自定义报喜或报忧'],
   ['skill/17-适配器协议.md', '适配器协议 v1.1：编写适配器的唯一接口契约（九字段 / 三值退出码 / 必红夹具）']
@@ -118,7 +119,7 @@ const outCmdPath = join(OUT, 'install-dsh-web.cmd');
 if (existsSync(outCmdPath)) writeFileSync(outCmdPath, readFileSync(outCmdPath, 'utf8').replace(/\r?\n/g, '\r\n'), 'utf8');
 writeFileSync(join(OUT, 'VERSION'), PKG_VERSION + '\n', 'utf8');
 writeFileSync(join(OUT, 'LICENSE'), readFileSync(join(ROOT, 'LICENSE')));
-writeFileSync(join(OUT, 'CHANGELOG.md'), `# Changelog\n\n## ${PKG_VERSION}\n\n- 新增工业级密封契约切片与单卡阅后即焚微门禁（\`donegate slice\` / \`donegate check-node\`）：自动生成 \`.donegate/ROUTER.md\` 三级渐进路由与 AST 接口存根（\`.stub.d.ts\`），实现 0-Hop 源码读写 + 1-Hop 只读存根 + 2-Hop+ 物理屏蔽与 80-Token 结构化回执。\n- 深度绑定 DeepSeek Harness (dsh web) Web UI：提供符合创造模式 (dsh-doc) 规范的 \`@local/dsh-donegate\` 插件包与 Windows \`install-dsh-web.cmd\` 一键安装。\n- 支持类 ComfyUI 轻量预置开发流：未就位依赖自动禁跑，点击开发流右侧「补齐」或右键菜单即可由后台 Agent 将开源项目与环境隔离安装至 \`workflows/.deps/<id>/\`。\n- 公开运行版已彻底剥离内部规格、调研分册与评审过程文档，零额外 Token 负担。\n`, 'utf8');
+writeFileSync(join(OUT, 'CHANGELOG.md'), `# Changelog\n\n## ${PKG_VERSION}\n\n- 新增工业级密封契约切片与单卡阅后即焚微门禁（\`donegate slice\` / \`donegate check-node\`）：自动生成 \`.donegate/ROUTER.md\` 三级渐进路由与 AST 接口存根（\`.stub.d.ts\`），实现 0-Hop 源码读写 + 1-Hop 只读存根 + 2-Hop+ 物理屏蔽与 80-Token 结构化回执。\n- 深度绑定 DeepSeek Harness (dsh web) Web UI：提供符合创造模式 (dsh-doc) 规范的 \`@local/dsh-donegate\` 插件包与 Windows \`install-dsh-web.cmd\` 一键安装。\n- 支持类 ComfyUI 轻量预置工作流：未就位依赖自动禁跑，点击工作流右侧「补齐」或右键菜单即可由后台 Agent 将开源项目与环境隔离安装至 \`workflows/.deps/<id>/\`。\n- 公开运行版已彻底剥离内部规格、调研分册与评审过程文档，零额外 Token 负担。\n`, 'utf8');
 writeFileSync(join(OUT, 'README.md'), readFileSync(join(ROOT, 'docs', 'public-README.md'), 'utf8').replaceAll('{{VERSION}}', PKG_VERSION), 'utf8');
 writeFileSync(join(OUT, 'AGENTS.md'), readFileSync(join(ROOT, 'docs', 'public-AGENTS.md'), 'utf8').replaceAll('{{VERSION}}', PKG_VERSION), 'utf8');
 

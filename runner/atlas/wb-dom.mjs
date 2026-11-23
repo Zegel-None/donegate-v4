@@ -216,7 +216,7 @@ const WB_DOM_LINES = [
   "      </div>",
   "      <div class=\"flex flex-col gap-2\">",
   "        <label class=\"text-xs\" style=\"color: var(--text-secondary);\" for=\"inp-import-proj-dir\">外部项目文件夹路径</label>",
-  "        <input id=\"inp-import-proj-dir\" type=\"text\" placeholder=\"例如：D:/projects/legacy-app 或 ../old-repo\" class=\"px-3 py-1.5 rounded-lg text-xs border outline-none font-mono\" style=\"background: var(--surface-soft); border-color: var(--border-subtle); color: var(--text-main);\">",
+  "        <input id=\"inp-import-proj-dir\" type=\"text\" placeholder=\"例如 ../legacy-app 或外部项目文件夹路径\" class=\"px-3 py-1.5 rounded-lg text-xs border outline-none font-mono\" style=\"background: var(--surface-soft); border-color: var(--border-subtle); color: var(--text-main);\">",
   "      </div>",
   "      <div class=\"flex justify-end gap-2 pt-1\">",
   "        <button type=\"button\" id=\"btn-close-import-proj\" class=\"ghost-btn text-xs\" data-action=\"close-import-project-modal\">取消</button>",

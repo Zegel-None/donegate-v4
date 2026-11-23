@@ -337,7 +337,7 @@ try {
       c.check('UI 看板三阶段闭环：同源代理注入桥（防 SSRF）、多套美学锁 MASTER.md、JSON 拖拽加块、Agent 自测与假动作转真后端全通',
         Boolean(
           uibSt.ok && (uibSt.uiboard.allProposals || uibSt.uiboard.proposals).length >= 3 &&
-          bridgeTxt.includes('dg-ui:element-selected') && bridgeTxt.includes('dg-ui:set-mode') &&
+          bridgeTxt.includes('dg-ui:element-selected') && bridgeTxt.includes('dg-ui:apply-tokens') && !bridgeTxt.includes('dg-ui:set-mode') &&
           proxyHtml.includes('PayBtn.tsx:19:5') && proxyHtml.includes('/donegate/api/uiboard/bridge.js') &&
           ssrfResp.status === 400 &&
           lockRes.ok && existsSync(join(proj, 'design-system/MASTER.md')) &&

@@ -8,6 +8,7 @@
     "skill/install-hooks.mjs",
     "skill/new-adapter.mjs",
     "skill/check-commit-hygiene.mjs",
+    "skill/cognitive-complexity.mjs",
     "skill/check-module-integrity.mjs",
     "skill/check-declarations.mjs",
     "skill/check-brick-liveness.mjs",
@@ -139,9 +140,9 @@
         "exitCode": 0
       },
       "required": true,
-      "claim": "面向小模型的提交前量级预算、测试反作弊、反空壳与反手搓门禁 11 组红绿样本全部成立",
-      "observable": "退出码 0，stdout 末行为 RESULT: PASS 提交前小模型防翻车门禁与 11 组红绿样本全过",
-      "scope": "行级 diff 模式扫描，跨多行复杂语义欺骗仍由 teeth 变异实验与门 5 复核兜底",
+      "claim": "四维结构化提交预算（测试豁免、250/450 双水位、6/10 散度锁、认知复杂度与反压行）及反作弊门禁 14 组红绿样本全部成立",
+      "observable": "退出码 0，stdout 末行为 RESULT: PASS 四维结构化提交与认知复杂度门禁 14 组红绿样本全过",
+      "scope": "词法控制流认知复杂度与 diff 扫描，跨多行复杂语义欺骗仍由 teeth 变异实验与门 5 复核兜底",
       "inputClasses": [
         "异常"
       ],

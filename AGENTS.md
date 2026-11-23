@@ -12,8 +12,8 @@
    阅读生成的 `.donegate/ROUTER.md`，根据 7 张细粒度契约卡的职责、`scope[]` 管辖路径与上下游 1-Hop 拓扑锁定本次要改的目标卡片 ID，**禁止全仓 grep 或逐目录遍历无关源码**。
 2. **第二步按卡生成 L2 密封施工胶囊（默认 1M×40% = 400,000 Tokens 五段配额）**：
    ```bash
-   node runner/donegate.mjs slice <nodeId>
-   # 若派给 128k 等小窗口子代理，按同比例缩放：
+   node runner/donegate.mjs slice <nodeId> [--focus <file或@subpack>] [--lexical <词法词>]
+   # 收到含 DG-TARGET 引用胶囊时，直接按 uiOwner / sliceCmd 聚焦切片；128k 小窗口按比例缩放：
    node runner/donegate.mjs slice <nodeId> --context-window 128000 --utilization 0.4
    ```
    仅读取 `.donegate/capsules/<nodeId>.capsule.md`（内含本卡 0-Hop 全量源码与关联单测 `160k` + 上下游直连节点含 JSDoc 的只读 `.stub.d.ts` 接口存根 `48k`；2-Hop 以外无关节点已物理屏蔽）。
@@ -21,7 +21,7 @@
    - 跨模块调用必须经由目标目录的 `index.mjs` 或 `contract.mjs` 桶文件门面，严禁私引邻居内部实现文件。
    - 局部编码调试期无需反复跑全仓重门禁，直接运行毫秒/秒级单卡微门禁：
      ```bash
-     node runner/donegate.mjs check-node <nodeId> --allow-dirty --receipt
+     node runner/donegate.mjs check-node <nodeId> [--allow-dirty] [--allow-cross-scope] [--base <ref>] --receipt
      ```
      该命令会自动拦截：① 越界修改非本卡 `scope` 文件、② 私改已冻结导出签名、③ 绕过邻居门面私引内部实现、④ 未声明 `dependsOn` 的跨卡红线依赖。
 4. **第四步多卡并行子代理阅后即焚（按需启用）**：

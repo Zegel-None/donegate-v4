@@ -1,4 +1,4 @@
-// Visual Studio / Visio 风格卡片缩放与移动智能标尺（连接点拉直、六向边缘/中心对齐与水平/垂直等间距几何解算）
+// Visual Studio / Visio 风格卡片缩放与移动智能标尺（连接点拉直、六向边缘/中心对齐与水平/垂直等间距标尺）
 
 export function solveVisioPortAxisSnap(rawPos, portPairs, axis, portTol = 8) {
   if (!Array.isArray(portPairs) || portPairs.length === 0) return null;
@@ -219,9 +219,124 @@ export function solveVisioMoveSnap(params = {}) {
   };
 }
 
+export function renderVisioSnapSvgMarkup(snap, escFn) {
+  if (!snap) return '';
+  const safeEsc = typeof escFn === 'function' ? escFn : (s) => String(s ?? '');
+  const parts = [];
+  for (const g of (snap.alignGuides || [])) {
+    const cls = g.isCenter ? 'vs-align-line is-center' : 'vs-align-line';
+    parts.push(g.axis === 'x'
+      ? `<line class="${cls}" data-snap-kind="align" data-snap-anchor="${safeEsc(g.anchor)}" x1="${g.pos}" y1="${g.start}" x2="${g.pos}" y2="${g.end}"></line>`
+      : `<line class="${cls}" data-snap-kind="align" data-snap-anchor="${safeEsc(g.anchor)}" x1="${g.start}" y1="${g.pos}" x2="${g.end}" y2="${g.pos}"></line>`);
+  }
+  for (const seg of [...(snap.equalGapsY || []), ...(snap.equalGapsX || [])]) {
+    const gapPx = Math.round(seg.gap), labelTxt = `${gapPx}px`, pillW = Math.max(32, labelTxt.length * 6.8 + 12);
+    if (seg.axis === 'y') {
+      const rx = seg.crossPos, y1 = seg.p1, y2 = seg.p2, midY = (y1 + y2) / 2;
+      const arrows = (y2 - y1) >= 14 ? `<polyline class="vs-gap-arrow" points="${rx - 3.5},${y1 + 5} ${rx},${y1 + 0.8} ${rx + 3.5},${y1 + 5}"></polyline><polyline class="vs-gap-arrow" points="${rx - 3.5},${y2 - 5} ${rx},${y2 - 0.8} ${rx + 3.5},${y2 - 5}"></polyline>` : '';
+      const pillX = (y2 - y1) >= 22 ? rx - pillW / 2 : rx + 12, txtX = (y2 - y1) >= 22 ? rx : rx + 12 + pillW / 2;
+      parts.push(`<g class="vs-gap-ruler-group" data-snap-kind="equal-gap" data-snap-axis="y" data-gap="${gapPx}"><line class="vs-gap-ruler" x1="${rx}" y1="${y1}" x2="${rx}" y2="${y2}"></line><line class="vs-gap-cap" x1="${rx - 8}" y1="${y1}" x2="${rx + 8}" y2="${y1}"></line><line class="vs-gap-cap" x1="${rx - 8}" y1="${y2}" x2="${rx + 8}" y2="${y2}"></line>${arrows}<rect class="vs-gap-pill" x="${pillX}" y="${midY - 9}" width="${pillW}" height="18" rx="5"></rect><text class="vs-ruler-label" x="${txtX}" y="${midY + 3.5}" text-anchor="middle">${safeEsc(labelTxt)}</text></g>`);
+    } else {
+      const ry = seg.crossPos, x1 = seg.p1, x2 = seg.p2, midX = (x1 + x2) / 2;
+      const arrows = (x2 - x1) >= 14 ? `<polyline class="vs-gap-arrow" points="${x1 + 5},${ry - 3.5} ${x1 + 0.8},${ry} ${x1 + 5},${ry + 3.5}"></polyline><polyline class="vs-gap-arrow" points="${x2 - 5},${ry - 3.5} ${x2 - 0.8},${ry} ${x2 - 5},${ry + 3.5}"></polyline>` : '';
+      const pillY = (x2 - x1) >= 38 ? ry - 9 : ry - 23;
+      parts.push(`<g class="vs-gap-ruler-group" data-snap-kind="equal-gap" data-snap-axis="x" data-gap="${gapPx}"><line class="vs-gap-ruler" x1="${x1}" y1="${ry}" x2="${x2}" y2="${ry}"></line><line class="vs-gap-cap" x1="${x1}" y1="${ry - 8}" x2="${x1}" y2="${ry + 8}"></line><line class="vs-gap-cap" x1="${x2}" y1="${ry - 8}" x2="${x2}" y2="${ry + 8}"></line>${arrows}<rect class="vs-gap-pill" x="${midX - pillW / 2}" y="${pillY}" width="${pillW}" height="18" rx="5"></rect><text class="vs-ruler-label" x="${midX}" y="${pillY + 12.5}" text-anchor="middle">${safeEsc(labelTxt)}</text></g>`);
+    }
+  }
+  for (const ps of (snap.portSnaps || [])) {
+    if (ps.axis === 'y') {
+      const x1 = Math.min(ps.dragPortX, ps.peerPortX) - 18, x2 = Math.max(ps.dragPortX, ps.peerPortX) + 18;
+      const midX = (ps.dragPortX + ps.peerPortX) / 2;
+      const badge = Math.abs(ps.dragPortX - ps.peerPortX) >= 48 ? `<rect class="vs-port-snap-pill" x="${midX - 28}" y="${ps.linePos - 21}" width="56" height="16" rx="4"></rect><text class="vs-ruler-label" x="${midX}" y="${ps.linePos - 9.5}" text-anchor="middle">连线拉直</text>` : '';
+      parts.push(`<g class="vs-port-snap-group" data-snap-kind="port" data-snap-axis="y"><line class="vs-port-snap-halo" x1="${x1}" y1="${ps.linePos}" x2="${x2}" y2="${ps.linePos}"></line><line class="vs-port-snap-line" x1="${x1}" y1="${ps.linePos}" x2="${x2}" y2="${ps.linePos}"></line><circle class="vs-port-snap-ring" cx="${ps.dragPortX}" cy="${ps.linePos}" r="5.5"></circle><circle class="vs-port-snap-ring" cx="${ps.peerPortX}" cy="${ps.linePos}" r="5.5"></circle>${badge}</g>`);
+    } else {
+      const y1 = Math.min(ps.dragPortY, ps.peerPortY) - 18, y2 = Math.max(ps.dragPortY, ps.peerPortY) + 18;
+      const midY = (ps.dragPortY + ps.peerPortY) / 2;
+      const badge = Math.abs(ps.dragPortY - ps.peerPortY) >= 48 ? `<rect class="vs-port-snap-pill" x="${ps.linePos + 9}" y="${midY - 8}" width="56" height="16" rx="4"></rect><text class="vs-ruler-label" x="${ps.linePos + 37}" y="${midY + 3.5}" text-anchor="middle">连线拉直</text>` : '';
+      parts.push(`<g class="vs-port-snap-group" data-snap-kind="port" data-snap-axis="x"><line class="vs-port-snap-halo" x1="${ps.linePos}" y1="${y1}" x2="${ps.linePos}" y2="${y2}"></line><line class="vs-port-snap-line" x1="${ps.linePos}" y1="${y1}" x2="${ps.linePos}" y2="${y2}"></line><circle class="vs-port-snap-ring" cx="${ps.linePos}" cy="${ps.dragPortY}" r="5.5"></circle><circle class="vs-port-snap-ring" cx="${ps.linePos}" cy="${ps.peerPortY}" r="5.5"></circle>${badge}</g>`);
+    }
+  }
+  return parts.join('');
+}
+
+function collectConnectedPortPairsForMove(movingIdsSet, leadEl) {
+  if (typeof getPinWorldPos !== 'function' || !leadEl) return [];
+  const zoom = (typeof state !== 'undefined' && state.zoom) ? state.zoom : 1;
+  const worldEl = document.getElementById('canvas-world');
+  let curLeadX = leadEl.offsetLeft, curLeadY = leadEl.offsetTop;
+  if (typeof leadEl.getBoundingClientRect === 'function' && worldEl && typeof worldEl.getBoundingClientRect === 'function') {
+    const cr = leadEl.getBoundingClientRect(), wr = worldEl.getBoundingClientRect();
+    if (cr && wr && (cr.width > 0 || cr.height > 0)) {
+      curLeadX = (cr.left - wr.left) / zoom;
+      curLeadY = (cr.top - wr.top) / zoom;
+    }
+  }
+  const rawEdges = [];
+  if (typeof state !== 'undefined' && state.page === 'workshop' && typeof getActiveWorkshopGraph === 'function') {
+    const graph = getActiveWorkshopGraph();
+    for (const lk of (graph && Array.isArray(graph.links) ? graph.links : [])) {
+      if (!lk || lk.fromNode === lk.toNode || movingIdsSet.has(lk.fromNode) === movingIdsSet.has(lk.toNode)) continue;
+      const muted = typeof isWorkshopLinkMuted === 'function' ? Boolean(isWorkshopLinkMuted(graph, lk)) : false;
+      rawEdges.push(movingIdsSet.has(lk.fromNode)
+        ? { selfNode: lk.fromNode, selfDir: 'out', selfSlot: lk.fromSlot, peerNode: lk.toNode, peerDir: 'in', peerSlot: lk.toSlot, muted }
+        : { selfNode: lk.toNode, selfDir: 'in', selfSlot: lk.toSlot, peerNode: lk.fromNode, peerDir: 'out', peerSlot: lk.fromSlot, muted });
+    }
+  } else if (typeof state !== 'undefined' && state.sandboxLayout === 'flow' && typeof getActiveSandboxContainer === 'function') {
+    const container = getActiveSandboxContainer();
+    for (const src of (container && Array.isArray(container.nodes) ? container.nodes : [])) {
+      for (const tid of (src.nextIds || [])) {
+        if (src.id === tid || movingIdsSet.has(src.id) === movingIdsSet.has(tid)) continue;
+        rawEdges.push(movingIdsSet.has(src.id)
+          ? { selfNode: src.id, selfDir: 'out', selfSlot: 'out', peerNode: tid, peerDir: 'in', peerSlot: 'in', muted: Boolean(src.bypassed) }
+          : { selfNode: tid, selfDir: 'in', selfSlot: 'in', peerNode: src.id, peerDir: 'out', peerSlot: 'out', muted: Boolean(src.bypassed) });
+      }
+    }
+  }
+  const pairs = [];
+  for (const edge of rawEdges) {
+    const selfPt = getPinWorldPos(edge.selfNode, edge.selfDir, edge.selfSlot);
+    const peerPt = getPinWorldPos(edge.peerNode, edge.peerDir, edge.peerSlot);
+    if (selfPt && peerPt) {
+      pairs.push({ portOffsetX: selfPt.x - curLeadX, portOffsetY: selfPt.y - curLeadY, peerPortX: peerPt.x, peerPortY: peerPt.y, peerNodeId: edge.peerNode, muted: edge.muted });
+    }
+  }
+  return pairs;
+}
+
+function computeMoveWithVsSnap(movingIdsSet, leadId, rawX, rawY, opts = {}) {
+  const leadEl = document.getElementById(`card-${leadId}`);
+  const svg = document.getElementById('snaplines-svg');
+  if (!leadEl) return { x: rawX, y: rawY, snappedX: false, snappedY: false };
+  if (opts && opts.altKey) {
+    if (svg) svg.innerHTML = '';
+    return { x: rawX, y: rawY, snappedX: false, snappedY: false };
+  }
+  const nodes = getActiveNodesList();
+  const leadNode = nodes.find((n) => n.id === leadId);
+  const w = leadEl.offsetWidth || (leadNode && leadNode.w) || 252;
+  const h = leadEl.offsetHeight || (leadNode && leadNode.h) || 140;
+  const zoom = (typeof state !== 'undefined' && state.zoom) ? state.zoom : 1;
+  const adaptiveTol = Math.min(12, Math.max(6, Math.round(8 / Math.max(0.5, zoom))));
+  const siblings = [];
+  nodes.forEach((n) => {
+    if (movingIdsSet.has(n.id)) return;
+    const el = document.getElementById(`card-${n.id}`);
+    if (!el || (el.style && el.style.display === 'none')) return;
+    siblings.push({ id: n.id, x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth || n.w || 252, h: el.offsetHeight || n.h || 140 });
+  });
+  const result = solveVisioMoveSnap({
+    rawX, rawY, w, h, altKey: false, siblings,
+    portPairs: collectConnectedPortPairsForMove(movingIdsSet, leadEl),
+    alignTol: Math.max(6, adaptiveTol - 1), spaceTol: adaptiveTol, portTol: adaptiveTol
+  });
+  if (svg) svg.innerHTML = renderVisioSnapSvgMarkup(result, typeof esc === 'function' ? esc : undefined);
+  return result;
+}
+
 const WB_SNAP_SOLVER_FNS = [
   solveVisioPortAxisSnap, solveVisioCardEdgeSnap, collectVisioMatchedAlignGuides,
-  solveVisioEqualSpacingSnap, pickWinningAxisSnap, solveVisioMoveSnap
+  solveVisioEqualSpacingSnap, pickWinningAxisSnap, solveVisioMoveSnap,
+  renderVisioSnapSvgMarkup, collectConnectedPortPairsForMove, computeMoveWithVsSnap
 ];
 
 const WB_LEGACY_SNAP_SCRIPT = [
@@ -389,19 +504,6 @@ const WB_LEGACY_SNAP_SCRIPT = [
   "",
   "      if (svg) svg.innerHTML = parts.join('');",
   "      return { w: finalW, h: finalH };",
-  "    }",
-  "",
-  "    function computeMoveWithVsSnap(movingIdsSet, leadId, rawX, rawY) {",
-  "      const nodes = getActiveNodesList();",
-  "      const leadEl = document.getElementById(`card-${leadId}`);",
-  "      if (!leadEl) return { x: rawX, y: rawY };",
-  "      const siblings = [];",
-  "      nodes.forEach((n) => {",
-  "        if (movingIdsSet.has(n.id)) return;",
-  "        const el = document.getElementById(`card-${n.id}`);",
-  "        if (el) siblings.push({ id: n.id, x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight });",
-  "      });",
-  "      return solveVisioMoveSnap({ rawX, rawY, w: leadEl.offsetWidth, h: leadEl.offsetHeight, siblings });",
   "    }"
 ].join('\n');
 

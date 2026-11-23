@@ -323,6 +323,59 @@ export function auditH3CrossDocCounts(root) {
 }
 
 // ── H4：适配器负样本「退出码 + stderr 原因」双重断言门 ──
+function cahH4StepStringState(ch, st) {
+  if (st.escaped) {
+    st.escaped = false;
+    return true;
+  }
+  if (ch === '\\') {
+    st.escaped = true;
+    return true;
+  }
+  if (st.inStr) {
+    if (ch === st.inStr) st.inStr = null;
+    return true;
+  }
+  if (ch === "'" || ch === '"' || ch === '`') {
+    st.inStr = ch;
+    return true;
+  }
+  return false;
+}
+
+function cahH4FindCheckCallEnd(src, openParenIdx) {
+  const st = { inStr: null, escaped: false };
+  let depth = 0;
+  for (let i = openParenIdx; i < src.length; i++) {
+    const ch = src[i];
+    if (cahH4StepStringState(ch, st)) continue;
+    if (ch === '(') {
+      depth++;
+    } else if (ch === ')' && --depth === 0) {
+      return i;
+    }
+  }
+  return openParenIdx;
+}
+
+function cahH4AuditVerifySource(src, rel, fails) {
+  let idx = 0;
+  while (idx < src.length) {
+    const hit = src.indexOf('c.check(', idx);
+    if (hit < 0) break;
+    const end = cahH4FindCheckCallEnd(src, hit + 7);
+    const callExpr = src.slice(hit, end + 1);
+    // 拆分顶层逗号参数，检查第 2 个参数（布尔条件表达式）
+    const args = splitTopLevelArgs(callExpr.slice('c.check('.length, -1));
+    const label = (args[0] || '').trim();
+    const cond = (args[1] || '').trim();
+    if (/\.status\s*===\s*[23]\b/.test(cond) && !/\.stderr\b/.test(cond)) {
+      fails.push(`H4 ${rel} 负样本 ${label} 仅断言了退出码（${cond}），未同时断言 stderr 具体错误原因（缺二进制提前退 3 时会产生假绿）`);
+    }
+    idx = end + 1;
+  }
+}
+
 export function auditH4NegativeFixtureAssertions(root) {
   const adpTestDir = join(root, 'tests', 'adapters');
   if (!existsSync(adpTestDir)) return { skip: true, fails: [] };
@@ -333,41 +386,7 @@ export function auditH4NegativeFixtureAssertions(root) {
     const vp = join(adpTestDir, e.name, 'verify.mjs');
     if (!existsSync(vp)) continue;
     const src = readFileSync(vp, 'utf8');
-    const rel = `tests/adapters/${e.name}/verify.mjs`;
-    // 提取所有 c.check(...) 调用块
-    let idx = 0;
-    while (true) {
-      const hit = src.indexOf('c.check(', idx);
-      if (hit < 0) break;
-      let depth = 0;
-      let inStr = null;
-      let escaped = false;
-      let end = hit + 7;
-      for (let i = hit + 7; i < src.length; i++) {
-        const ch = src[i];
-        if (escaped) { escaped = false; continue; }
-        if (ch === '\\') { escaped = true; continue; }
-        if (inStr) {
-          if (ch === inStr) inStr = null;
-          continue;
-        }
-        if (ch === "'" || ch === '"' || ch === '`') { inStr = ch; continue; }
-        if (ch === '(') depth++;
-        else if (ch === ')') {
-          depth--;
-          if (depth === 0) { end = i; break; }
-        }
-      }
-      const callExpr = src.slice(hit, end + 1);
-      // 拆分顶层逗号参数，检查第 2 个参数（布尔条件表达式）
-      const args = splitTopLevelArgs(callExpr.slice('c.check('.length, -1));
-      const label = (args[0] || '').trim();
-      const cond = (args[1] || '').trim();
-      if (/\.status\s*===\s*[23]\b/.test(cond) && !/\.stderr\b/.test(cond)) {
-        fails.push(`H4 ${rel} 负样本 ${label} 仅断言了退出码（${cond}），未同时断言 stderr 具体错误原因（缺二进制提前退 3 时会产生假绿）`);
-      }
-      idx = end + 1;
-    }
+    cahH4AuditVerifySource(src, `tests/adapters/${e.name}/verify.mjs`, fails);
   }
   return { skip: false, fails };
 }

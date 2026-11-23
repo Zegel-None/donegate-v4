@@ -3,22 +3,22 @@
   "count": 18,
   "keys": [
     "sameName · arg · skill/check-brick-capabilities.mjs:26 | skill/check-brick-observations.mjs:150 | skill/check-escapes.mjs:32 | skill/new-adapter.mjs:175 | skill/pilot-score.mjs:28 | skill/pilot-w6-census.mjs:13 | skill/progress-note.mjs:22 · 5623fed1",
-    "sameName · bad · skill/check-arch-graph.mjs:45 | skill/check-cards.mjs:52 | skill/check-decisions.mjs:136 | skill/check-intent.mjs:113 | skill/check-judge.mjs:151 | skill/check-orphans.mjs:110 | skill/check-reviewpack.mjs:265 | tools/check-rot.mjs:57 | tools/verify-spec.mjs:35 · 65ede1e3",
+    "sameName · bad · skill/check-arch-graph.mjs:45 | skill/check-cards.mjs:52 | skill/check-decisions.mjs:136 | skill/check-intent.mjs:148 | skill/check-judge.mjs:151 | skill/check-orphans.mjs:183 | skill/check-reviewpack.mjs:265 | tools/check-rot.mjs:57 | tools/verify-spec.mjs:35 · 65ede1e3",
     "sameName · build · skill/check-brick-capabilities.mjs:155 | skill/check-forge-cards.mjs:142 · 6602b066",
-    "sameName · check · skill/check-ai-habits.mjs:507 | skill/hash-fixtures.mjs:9 | skill/install-hooks.mjs:132 | skill/io-fixtures.mjs:12 | runner/dsh-fixtures.mjs:449 · 38472d8e",
+    "sameName · check · skill/check-ai-habits.mjs:526 | skill/hash-fixtures.mjs:9 | skill/install-hooks.mjs:132 | skill/io-fixtures.mjs:12 | runner/dsh-fixtures.mjs:449 · 38472d8e",
     "sameName · commit · skill/check-commit-hygiene.mjs:510 | skill/check-decisions.mjs:83 · 20907c50",
     "sameName · git · skill/check-ai-habits.mjs:149 | skill/check-decisions.mjs:28 | runner/atlas-fixtures.mjs:21 | tools/verify-spec.mjs:194 · 280a2099",
     "sameName · has · skill/check-escapes.mjs:36 | skill/pilot-w16-score.mjs:110 | skill/progress-note.mjs:26 · 72825945",
     "sameName · links · skill/check-cards.mjs:64 | skill/check-forge-cards.mjs:44 · 3e458655",
     "sameName · makeRepo · skill/check-commit-hygiene.mjs:514 | tools/verify-spec.mjs:228 · 62dfd2f7",
-    "sameName · ok · skill/check-arch-graph.mjs:46 | skill/check-cards.mjs:53 | skill/check-decisions.mjs:137 | skill/check-intent.mjs:114 | skill/check-judge.mjs:152 | skill/check-orphans.mjs:111 | skill/check-reviewpack.mjs:266 | skill/symbols-fixtures.mjs:14 | tools/check-package.mjs:17 | tools/check-rot.mjs:56 | tools/verify-spec.mjs:34 · 8fc0e11",
+    "sameName · ok · skill/check-arch-graph.mjs:46 | skill/check-cards.mjs:53 | skill/check-decisions.mjs:137 | skill/check-intent.mjs:149 | skill/check-judge.mjs:152 | skill/check-orphans.mjs:184 | skill/check-reviewpack.mjs:266 | skill/symbols-fixtures.mjs:14 | tools/check-package.mjs:17 | tools/check-rot.mjs:56 | tools/verify-spec.mjs:34 · 8fc0e11",
     "sameName · parseFrontmatter · skill/check-forge-cards.mjs:53 | skill/check-skills.mjs:24 · 4a6025de",
     "sameName · prose · skill/check-cards.mjs:56 | skill/check-forge-cards.mjs:43 · 5e4f4f7c",
     "sameName · readContractsIndex · skill/check-brick-capabilities.mjs:31 | skill/check-brick-liveness.mjs:137 · 55d1818b",
     "sameName · run · skill/symbols-fixtures.mjs:20 | runner/self-test.mjs:40 · 666a0255",
-    "sameName · runRedSelfTest · skill/check-ai-habits.mjs:504 | skill/check-brick-capabilities.mjs:151 | skill/check-commit-hygiene.mjs:501 | skill/check-escapes.mjs:317 | skill/check-forge-cards.mjs:137 | skill/check-module-integrity.mjs:666 | skill/install-hooks.mjs:126 · 67631171",
+    "sameName · runRedSelfTest · skill/check-ai-habits.mjs:523 | skill/check-brick-capabilities.mjs:151 | skill/check-commit-hygiene.mjs:501 | skill/check-escapes.mjs:321 | skill/check-forge-cards.mjs:137 | skill/check-module-integrity.mjs:666 | skill/install-hooks.mjs:126 · 67631171",
     "sameName · shaShort · skill/install-skills.mjs:19 | skill/pilot-gen-judge.mjs:8 · 15b3a7f",
     "sameName · t · skill/check-brick-capabilities.mjs:154 | skill/check-commit-hygiene.mjs:505 | skill/check-forge-cards.mjs:140 | skill/check-module-integrity.mjs:669 | skill/check-skills.mjs:81 · 11453fa8",
-    "sameName · walk · skill/check-ai-habits.mjs:466 | skill/check-escapes.mjs:289 | skill/check-module-integrity.mjs:391 | skill/fs-walk.mjs:19 · 391a76ff"
+    "sameName · walk · skill/check-ai-habits.mjs:485 | skill/check-escapes.mjs:293 | skill/check-module-integrity.mjs:391 | skill/fs-walk.mjs:19 · 391a76ff"
   ]
 }

@@ -169,12 +169,14 @@ function normRoute(rawRoute, prefix = '') {
 function inferMethods(cleanSrc, matchIdx, nextIdx) {
   const rv = cleanSrc.slice(Math.max(0, matchIdx - 36), matchIdx).match(/\.\s*(get|post|put|delete|patch)\s*\(\s*$/i);
   if (rv) return [rv[1].toUpperCase()];
-  const hStart = Math.max(0, cleanSrc.lastIndexOf('\n', Math.max(0, matchIdx - 80))), brace = cleanSrc.indexOf('{', matchIdx);
-  const hEnd = brace >= 0 && brace - matchIdx < 180 ? brace : Math.min(cleanSrc.length, matchIdx + 140);
+  const stmtBreak = Math.max(cleanSrc.lastIndexOf('\n', matchIdx), cleanSrc.lastIndexOf(';', matchIdx), cleanSrc.lastIndexOf('}', matchIdx));
+  const hStart = Math.max(0, stmtBreak + 1);
+  const bLim = Math.min(cleanSrc.length, nextIdx > matchIdx ? nextIdx : matchIdx + 520, matchIdx + 520);
+  const brace = cleanSrc.indexOf('{', matchIdx);
+  const hEnd = (brace >= 0 && brace < bLim && brace - matchIdx < 180) ? brace : Math.min(bLim, matchIdx + 140);
   const methodRe = /\b(?:req\.method|method)\s*===?\s*['"](GET|POST|PUT|DELETE|PATCH)['"]|['"](GET|POST|PUT|DELETE|PATCH)['"]\s*===?\s*(?:req\.method|method)|\bmethod\s*:\s*['"](GET|POST|PUT|DELETE|PATCH)['"]/g;
   const hits = new Set([...cleanSrc.slice(hStart, hEnd).matchAll(methodRe)].map((m) => (m[1] || m[2] || m[3]).toUpperCase()));
   if (hits.size > 0) return [...hits];
-  const bLim = Math.min(cleanSrc.length, nextIdx > matchIdx ? nextIdx : matchIdx + 520, matchIdx + 520);
   if (brace >= 0 && brace < bLim) {
     const closeB = findBal(cleanSrc, brace, '{', '}');
     const body = cleanSrc.slice(brace, closeB > brace ? Math.min(closeB + 1, bLim) : bLim);

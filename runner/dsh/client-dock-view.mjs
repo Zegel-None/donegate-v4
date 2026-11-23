@@ -1,5 +1,5 @@
 // DSH 卡包抽卡式零缝隙主对话复刻抽屉视图组件（双击改名、滚轮历史翻阅、右上角固定与顶部拖拽调高）
-export function buildDshClientDockViewSource() {
+function buildDockHooksAndRenameSource() {
   return String.raw`
     function renderPinIcon(pinned) {
       return h("svg", {
@@ -145,6 +145,15 @@ export function buildDshClientDockViewSource() {
         }, agentName + "：");
       }
 
+`;
+}
+
+export function buildDshClientDockViewSource() {
+  return buildDockHooksAndRenameSource() + buildDockCardChromeSource() + buildDockHistoryAndLipSource();
+}
+
+function buildDockCardChromeSource() {
+  return String.raw`
       function onStartResizeHeight(e) {
         if (e.button !== undefined && e.button !== 0) return;
         e.preventDefault();
@@ -308,6 +317,11 @@ export function buildDshClientDockViewSource() {
               lineHeight: "22px"
             }
           },
+`;
+}
+
+function buildDockHistoryAndLipSource() {
+  return String.raw`
             entries.length ? entries.map(function (entry) {
               if (entry.role === "user") {
                 return h("div", {

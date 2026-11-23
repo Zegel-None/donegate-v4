@@ -3,10 +3,8 @@ import { DSH_BUNDLE_NAME } from './bundle-templates.mjs';
 import { buildDshClientChatExtractSource } from './client-chat-extract.mjs';
 import { buildDshClientDockViewSource } from './client-dock-view.mjs';
 
-export function renderDshClientBundleJs() {
-  const partExtract = buildDshClientChatExtractSource();
-  const partDock = buildDshClientDockViewSource();
-  const shell = String.raw`window.__ModuleLoader__.load({
+function buildClientHeaderAndCssSource() {
+  return String.raw`window.__ModuleLoader__.load({
   id: __DSH_BUNDLE_ID__,
   factory(require) {
     var React = require("react");
@@ -107,6 +105,11 @@ export function renderDshClientBundleJs() {
       "[data-donegate-resize-bar]:hover [data-donegate-resize-pill] { opacity: 0.72 !important; width: 42px !important; }"
     ].join("\n");
 
+`;
+}
+
+function buildClientDockStoreSource() {
+  return String.raw`
     function readLocalPref(key, fallbackVal) {
       try {
         if (typeof window !== "undefined" && window.localStorage) {
@@ -225,6 +228,11 @@ export function renderDshClientBundleJs() {
       return "default";
     }
 
+`;
+}
+
+function buildClientCanvasAndSlotsSource() {
+  return String.raw`
 __PART_CHAT_EXTRACT__
     function DoneGateCanvasView(props) {
       var sessionId = resolveSessionId(props);
@@ -408,7 +416,14 @@ __PART_DOCK_VIEW__
     };
   }
 });
-`.replace("__DSH_BUNDLE_ID__", JSON.stringify(DSH_BUNDLE_NAME));
+`;
+}
+
+export function renderDshClientBundleJs() {
+  const partExtract = buildDshClientChatExtractSource();
+  const partDock = buildDshClientDockViewSource();
+  const shell = (buildClientHeaderAndCssSource() + buildClientDockStoreSource() + buildClientCanvasAndSlotsSource())
+    .replace("__DSH_BUNDLE_ID__", JSON.stringify(DSH_BUNDLE_NAME));
   return shell
     .replace("__PART_CHAT_EXTRACT__", () => partExtract)
     .replace("__PART_DOCK_VIEW__", () => partDock);

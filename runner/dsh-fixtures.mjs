@@ -26,7 +26,7 @@ import {
   AUTOPILOT_STATES, approveAutopilotHumanGate, loadAutopilotCheckpoint
 } from './dsh/autopilot-state.mjs';
 import {
-  buildDshBundleDirectory, installDshWebBundle, uninstallDshWebBundle
+  buildDshBundleDirectory, installDshWebBundle, stripCordisPatchText, uninstallDshWebBundle
 } from './dsh/install-dsh-web.mjs';
 import {
   assignComponentWorkflow, mutateComponentWorkflowJit, promoteComponentJitToMacro
@@ -145,7 +145,8 @@ export async function runAllDshChecks() {
 
       const patchYml = readFileSync(join(bundleDir, 'cordis.patch.yml'), 'utf8');
       assert.ok(patchYml.includes("process.platform === 'win32'"));
-      assert.ok(patchYml.includes('@deepseek-ai/dsh-pwsh-sandbox'));
+      assert.ok(patchYml.includes('@deepseek-ai/dsh-tool-pwsh') && patchYml.includes('@deepseek-ai/dsh-tool-bash'));
+      assert.ok(!patchYml.includes('@deepseek-ai/dsh-bash-sandbox'), '禁止在预设内重复嵌套宿主层 bash-sandbox 以免挂载报错');
       assert.ok(patchYml.includes('id: preset-donegate-router'));
       assert.equal((patchYml.match(/compaction:\s*true/g) || []).length, 2, 'router 与 worker 两个预设均须挂载 isolate.compaction 压缩隔离组');
       assert.equal((patchYml.match(/@deepseek-ai\/dsh-compaction-basic/g) || []).length, 2, '压缩隔离组内须默认挂载官方 dsh-compaction-basic');
@@ -182,7 +183,10 @@ export async function runAllDshChecks() {
       assert.ok(afterPkg.dsh.profile.bundles.includes('@local/dsh-donegate'));
       assert.ok(existsSync(join(profWithPkg, 'node_modules', '@local', 'dsh-donegate', 'lib', 'client.js')));
 
+      writeFileSync(join(profWithPkg, 'cordis.patch.yml'), '# --- BEGIN DONEGATE-V4 BUNDLE ---\n- insert: []\n# --- END DONEGATE-V4 BUNDLE ---\n', 'utf8');
+      assert.equal(stripCordisPatchText(readFileSync(join(profWithPkg, 'cordis.patch.yml'), 'utf8')), '[]\n', '剥离完结门补丁块后为空时必须回写合法顶层 YAML 空数组 []');
       uninstallDshWebBundle({ dshHome: join(tmp, 'dsh-home'), profileDir: profWithPkg, platform: 'win32' });
+      assert.equal(readFileSync(join(profWithPkg, 'cordis.patch.yml'), 'utf8'), '[]\n');
       const cleanedPkg = JSON.parse(readFileSync(join(profWithPkg, 'package.json'), 'utf8'));
       assert.ok(!cleanedPkg.dsh.profile.bundles.includes('@local/dsh-donegate'));
     } finally {

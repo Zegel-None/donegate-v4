@@ -1,11 +1,13 @@
 // 工作台活体数据注水层：将全仓扫描的模块/入口/契约 scope[] 与适配器注册表映射为「项目看板 + 工作流」交互模型
 import { existsSync, readdirSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readJsonStrict } from '../../skill/io.mjs';
 import { inspectAllKnownWorkflowPacks, readUiToolchainStatus } from '../dsh/contract.mjs';
+import { WB_PRESET_TEMPLATE_TRAITS } from './wb-catalog.mjs';
 
 const DG_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const SMALL_PROJECT_MODULE_LIMIT = 18;
 
 const UPSTREAM_GITHUB_MAP = {
   stryker: ['stryker-mutator/stryker-js', 'v8.7.1', 'v8.8.0'], gitleaks: ['gitleaks/gitleaks', 'v8.18.4', 'v8.21.2'],
@@ -48,6 +50,24 @@ const ADAPTER_HUMAN_META = {
   typos: { title: '英文拼写防手滑检查', inName: '代码与文档目录', outSig: '是否无拼写错词', outObs: '疑似拼错词文件表', slots: ['代码与文档英文拼写零错词', '列出含错别字的文件清单'] },
   actionlint: { title: '流水线配置语法检查', inName: '自动化流水线配置', outSig: '配置语法是否合规', outObs: '配置报错行号清单', slots: ['自动化部署脚本零语法错误', '按错误类别汇总修复提示'] }
 };
+
+const HYD_WB_SUBUNIT_RULES = [
+  { match: (p) => !p.includes('/'), key: 'root', title: '根级入口与工程配置', scope: './', tier: 0 },
+  { match: (p) => /^runner\/[^/]+$/.test(p), key: 'runner', title: 'CLI 总控与运行入口', scope: 'runner/', tier: 1 },
+  { match: (p) => p.startsWith('runner/core/') && /\/(?:cmd-|commands-|progress\.|dashboard\.)/.test(p), key: 'core-cmds', title: '阶段门禁与进度命令', scope: 'runner/core/', tier: 2 },
+  { match: (p) => p.startsWith('runner/core/') && /\/(?:ast-stub|barrel-stub|context-router|hermetic-capsule|dom-wiring|graph-edges|node-micro-gate)/.test(p), key: 'core-slice', title: '契约切片与图谱路由', scope: 'runner/core/', tier: 3 },
+  { match: (p) => p.startsWith('runner/core/'), key: 'core-verdict', title: '12令判定与证据链核', scope: 'runner/core/', tier: 4 },
+  { match: (p) => p.startsWith('runner/atlas/') && /\/(?:scan-|assemble-atlas|hydrate-workbench|humanize|contract\.|index\.)/.test(p), key: 'atlas-scanner', title: '全栈测绘与工作台水合', scope: 'runner/atlas/', tier: 3 },
+  { match: (p) => p.startsWith('runner/atlas/') && /\/(?:serve-atlas|ui-|wb-catalog|wb-jit-|wb-subagent|wb-uiboard|wb-dsh-)/.test(p), key: 'atlas-shell', title: '实时服务与宿主壳层', scope: 'runner/atlas/', tier: 2 },
+  { match: (p) => p.startsWith('runner/atlas/'), key: 'atlas-canvas', title: '无限画布与连线标尺渲染', scope: 'runner/atlas/', tier: 3 },
+  { match: (p) => p.startsWith('runner/dsh/') && /\/(?:shared-pool-|workflow-deps|dg-deps-|workflow-jit)/.test(p), key: 'dsh-deps', title: '共享依赖池与节点派生', scope: 'runner/dsh/', tier: 3 },
+  { match: (p) => p.startsWith('runner/dsh/') && /\/ui-/.test(p), key: 'dsh-uiboard', title: 'UI 看板与美学原型引擎', scope: 'runner/dsh/', tier: 3 },
+  { match: (p) => p.startsWith('runner/dsh/'), key: 'dsh-host', title: '宿主桥接与过夜挂机编排', scope: 'runner/dsh/', tier: 2 },
+  { match: (p) => p.startsWith('skill/adapters/'), key: 'skill-adapters', title: '外部工具适配器套件', scope: 'skill/adapters/', tier: 5 },
+  { match: (p) => p.startsWith('skill/') && /\/(?:check-|cognitive-complexity|commit-hygiene|schema-lite)/.test(p), key: 'skill-gates', title: '四维硬门禁与合规套件', scope: 'skill/', tier: 5 },
+  { match: (p) => p.startsWith('skill/'), key: 'skill-kit', title: '公共原语与构建脚手架', scope: 'skill/', tier: 5 },
+  { match: (p) => p.startsWith('tools/'), key: 'tools', title: '规格一致性与腐化核验', scope: 'tools/', tier: 6 }
+];
 
 const LANE_RANK = { ui: 0, api: 1, tool: 2 };
 const LANE_ROLE_LABEL = { ui: '界面', api: '接口', tool: '工具' };
@@ -98,124 +118,256 @@ function mapModState(mod) {
   return 'ok';
 }
 
-function hydWbComputeEdgeWeight(srcMod, edgeKind) {
-  if (srcMod.domainKey === 'root') return 8;
+function hydWbPickPrimaryLane(lanes) {
+  for (const lane of ['ui', 'api', 'tool']) {
+    if (lanes.has(lane)) return lane;
+  }
+  return 'core';
+}
+
+function hydWbBuildSingleModuleUnits(modules) {
+  const titleCounts = new Map();
+  const rawTitles = modules.map((m) => m.entrypoints?.[0]?.humanTitle || m.humanTitle || basename(m.path));
+  for (const t of rawTitles) titleCounts.set(t, (titleCounts.get(t) || 0) + 1);
+
+  return modules.map((m, i) => {
+    const baseTitle = rawTitles[i];
+    const humanTitle = (titleCounts.get(baseTitle) || 0) > 1 ? `${baseTitle} (${basename(m.path)})` : baseTitle;
+    const isRoot = m.domainKey === 'root';
+    const dirScope = isRoot ? './' : `${m.domainKey}/`;
+    return {
+      id: m.id,
+      nodeId: `host-mod-${m.path.replace(/[^A-Za-z0-9_-]/g, '-')}`,
+      key: m.path,
+      isRoot,
+      archTier: isRoot ? 0 : laneOrderRank(m.lane) + 1,
+      primaryLane: m.lane || 'core',
+      humanTitle,
+      sublinePath: m.path,
+      baseScopes: [m.path, dirScope],
+      mods: [m],
+      wildCount: m.isWild ? 1 : 0,
+      activeBranches: m.touchedByBranches || []
+    };
+  });
+}
+
+function hydWbInferGenericSubunit(mod, domTitleByKey) {
+  const matched = HYD_WB_SUBUNIT_RULES.find((r) => r.match(mod.path));
+  if (matched) return matched;
+  const parts = mod.path.split('/').filter(Boolean);
+  let subKey = parts[0] || 'root';
+  if (['apps', 'packages', 'services', 'modules'].includes(parts[0]) && parts.length >= 4) {
+    subKey = `${parts[0]}/${parts[1]}/${parts[2]}`;
+  } else if (parts.length >= 3) {
+    subKey = `${parts[0]}/${parts[1]}`;
+  }
+  return {
+    key: subKey,
+    title: domTitleByKey.get(subKey) || domTitleByKey.get(mod.domainKey) || subKey,
+    scope: `${subKey}/`,
+    tier: laneOrderRank(mod.lane) + 1
+  };
+}
+
+function hydWbBuildLargeProjectUnits(modules, rawDomains) {
+  const domTitleByKey = new Map((rawDomains || []).map((d) => [d.key, d.humanTitle]));
+  const bucketMap = new Map();
+  for (const m of modules) {
+    const spec = hydWbInferGenericSubunit(m, domTitleByKey);
+    if (!bucketMap.has(spec.key)) {
+      bucketMap.set(spec.key, {
+        id: `unit:${spec.key}`,
+        nodeId: `host-dom-${spec.key.replace(/[^A-Za-z0-9_-]/g, '-')}`,
+        key: spec.key,
+        isRoot: spec.key === 'root',
+        archTier: spec.tier,
+        humanTitle: spec.title,
+        sublinePath: spec.scope,
+        baseScopes: [spec.scope],
+        mods: [],
+        lanes: new Set(),
+        branches: new Set(),
+        wildCount: 0
+      });
+    }
+    const u = bucketMap.get(spec.key);
+    u.mods.push(m);
+    u.lanes.add(m.lane || 'core');
+    if (m.isWild) u.wildCount++;
+    for (const b of (m.touchedByBranches || [])) u.branches.add(b);
+  }
+  return [...bucketMap.values()].map((u) => ({
+    ...u,
+    primaryLane: hydWbPickPrimaryLane(u.lanes),
+    activeBranches: [...u.branches]
+  }));
+}
+
+function hydWbResolveUnitsFromAtlas(baseAtlas) {
+  const modules = baseAtlas.modules || [];
+  if (modules.length > 0 && modules.length <= SMALL_PROJECT_MODULE_LIMIT) {
+    return hydWbBuildSingleModuleUnits(modules);
+  }
+  if (modules.length > SMALL_PROJECT_MODULE_LIMIT) {
+    return hydWbBuildLargeProjectUnits(modules, baseAtlas.domains || []);
+  }
+  return (baseAtlas.domains || []).map((d) => ({
+    id: d.id,
+    nodeId: `host-dom-${d.key.replace(/[^A-Za-z0-9_-]/g, '-')}`,
+    key: d.key,
+    isRoot: d.key === 'root',
+    archTier: d.key === 'root' ? 0 : laneOrderRank(d.primaryLane) + 1,
+    primaryLane: d.primaryLane || 'core',
+    humanTitle: d.humanTitle || d.key,
+    sublinePath: d.key === 'root' ? './' : `${d.key}/`,
+    baseScopes: [d.key === 'root' ? './' : `${d.key}/`],
+    mods: [],
+    wildCount: d.wildCount || 0,
+    activeBranches: d.activeBranches || []
+  }));
+}
+
+function hydWbComputeEdgeWeight(srcMod, isRootSrc, edgeKind) {
+  if (isRootSrc) return 8;
   const isAuxCheck = /(?:^|\/)(?:tests?|__tests__|e2e|check-|self-test|fixtures?|progress-note)[^/]*\.|\.(?:test|spec)\./i.test(srcMod.path);
   if (isAuxCheck) return 1;
   return edgeKind === 'script-ref' ? 2 : 4;
 }
 
-function hydWbAccumulateDomainEdgeWeights(modules, edges) {
-  const modById = new Map(modules.map((m) => [m.id, m]));
+function hydWbAccumulateUnitEdgeWeights(units, edges) {
+  const unitByModId = new Map();
+  const modById = new Map();
+  for (const u of units) {
+    for (const m of u.mods) {
+      unitByModId.set(m.id, u);
+      modById.set(m.id, m);
+    }
+  }
   const weightMap = new Map();
   const countMap = new Map();
   const reverseNotes = new Map();
   for (const e of edges) {
+    const srcU = unitByModId.get(e.from);
+    const dstU = unitByModId.get(e.to);
     const srcMod = modById.get(e.from);
-    const dstMod = modById.get(e.to);
-    if (!srcMod || !dstMod || srcMod.domainId === dstMod.domainId) continue;
-    if (dstMod.domainKey === 'root') {
-      reverseNotes.set(srcMod.domainId, (reverseNotes.get(srcMod.domainId) || 0) + 1);
+    if (!srcU || !dstU || !srcMod || srcU.id === dstU.id) continue;
+    if (dstU.isRoot) {
+      reverseNotes.set(srcU.id, (reverseNotes.get(srcU.id) || 0) + 1);
       continue;
     }
-    const pairKey = `${srcMod.domainId}->${dstMod.domainId}`;
-    weightMap.set(pairKey, (weightMap.get(pairKey) || 0) + hydWbComputeEdgeWeight(srcMod, e.kind));
+    const pairKey = `${srcU.id}->${dstU.id}`;
+    weightMap.set(pairKey, (weightMap.get(pairKey) || 0) + hydWbComputeEdgeWeight(srcMod, srcU.isRoot, e.kind));
     countMap.set(pairKey, (countMap.get(pairKey) || 0) + 1);
   }
   return { weightMap, countMap, reverseNotes };
 }
 
-function hydWbOrientDomainPairs(rawDomains, weightMap, countMap, reverseNotes) {
-  const nextDomMap = new Map(rawDomains.map((d) => [d.id, new Set()]));
-  const domIds = rawDomains.map((d) => d.id);
-  for (let i = 0; i < domIds.length; i++) {
-    for (let j = i + 1; j < domIds.length; j++) {
-      const a = domIds[i], b = domIds[j];
-      const wab = weightMap.get(`${a}->${b}`) || 0;
-      const wba = weightMap.get(`${b}->${a}`) || 0;
+function hydWbOrientUnitPairs(units, weightMap, countMap, reverseNotes) {
+  const nextUnitMap = new Map(units.map((u) => [u.id, new Set()]));
+  for (let i = 0; i < units.length; i++) {
+    for (let j = i + 1; j < units.length; j++) {
+      const ua = units[i], ub = units[j];
+      const wab = weightMap.get(`${ua.id}->${ub.id}`) || 0;
+      const wba = weightMap.get(`${ub.id}->${ua.id}`) || 0;
       if (wab === 0 && wba === 0) continue;
-      const [win, lose, loseW, loseKey] = wab >= wba ? [a, b, wba, `${b}->${a}`] : [b, a, wab, `${a}->${b}`];
-      nextDomMap.get(win).add(lose);
+      const preferAB = wab > wba || (wab === wba && ua.archTier <= ub.archTier);
+      const [win, lose, loseW, loseKey] = preferAB
+        ? [ua.id, ub.id, wba, `${ub.id}->${ua.id}`]
+        : [ub.id, ua.id, wab, `${ua.id}->${ub.id}`];
+      nextUnitMap.get(win).add(lose);
       if (loseW > 0) reverseNotes.set(lose, (reverseNotes.get(lose) || 0) + (countMap.get(loseKey) || 1));
     }
   }
-  return nextDomMap;
+  return nextUnitMap;
 }
 
 function hydWbCompareDfsOrder(a, b) {
-  if (a.key === 'root') return -1;
-  if (b.key === 'root') return 1;
+  if (a.isRoot && !b.isRoot) return -1;
+  if (b.isRoot && !a.isRoot) return 1;
+  if (a.archTier !== b.archTier) return a.archTier - b.archTier;
   return laneOrderRank(a.primaryLane) - laneOrderRank(b.primaryLane);
 }
 
-function hydWbDfsPruneCycle(u, nextDomMap, color) {
+function hydWbDfsPruneCycle(u, nextUnitMap, rootIds, color) {
   color.set(u, 1);
-  for (const v of [...(nextDomMap.get(u) || [])]) {
-    if (v === 'dom:root' || color.get(v) === 1) nextDomMap.get(u).delete(v);
-    else if (!color.get(v)) hydWbDfsPruneCycle(v, nextDomMap, color);
+  for (const v of [...(nextUnitMap.get(u) || [])]) {
+    if (rootIds.has(v) || color.get(v) === 1) nextUnitMap.get(u).delete(v);
+    else if (!color.get(v)) hydWbDfsPruneCycle(v, nextUnitMap, rootIds, color);
   }
   color.set(u, 2);
 }
 
-function hydWbRelaxDomainEdges(nextDomMap, depthByDom) {
-  for (const [u, targets] of nextDomMap.entries()) {
-    const nextDepth = (depthByDom.get(u) || 0) + 1;
+function hydWbRelaxUnitEdges(nextUnitMap, rootIds, depthByUnit) {
+  for (const [u, targets] of nextUnitMap.entries()) {
+    const nextDepth = (depthByUnit.get(u) || 0) + 1;
     for (const v of targets) {
-      if (v !== 'dom:root' && (depthByDom.get(v) || 0) < nextDepth) depthByDom.set(v, nextDepth);
+      if (!rootIds.has(v) && (depthByUnit.get(v) || 0) < nextDepth) depthByUnit.set(v, nextDepth);
     }
   }
 }
 
-function hydWbCompareDomainTopology(a, b, depthByDom) {
-  if (a.key === 'root' && b.key !== 'root') return -1;
-  if (b.key === 'root' && a.key !== 'root') return 1;
-  const diff = (depthByDom.get(a.id) || 0) - (depthByDom.get(b.id) || 0);
+function hydWbCompareUnitTopology(a, b, depthByUnit) {
+  if (a.isRoot && !b.isRoot) return -1;
+  if (b.isRoot && !a.isRoot) return 1;
+  const diff = (depthByUnit.get(a.id) || 0) - (depthByUnit.get(b.id) || 0);
   if (diff !== 0) return diff;
+  if (a.archTier !== b.archTier) return a.archTier - b.archTier;
   const lr = laneOrderRank(a.primaryLane) - laneOrderRank(b.primaryLane);
   return lr !== 0 ? lr : a.key.localeCompare(b.key);
 }
 
-function buildAcyclicDomainTopology(rawDomains, modules, edges) {
-  const { weightMap, countMap, reverseNotes } = hydWbAccumulateDomainEdgeWeights(modules, edges);
-  const nextDomMap = hydWbOrientDomainPairs(rawDomains, weightMap, countMap, reverseNotes);
+function buildAcyclicUnitTopology(units, edges) {
+  const { weightMap, countMap, reverseNotes } = hydWbAccumulateUnitEdgeWeights(units, edges);
+  const nextUnitMap = hydWbOrientUnitPairs(units, weightMap, countMap, reverseNotes);
+  const rootIds = new Set(units.filter((u) => u.isRoot).map((u) => u.id));
   const color = new Map();
-  for (const d of [...rawDomains].sort(hydWbCompareDfsOrder)) {
-    if (!color.get(d.id)) hydWbDfsPruneCycle(d.id, nextDomMap, color);
+  for (const u of [...units].sort(hydWbCompareDfsOrder)) {
+    if (!color.get(u.id)) hydWbDfsPruneCycle(u.id, nextUnitMap, rootIds, color);
   }
-  const initDepth = rawDomains.some((d) => d.key === 'root') ? 1 : 0;
-  const depthByDom = new Map(rawDomains.map((d) => [d.id, d.key === 'root' ? 0 : initDepth]));
-  for (let pass = 0; pass < rawDomains.length; pass++) {
-    hydWbRelaxDomainEdges(nextDomMap, depthByDom);
+  const initDepth = rootIds.size > 0 ? 1 : 0;
+  const depthByUnit = new Map(units.map((u) => [u.id, u.isRoot ? 0 : initDepth]));
+  for (let pass = 0; pass < units.length; pass++) {
+    hydWbRelaxUnitEdges(nextUnitMap, rootIds, depthByUnit);
   }
-  const sortedDomains = [...rawDomains].sort((a, b) => hydWbCompareDomainTopology(a, b, depthByDom));
-  return { sortedDomains, nextDomMap, depthByDom, reverseNotes };
+  const sortedUnits = [...units].sort((a, b) => hydWbCompareUnitTopology(a, b, depthByUnit));
+  return { sortedUnits, nextUnitMap, depthByUnit, reverseNotes };
 }
 
-function hydWbComputeDomainColumn(dom, hasEdges, hasRoot, depthByDom) {
-  if (dom.key === 'root') return 0;
+function hydWbComputeUnitColumn(unit, hasEdges, hasRoot, depthByUnit) {
+  if (unit.isRoot) return 0;
   const rootOffset = hasRoot ? 1 : 0;
-  if (hasEdges) return depthByDom.get(dom.id) || rootOffset;
-  return laneOrderRank(dom.primaryLane) + rootOffset;
+  if (hasEdges) return depthByUnit.get(unit.id) || rootOffset;
+  return laneOrderRank(unit.primaryLane) + rootOffset;
 }
 
-function hydWbCollectDomainScopes(domKey, contractIds, rawById) {
-  const scopeSet = new Set([domKey === 'root' ? './' : `${domKey}/`]);
+function hydWbModMatchesScope(modPath, rawScope) {
+  const ns = rawScope.replace(/\\/g, '/').replace(/^\.\//, '');
+  if (!ns) return true;
+  return ns.endsWith('/') ? modPath.startsWith(ns) : (modPath === ns || modPath.startsWith(ns + '/'));
+}
+
+function hydWbCollectUnitScopes(unit, contractIds, rawById) {
+  const scopeSet = new Set(unit.baseScopes || []);
   for (const cid of contractIds) {
     const rc = rawById.get(cid);
     for (const sp of (rc?.scope || [])) {
-      if (typeof sp === 'string' && sp.trim()) scopeSet.add(sp.trim().replace(/\\/g, '/'));
+      const clean = typeof sp === 'string' ? sp.trim().replace(/\\/g, '/') : '';
+      if (clean && (unit.mods.length === 0 || unit.mods.some((m) => hydWbModMatchesScope(m.path, clean)))) {
+        scopeSet.add(clean);
+      }
     }
   }
   return [...scopeSet];
 }
 
-function hydWbBuildDomainTip(dom, modCount, contractIds, reverseCount) {
-  const collisionBranches = dom.activeBranches || [];
-  const tipParts = [`共 ${modCount} 个源码模块`];
-  if (dom.wildCount > 0) tipParts.push(`${dom.wildCount} 个尚未挂入契约保护`);
+function hydWbBuildUnitTip(unit, contractIds, reverseCount) {
+  const modCount = unit.mods.length;
+  const tipParts = [modCount === 1 ? `源码模块：${unit.mods[0].path}` : `共 ${modCount} 个源码模块`];
+  if (unit.wildCount > 0) tipParts.push(`${unit.wildCount} 个尚未挂入契约保护`);
   if (contractIds.length > 0) tipParts.push(`关联契约：${contractIds.join('、')}`);
-  if (reverseCount) tipParts.push(`含 ${reverseCount} 处门禁脚本反向自检调用`);
-  if (collisionBranches.length > 1) tipParts.push(`活跃支线：${collisionBranches.join(' / ')}`);
+  if (reverseCount) tipParts.push(`含 ${reverseCount} 处反向自检调用`);
+  if ((unit.activeBranches || []).length > 1) tipParts.push(`活跃支线：${unit.activeBranches.join(' / ')}`);
   return tipParts.join(' · ');
 }
 
@@ -233,62 +385,57 @@ function hydWbMapHostModuleCard(m) {
   };
 }
 
-function hydWbBuildHostDomainNode(dom, idx, ctx) {
-  const { domains, modsByDom, rawById, summaryById, nextDomMap, depthByDom, reverseNotes, colCounts, savedState, hasEdges, hasRoot } = ctx;
-  const domMods = modsByDom.get(dom.id) || [];
-  const col = hydWbComputeDomainColumn(dom, hasEdges, hasRoot, depthByDom);
+function hydWbBuildHostUnitNode(unit, idx, ctx) {
+  const { unitById, rawById, summaryById, nextUnitMap, depthByUnit, reverseNotes, colCounts, savedState, hasEdges, hasRoot } = ctx;
+  const col = hydWbComputeUnitColumn(unit, hasEdges, hasRoot, depthByUnit);
   const rowIdx = colCounts.get(col) || 0;
   colCounts.set(col, rowIdx + 1);
 
-  const contractIds = [...new Set(domMods.map((m) => m.contractId).filter(Boolean))];
-  const nodeId = `host-dom-${dom.key.replace(/[^A-Za-z0-9_-]/g, '-')}`;
+  const contractIds = [...new Set(unit.mods.map((m) => m.contractId).filter(Boolean))];
+  const nodeId = unit.nodeId;
   const saved = (savedState.hostNodeLayouts || {})[nodeId] || {};
-  const nextNodeIds = [...(nextDomMap.get(dom.id) || [])].map((did) => {
-    const target = domains.find((d) => d.id === did);
-    return target ? `host-dom-${target.key.replace(/[^A-Za-z0-9_-]/g, '-')}` : null;
-  }).filter(Boolean);
+  const nextIds = [...(nextUnitMap.get(unit.id) || [])]
+    .map((uid) => unitById.get(uid)?.nodeId || null)
+    .filter(Boolean);
 
   return {
     id: nodeId,
     step: String(idx + 1).padStart(2, '0'),
-    title: dom.humanTitle || dom.key,
-    tip: hydWbBuildDomainTip(dom, domMods.length, contractIds, reverseNotes.get(dom.id)),
+    title: unit.humanTitle,
+    sublinePath: unit.sublinePath || '',
+    tip: hydWbBuildUnitTip(unit, contractIds, reverseNotes.get(unit.id)),
     contractIds,
     primaryContractId: contractIds[0] || null,
     lifecycleLabel: hydWbResolveLifecycleLabel(contractIds, summaryById),
-    scopePaths: hydWbCollectDomainScopes(dom.key, contractIds, rawById),
+    scopePaths: hydWbCollectUnitScopes(unit, contractIds, rawById),
     workflowBinding: (savedState.componentWorkflows || {})[nodeId] || null,
     bypassed: Boolean(saved.bypassed),
     collapsed: Boolean(saved.collapsed),
-    expanded: saved.expanded !== undefined ? Boolean(saved.expanded) : domMods.length <= 4,
+    expanded: saved.expanded !== undefined ? Boolean(saved.expanded) : unit.mods.length <= 4,
     color: saved.color || 'none',
     x: typeof saved.x === 'number' ? saved.x : 56 + col * 316,
     y: typeof saved.y === 'number' ? saved.y : 68 + rowIdx * 238,
     w: typeof saved.w === 'number' ? saved.w : 256,
     h: typeof saved.h === 'number' ? saved.h : null,
-    nextIds: nextNodeIds,
-    modules: domMods.slice(0, 14).map(hydWbMapHostModuleCard)
+    nextIds,
+    modules: unit.mods.map(hydWbMapHostModuleCard)
   };
 }
 
 function buildHostSandboxFromAtlas(baseAtlas, savedState) {
-  const { sortedDomains: domains, nextDomMap, depthByDom, reverseNotes } = buildAcyclicDomainTopology(
-    baseAtlas.domains || [],
-    baseAtlas.modules || [],
+  const rawUnits = hydWbResolveUnitsFromAtlas(baseAtlas);
+  const { sortedUnits, nextUnitMap, depthByUnit, reverseNotes } = buildAcyclicUnitTopology(
+    rawUnits,
     baseAtlas.edges || []
   );
-  const rawById = new Map((baseAtlas.rawContracts || []).map((c) => [c.id, c]));
-  const summaryById = new Map(((baseAtlas.status && baseAtlas.status.contractSummaries) || []).map((s) => [s.id, s]));
-  const modsByDom = new Map();
-  for (const m of (baseAtlas.modules || [])) {
-    if (!modsByDom.has(m.domainId)) modsByDom.set(m.domainId, []);
-    modsByDom.get(m.domainId).push(m);
-  }
   const ctx = {
-    domains, modsByDom, rawById, summaryById, nextDomMap, depthByDom, reverseNotes,
+    unitById: new Map(sortedUnits.map((u) => [u.id, u])),
+    rawById: new Map((baseAtlas.rawContracts || []).map((c) => [c.id, c])),
+    summaryById: new Map(((baseAtlas.status && baseAtlas.status.contractSummaries) || []).map((s) => [s.id, s])),
+    nextUnitMap, depthByUnit, reverseNotes,
     colCounts: new Map(), savedState,
     hasEdges: (baseAtlas.edges || []).length > 0,
-    hasRoot: domains.some((d) => d.key === 'root')
+    hasRoot: sortedUnits.some((u) => u.isRoot)
   };
   return {
     id: 'host-workspace',
@@ -297,7 +444,7 @@ function buildHostSandboxFromAtlas(baseAtlas, savedState) {
     isHost: true,
     readonly: false,
     tip: `${baseAtlas.project.summary} · 支持基于契约 scope[] 右键定位真实目录`,
-    nodes: domains.map((dom, idx) => hydWbBuildHostDomainNode(dom, idx, ctx)),
+    nodes: sortedUnits.map((unit, idx) => hydWbBuildHostUnitNode(unit, idx, ctx)),
     groups: Array.isArray(savedState.hostGroups) ? savedState.hostGroups : []
   };
 }
@@ -401,6 +548,25 @@ function hydWbBuildAdapterTemplate(projectRoot, adp, tool) {
   };
 }
 
+function hydWbSeedSeenCatalogTraits() {
+  const slugs = new Set();
+  const titles = new Set();
+  for (const t of WB_PRESET_TEMPLATE_TRAITS) {
+    if (t.repoSlug) slugs.add(t.repoSlug.toLowerCase());
+    if (t.title) titles.add(t.title.trim());
+  }
+  return { slugs, titles };
+}
+
+function hydWbIsDuplicateTemplate(tpl, seenTraits) {
+  const slug = String(tpl.repoSlug || '').trim().toLowerCase();
+  const title = String(tpl.title || '').trim();
+  if ((slug && seenTraits.slugs.has(slug)) || (title && seenTraits.titles.has(title))) return true;
+  if (slug) seenTraits.slugs.add(slug);
+  if (title) seenTraits.titles.add(title);
+  return false;
+}
+
 function loadRegisteredAdapterTemplates(projectRoot) {
   const localReg = join(resolve(projectRoot), 'adapters.registry.json');
   const regPath = existsSync(localReg) ? localReg : join(DG_ROOT, 'adapters.registry.json');
@@ -408,12 +574,14 @@ function loadRegisteredAdapterTemplates(projectRoot) {
   if (!regRes.ok || !Array.isArray(regRes.value?.adapters)) return [];
 
   const seenTools = new Set();
+  const seenTraits = hydWbSeedSeenCatalogTraits();
   const templates = [];
   for (const adp of regRes.value.adapters) {
     const tool = String(adp.tool || '').trim();
     if (!tool || seenTools.has(tool)) continue;
     seenTools.add(tool);
-    templates.push(hydWbBuildAdapterTemplate(projectRoot, adp, tool));
+    const tpl = hydWbBuildAdapterTemplate(projectRoot, adp, tool);
+    if (!hydWbIsDuplicateTemplate(tpl, seenTraits)) templates.push(tpl);
   }
   return templates;
 }

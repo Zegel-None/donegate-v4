@@ -1,0 +1,54 @@
+{
+  "id": "atlas-canvas",
+  "title": "无限画布前端交互引擎",
+  "why": "将无限画布前端样式、DOM 渲染、智能标尺吸附、视口缩放平移、指针事件与历史栈（18 个 wb-* 模块）独立成卡，使单卡 0-Hop 体积稳定控制在 160k Tokens 配额以内，彻底消除切片截断。",
+  "scope": [
+    "runner/atlas/wb-style-base.mjs",
+    "runner/atlas/wb-style-canvas.mjs",
+    "runner/atlas/wb-dom.mjs",
+    "runner/atlas/wb-catalog.mjs",
+    "runner/atlas/wb-graph-engine.mjs",
+    "runner/atlas/wb-layout-tidy.mjs",
+    "runner/atlas/wb-render-cards.mjs",
+    "runner/atlas/wb-render-wires.mjs",
+    "runner/atlas/wb-subagent.mjs",
+    "runner/atlas/wb-snap-rulers.mjs",
+    "runner/atlas/wb-menus-viewport.mjs",
+    "runner/atlas/wb-viewport-ops.mjs",
+    "runner/atlas/wb-events-wheel-drop.mjs",
+    "runner/atlas/wb-events-pointer.mjs",
+    "runner/atlas/wb-inline-rename.mjs",
+    "runner/atlas/wb-events-actions.mjs",
+    "runner/atlas/wb-history.mjs",
+    "runner/atlas/wb-jit-workflow.mjs"
+  ],
+  "owner": "业主",
+  "provisional": true,
+  "dependsOn": [],
+  "skipReason": "纯前端无限画布交互与智能标尺子域，可在零外部 CLI 工具链环境下通过单测沙箱独立验证",
+  "obligations": [
+    {
+      "id": "atlas-canvas-visio-snap",
+      "kind": "command",
+      "command": "npx vitest run tests/visio-snap.test.mjs",
+      "expect": {
+        "exitCode": 0
+      },
+      "required": true,
+      "claim": "无限画布连线端口拉直吸附、六向边缘与中心智能对齐线、纵横等间距双端帽标尺及 Alt 键实时切换交互全绿",
+      "observable": "退出码 0，tests/visio-snap.test.mjs 全部 5 组几何与指针联调用例通过",
+      "scope": "覆盖智能标尺几何求解、SVG 参考线渲染、画布样式类与指针拖拽事件清理",
+      "inputClasses": [
+        "正常",
+        "边界",
+        "异常"
+      ],
+      "servesSuccessCriterion": "判定核能用一条命令从盘上材料现算这一轮的结论。",
+      "breakPatch": {
+        "file": "runner/atlas/wb-snap-rulers.mjs",
+        "from": "  if (params.altKey) {",
+        "to": "  if (!params.altKey) {"
+      }
+    }
+  ]
+}

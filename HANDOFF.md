@@ -15,19 +15,19 @@ Upstream: GitHub 双仓唯一同步主线（私有母仓 `q862877400-ux/donegate
 
 本轮完成了清理运行痕迹后的全仓独立复核与加固：
 1. 修复了 `runner/core/gates.mjs` 缺少 `criteriaHash` 比对的证据防伪洞，补齐了 `G-10` 禁止写方/AI 自签校验、门 `0.3` 真实缺口前三位传入、门 `2.5` 排除 `human` 判据与门 `2.6` 项目级 `spansContracts` 判定；
-2. 补齐了本仓七个契约（共 26 条判据，全部保持 `provisional: true` 待业主签字）的 `正常/边界/异常` 三类输入覆盖、`spansContracts` 与 `breakPatch`，并在 `decisions/` 新增记录写入当前 `INTENT.md` 与 `CONSTRAINTS.md` 哈希；
-3. 修正了 `ledger.json` 中 11 块未接线 `advisory` 工具的 `actionsChanged: 0` 淘汰记账，补齐了 18 套适配器负样本夹具的「退出码 + `stderr` 原因」双重断言，新增 `skill/check-ai-habits.mjs` 六项硬门禁并入 `--self-check`（共 21 项全绿）。
+2. 补齐了本仓八个契约（共 27 条判据，全部保持 `provisional: true` 待业主签字）的 `正常/边界/异常` 三类输入覆盖、`spansContracts` 与 `breakPatch`，并在 `decisions/` 新增记录写入当前 `INTENT.md` 与 `CONSTRAINTS.md` 哈希；
+3. 修正了 `ledger.json` 中 11 块未接线 `advisory` 工具的 `actionsChanged: 0` 淘汰记账，补齐了 18 套适配器负样本夹具的「退出码 + `stderr` 原因」双重断言，新增 `skill/check-ai-habits.mjs` 六项硬门禁并入 `--self-check`（现共 24 项全绿）。
 
-**注意（净仓读数口径）**：因 `.donegate/` 运行痕迹不入版本库，任何刚克隆或刚清理过的干净仓库在重跑采证前，`donegate status` 现算读数必然是 **「本轮 26 项：通过 0、未通过 0、未验证 26、过期 0、无法判断 0、不稳定 0」**，`donegate gaps` 为 **33 条**（26 条 `unverified` + 7 条 `orphan-contract`）。
+**注意（净仓读数口径）**：因 `.donegate/` 运行痕迹不入版本库，任何刚克隆或刚清理过的干净仓库在重跑采证前，`donegate status` 现算读数必然是 **「本轮 27 项：通过 0、未通过 0、未验证 27、过期 0、无法判断 0、不稳定 0」**，`donegate gaps` 为 **35 条**（27 条 `unverified` + 8 条 `orphan-contract`）。
 
 ## Decisions made (with rationale)
 
-完整的十四条决策记录在 `decisions/` 里（只许新增，由 `check-decisions.mjs` 守 `INV-13`），核心结论如下：
+完整的决策记录在 `decisions/` 里（只许新增，由 `check-decisions.mjs` 守 `INV-13`），核心结论如下：
 
 - **给工具声明加「挂靠」门禁（`check-brick-liveness`）**：防止 `checkedBy` 指向不存在契约时孤儿声明静默全绿。
 - **十八个工具按「只接有用的」分层**：接线 7 块硬底线砖（`brick-observations` 8 条判据），其余 11 块显式登记为 `advisory` 且在 `ledger.json` 如实记 `actionsChanged: 0` 接受三批淘汰考核。
-- **自举意图五条成功条件 + `functions/` 暂空**：`INV-18` 要求功能来源逐字引用业主原话，未拿到五句功能原话前留空并如实报 7 条孤儿契约。
-- **严守 `G-10` 不代签任何契约**：七个契约的 `inputClasses`、`spansContracts` 与 `breakPatch` 已全部备妥，但 `provisional: true` 留待人类业主逐条确认范围后亲签。
+- **自举意图五条成功条件 + `functions/` 暂空**：`INV-18` 要求功能来源逐字引用业主原话，未拿到功能原话前留空并如实报 8 条孤儿契约。
+- **严守 `G-10` 不代签任何契约**：八个契约的 `inputClasses`、`spansContracts` 与 `breakPatch` 已全部备妥，但 `provisional: true` 留待人类业主逐条确认范围后亲签。
 - **落地 `check-ai-habits.mjs` 六项防惯犯门禁**：专门拦截交接单净仓失真、`--skip-gates` 掩盖正式链路死胡同、跨文档计数漂移、负样本裸查退出码假绿、淘汰台账虚报与旧入口文案分裂。
 
 ## Done
@@ -37,14 +37,14 @@ Upstream: GitHub 双仓唯一同步主线（私有母仓 `q862877400-ux/donegate
 | 项 | 数值 |
 |---|---|
 | 技能目录 | 3 个（`donegate`、`donegate-judge`、`donegate-forge`） |
-| 本仓契约 | 7 个、共 26 条判据（全部 `provisional: true` 未冻结，三类输入与 `breakPatch` 已备齐） |
+| 本仓契约 | 8 个、共 27 条判据（全部 `provisional: true` 未冻结，三类输入与 `breakPatch` 已备齐） |
 | 外部工具 | 26 块（硬底线判据接线 7 块 + 预置十阶段开发流与即时派生实跑接线 9 块、advisory 10 块） |
 | 门禁脚本 | 23 个 `skill/check-*.mjs` + 3 个 `tools/*.mjs` |
-| 提交前自检 | **23 项**（`node skill/check-escapes.mjs --self-check` 全绿） |
+| 提交前自检 | **24 项**（`node skill/check-escapes.mjs --self-check` 全绿） |
 
 ## In progress
 
-没有半成品代码。净仓状态下 26 条判据处于 `未验证`；待人类业主执行 `contract freeze` 签字锁定后，即可不带 `--skip-gates` 正式跑通 `teeth` → `check` → `verify pack/apply`（换异构模型跑 `/donegate-judge`）→ `contract freeze --signoff`，将判据从 `未验证` 推进到 `算数(A1)` 与契约 `通关`。
+没有半成品代码。净仓状态下 27 条判据处于 `未验证`；待人类业主执行 `contract freeze` 签字锁定后，即可不带 `--skip-gates` 正式跑通 `teeth` → `check` → `verify pack/apply`（换异构模型跑 `/donegate-judge`）→ `contract freeze --signoff`，将判据从 `未验证` 推进到 `算数(A1)` 与契约 `通关`。
 
 ## Dead ends (do not retry)
 
@@ -61,27 +61,27 @@ Upstream: GitHub 双仓唯一同步主线（私有母仓 `q862877400-ux/donegate
 ```bash
 git status --porcelain                                        # 期望输出为空（干净树）
 git branch --show-current                                     # 期望 main
-node skill/check-escapes.mjs --self-check                     # 期望 23 项全过，末行 RESULT: PASS
+node skill/check-escapes.mjs --self-check                     # 期望 24 项全过，末行 RESULT: PASS
 node skill/check-escapes.mjs --self-check --project .         # 期望 PASS，并打印项目级漏网与 status 核查通过
 node runner/self-test.mjs                                     # 期望 11/11 符合预期
 node runner/donegate-fixtures.mjs                             # 期望十二条命令端到端 PASS
 node skill/check-declarations.mjs --verify-adapters --offline # 期望 26 套离线必红夹具与 run-stage 反例全过
-node runner/donegate.mjs status                               # 净仓期望「本轮 26 项：通过 0、未通过 0、未验证 26」
-node runner/donegate.mjs gaps                                 # 净仓期望「共 33 条」（26 条未验证 + 7 条孤儿契约）
+node runner/donegate.mjs status                               # 净仓期望「本轮 27 项：通过 0、未通过 0、未验证 27」
+node runner/donegate.mjs gaps                                 # 净仓期望「共 35 条」（27 条未验证 + 8 条孤儿契约）
 node skill/gen-feature-overview.mjs --check                   # 期望 RESULT: PASS
 ```
 
-Expected: 上面每条命令退出码均为 `0`，且净仓 `status`（26 项未验证）与 `gaps`（33 条）读数完全一致。
+Expected: 上面每条命令退出码均为 `0`，且净仓 `status`（27 项未验证）与 `gaps`（35 条）读数完全一致。
 
 ## Next steps
 
-1. **业主逐条确认七个契约的判据范围并签字冻结**：`node runner/donegate.mjs contract freeze <契约id> --by <业主标识>`（提交干净树）。
+1. **业主逐条确认八个契约的判据范围并签字冻结**：`node runner/donegate.mjs contract freeze <契约id> --by <业主标识>`（提交干净树）。
 2. **执行有牙实验与正式采证（无需 `--skip-gates`）**：先对契约内判据执行 `node runner/donegate.mjs teeth <契约id> <判据id>` 并提交 `contract.json`，再执行 `node runner/donegate.mjs check <契约id>`（跑 `brick-observations` 前先跑 `codegraph init && codegraph sync` 与 `npx stryker run` 产出新鲜观测）。
-3. **业主补充五句功能原话并建 `functions/<id>.json`**：参照 `functions/README.md` 五行清单逐字填入 `source`，消除 7 条孤儿契约。
+3. **业主补充功能原话并建 `functions/<id>.json`**：参照 `functions/README.md` 清单逐字填入 `source`，消除 8 条孤儿契约。
 4. **门 5 异构盲审与最终签收**：运行 `verify pack <契约id>`，换异构模型执行 `/donegate-judge`，再运行 `verify apply` 与 `contract freeze <契约id> --by <业主标识> --signoff --attest "<复述>"`。
 
 ## Open questions for the user
 
-- 七个契约建议先从零外部二进制依赖的 `verdict-core`、`gate-tooling`、`publish-tooling` 开始签字并走完 `teeth` + `check`（三契约共 12 条判据均只需 `Node + git` 即可真跑升入 `算数 A1`），确认顺畅后再签依赖本机 7 个外部工具的 `brick-observations` 与 `masonry-adapters`，是否按此顺序推进？
-- 七个契约中预拟的 26 处 `breakPatch` 是否直接采纳，还是需要调整某几条的目标行？
+- 八个契约建议先从零外部二进制依赖的 `verdict-core`、`gate-tooling`、`publish-tooling`、`atlas-canvas` 开始签字并走完 `teeth` + `check`，确认顺畅后再签依赖本机 7 个外部工具的 `brick-observations` 与 `masonry-adapters`，是否按此顺序推进？
+- 八个契约中预拟的 27 处 `breakPatch` 是否直接采纳，还是需要调整某几条的目标行？
 - 推送与发版范围：验收后只推 `deepseek` 分支，还是合并 `main` 并打 `v0.4.0` 标签？

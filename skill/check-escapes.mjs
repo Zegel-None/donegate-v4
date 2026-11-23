@@ -392,6 +392,7 @@ if (has('--self-check')) {
     ['skill/check-decisions.mjs', []],
     ['skill/check-ai-habits.mjs', ['--red-self-test']],
     ['skill/check-commit-hygiene.mjs', ['--red-self-test']],
+    ['skill/check-commit-hygiene.mjs', ['--audit-repo']],
     ['skill/check-module-integrity.mjs', ['--red-self-test']],
     ['skill/check-terminology.mjs', ['--red-self-test']],
     ['skill/check-terminology.mjs', []],

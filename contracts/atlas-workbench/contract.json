@@ -1,9 +1,24 @@
 {
   "id": "atlas-workbench",
   "title": "无限画布工作台：全景测绘、单文件拼装与实时水合",
-  "why": "把多语言项目结构、契约状态与工作流可视化为零外网依赖的无限画布工作台；独立成卡后（约 144k Tokens）可单胶囊零截断迭代 UI 且物理隔离判定核。",
+  "why": "把多语言项目结构、契约状态与工作流可视化为零外网依赖的无限画布工作台；收敛为后端测绘、水合、服务与壳层模块并依赖 atlas-canvas 后，两张契约卡均可单胶囊零截断迭代且物理隔离判定核。",
   "scope": [
-    "runner/atlas/",
+    "runner/atlas/index.mjs",
+    "runner/atlas/contract.mjs",
+    "runner/atlas/assemble-atlas.mjs",
+    "runner/atlas/hydrate-workbench.mjs",
+    "runner/atlas/humanize.mjs",
+    "runner/atlas/render-html.mjs",
+    "runner/atlas/scan-branches.mjs",
+    "runner/atlas/scan-entries.mjs",
+    "runner/atlas/scan-graph.mjs",
+    "runner/atlas/serve-atlas.mjs",
+    "runner/atlas/ui-shell.mjs",
+    "runner/atlas/ui-views.mjs",
+    "runner/atlas/wb-dsh-bridge.mjs",
+    "runner/atlas/wb-dsh-shell.mjs",
+    "runner/atlas/wb-dsh-style.mjs",
+    "runner/atlas/wb-uiboard.mjs",
     "runner/atlas-fixtures.mjs"
   ],
   "owner": "业主",
@@ -11,7 +26,8 @@
   "dependsOn": [
     "verdict-core",
     "dsh-orchestrator",
-    "gate-tooling"
+    "gate-tooling",
+    "atlas-canvas"
   ],
   "skipReason": "前端无限画布工作台独立子域，可在不依赖外部 CLI 工具链的环境下单独验证",
   "obligations": [
@@ -32,6 +48,7 @@
       ],
       "spansContracts": [
         "atlas-workbench",
+        "atlas-canvas",
         "verdict-core",
         "dsh-orchestrator"
       ],

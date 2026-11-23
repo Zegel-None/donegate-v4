@@ -61,6 +61,6 @@ node runner/atlas-fixtures.mjs
 
 ## 5. 外部工具接入与共享依赖池
 
-- **先读扩展工坊**：接入外部开源项目或编写预置开发流前，先读 `donegate-forge/SKILL.md`、`donegate-forge/references/卡-普适提取与卡片封装.md` 与 `workflows/README.md`。
-- **声明式扩展**：用 `node skill/new-adapter.mjs <tool> --archetype <形态> --card-json` 生成薄适配器与 `bricks/<tool>/capabilities.json`；预置开发流写入 `workflows/<id>.workflow.json`，免改前端代码。
-- **跨开发流共享池**：禁把外部项目源码、二进制或虚拟环境提交入库；在 `deps[]` 或 `install` 声明版本与安装命令，点击工作台「补齐」即统一装入 `workflows/.deps/_shared/` 供所有预置宏与节点派生开发流复用。
+- **先读扩展工坊**：接入外部开源项目或编写预置工作流前，先读 `donegate-forge/SKILL.md`、`donegate-forge/references/卡-普适提取与卡片封装.md` 与 `workflows/README.md`。
+- **声明式扩展**：用 `node skill/new-adapter.mjs <tool> --archetype <形态> --card-json` 生成薄适配器与 `bricks/<tool>/capabilities.json`；预置工作流写入 `workflows/<id>.workflow.json`，免改前端代码。
+- **跨工作流共享池**：禁把外部项目源码、二进制或虚拟环境提交入库；在 `deps[]` 或 `install` 声明版本与安装命令，点击工作台「补齐」即统一装入 `workflows/.deps/_shared/` 供所有预置工作流与节点派生工作流复用。

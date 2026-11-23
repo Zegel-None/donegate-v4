@@ -139,10 +139,10 @@ export const ADVISORY = {
   ruff: '本仓无 Python 业务主体；供 Python 用户项目拦截小模型缩进截断、F821 未定义符号与裸 except。',
   pyright: '本仓无 Python 业务主体；供 Python 用户项目拦截小模型编造对象属性、传错参数个数与跨模块返回类型失配。',
   typos: '未配置项目专属 _typos.toml 缩写白名单前先作旁注观测，防领域缩写误报。',
-  'ui-interaction-matrix': '内置 16 条前端交互控件决策规则与五态清单，供预置开发流阶段 4 前置约束。',
+  'ui-interaction-matrix': '内置 16 条前端交互控件决策规则与五态清单，供预置工作流阶段 4 前置约束。',
   'vuln-merge': '多源漏洞报告去重与可达性 P0-P3 定级归并器，供安全覆盖族收口使用。',
   syft: '生成 CycloneDX 标准 SBOM 物料清单供下游漏洞覆盖族消费，本身不作红绿判据。',
-  semgrep: '多语言快速 SAST 静态安全扫描节点，规则由调用方或预置安全开发流指定。',
+  semgrep: '多语言快速 SAST 静态安全扫描节点，规则由调用方或预置安全工作流指定。',
   actionlint: '本仓单文件 donegate-ci.yml 已由双系统 CI 自验；供含复杂多流水线的用户项目拦截小模型编造 Action 参数与表达式错误。'
 };
 

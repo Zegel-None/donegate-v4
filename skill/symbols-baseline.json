@@ -15,7 +15,7 @@
     "sameName · parseFrontmatter · skill/check-forge-cards.mjs:53 | skill/check-skills.mjs:24 · 4a6025de",
     "sameName · prose · skill/check-cards.mjs:56 | skill/check-forge-cards.mjs:43 · 5e4f4f7c",
     "sameName · readContractsIndex · skill/check-brick-capabilities.mjs:31 | skill/check-brick-liveness.mjs:137 · 55d1818b",
-    "sameName · run · skill/symbols-fixtures.mjs:20 | runner/self-test.mjs:36 · 666a0255",
+    "sameName · run · skill/symbols-fixtures.mjs:20 | runner/self-test.mjs:40 · 666a0255",
     "sameName · runRedSelfTest · skill/check-ai-habits.mjs:504 | skill/check-brick-capabilities.mjs:151 | skill/check-commit-hygiene.mjs:501 | skill/check-escapes.mjs:317 | skill/check-forge-cards.mjs:137 | skill/check-module-integrity.mjs:583 | skill/install-hooks.mjs:126 · 67631171",
     "sameName · shaShort · skill/install-skills.mjs:19 | skill/pilot-gen-judge.mjs:8 · 15b3a7f",
     "sameName · t · skill/check-brick-capabilities.mjs:154 | skill/check-commit-hygiene.mjs:505 | skill/check-forge-cards.mjs:140 | skill/check-module-integrity.mjs:586 | skill/check-skills.mjs:81 · 11453fa8",

@@ -40,7 +40,18 @@ const actual = {};
 actual['操作卡'] = cards.length;
 actual['模板'] = cards.filter((x) => x.startsWith('模板-')).length;
 actual['调研文件'] = readdirSync(join(ROOT, '参考'), { recursive: true }).length &&
-  (() => { let n = 0; const w = (d) => { for (const e of readdirSync(d, { withFileTypes: true })) { const p = join(d, e.name); if (e.isDirectory()) w(p); else n++; } }; w(join(ROOT, '参考')); return n; })();
+  (() => {
+    let n = 0;
+    const countRefFiles = (d) => {
+      for (const e of readdirSync(d, { withFileTypes: true })) {
+        const p = join(d, e.name);
+        if (e.isDirectory()) countRefFiles(p);
+        else n++;
+      }
+    };
+    countRefFiles(join(ROOT, '参考'));
+    return n;
+  })();
 actual['缺口'] = (readFileSync(join(ROOT, 'skill', '10-规格缺口定论（技能版）.md'), 'utf8').match(/^\| \*\*G-\d\d\*\* /gm) || []).length;
 
 // 卡片与路由器里指向包内其它目录的相对链接（所有以 .. 开头的）

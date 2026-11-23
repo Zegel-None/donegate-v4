@@ -151,7 +151,13 @@ export function auditCapabilities(root) {
 function runRedSelfTest() {
   const tmp = mkdtempSync(join(tmpdir(), 'cap-red-'));
   let bad = 0;
-  const t = (name, cond, extra = '') => { if (cond) console.log('  ✓ ' + name); else { bad++; console.log('  ✗ ' + name + (extra ? ' → ' + extra : '')); } };
+  const t = (name, cond, extra = '') => {
+    if (cond) console.log('  ✓ ' + name);
+    else {
+      bad++;
+      console.log('  ✗ ' + name + (extra ? ' → ' + extra : ''));
+    }
+  };
   const build = (mutate = () => {}) => {
     const d = join(tmp, 'case-' + Math.random().toString(36).slice(2, 8));
     mkdirSync(join(d, 'contracts', 'c1'), { recursive: true });

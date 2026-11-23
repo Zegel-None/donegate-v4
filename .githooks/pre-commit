@@ -3,7 +3,8 @@
 set -e
 DG_SKILL="skill"
 node "$DG_SKILL/check-commit-hygiene.mjs" --staged --root .
-if [ -f "skill/check-escapes.mjs" ] && [ -f "tools/verify-spec.mjs" ]; then
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_PREFIX
+if [ -f "skill/check-escapes.mjs" ] && [ -f "escapes.jsonl" ]; then
   node "skill/check-escapes.mjs" --self-check --project .
 elif [ -f "INTENT.md" ]; then
   node "$DG_SKILL/check-escapes.mjs" --project .

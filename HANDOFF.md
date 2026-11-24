@@ -16,7 +16,7 @@ Upstream: GitHub 双仓唯一同步主线（私有母仓 `q862877400-ux/donegate
 本轮完成了清理运行痕迹后的全仓独立复核与加固：
 1. 修复了 `runner/core/gates.mjs` 缺少 `criteriaHash` 比对的证据防伪洞，补齐了 `G-10` 禁止写方/AI 自签校验、门 `0.3` 真实缺口前三位传入、门 `2.5` 排除 `human` 判据与门 `2.6` 项目级 `spansContracts` 判定；
 2. 补齐了本仓八个契约（共 28 条判据，全部保持 `provisional: true` 待业主签字）的 `正常/边界/异常` 三类输入覆盖、`spansContracts` 与 `breakPatch`，并在 `decisions/` 新增记录写入当前 `INTENT.md` 与 `CONSTRAINTS.md` 哈希；
-3. 修正了 `ledger.json` 中 11 块未接线 `advisory` 工具的 `actionsChanged: 0` 淘汰记账，补齐了 18 套适配器负样本夹具的「退出码 + `stderr` 原因」双重断言，新增 `skill/check-ai-habits.mjs` 六项硬门禁与 `skill/verify-install.mjs` 裸机安装验真回执门禁并入自检（现共 24 项全绿）。
+3. 修正了 `ledger.json` 中 11 块未接线 `advisory` 工具的 `actionsChanged: 0` 淘汰记账，补齐了 18 套适配器负样本夹具的「退出码 + `stderr` 原因」双重断言，新增 `skill/check-ai-habits.mjs` 六项硬门禁与 `skill/verify-install.mjs` 裸机安装验真回执门禁并入自检（现共 28 项全绿）。
 
 **注意（净仓读数口径）**：因 `.donegate/` 运行痕迹不入版本库，任何刚克隆或刚清理过的干净仓库在重跑采证前，`donegate status` 现算读数必然是 **「本轮 28 项：通过 0、未通过 0、未验证 28、过期 0、无法判断 0、不稳定 0」**，`donegate gaps` 为 **36 条**（28 条 `unverified` + 8 条 `orphan-contract`）。
 
@@ -40,7 +40,7 @@ Upstream: GitHub 双仓唯一同步主线（私有母仓 `q862877400-ux/donegate
 | 本仓契约 | 8 个、共 28 条判据（全部 `provisional: true` 未冻结，三类输入与 `breakPatch` 已备齐） |
 | 外部工具 | 26 块（硬底线判据接线 7 块 + 预置十阶段开发流与即时派生实跑接线 9 块、advisory 10 块） |
 | 门禁脚本 | 23 个 `skill/check-*.mjs` + 1 个 `skill/verify-install.mjs` + 3 个 `tools/*.mjs` |
-| 提交前自检 | **24 项**（`node skill/check-escapes.mjs --self-check` 全绿） |
+| 提交前自检 | **28 项**（`node skill/check-escapes.mjs --self-check` 全绿） |
 
 ## In progress
 
@@ -61,7 +61,7 @@ Upstream: GitHub 双仓唯一同步主线（私有母仓 `q862877400-ux/donegate
 ```bash
 git status --porcelain                                        # 期望输出为空（干净树）
 git branch --show-current                                     # 期望 main
-node skill/check-escapes.mjs --self-check                     # 期望 24 项全过，末行 RESULT: PASS
+node skill/check-escapes.mjs --self-check                     # 期望 28 项全过，末行 RESULT: PASS
 node skill/check-escapes.mjs --self-check --project .         # 期望 PASS，并打印项目级漏网与 status 核查通过
 node runner/self-test.mjs                                     # 期望 11/11 符合预期
 node runner/donegate-fixtures.mjs                             # 期望十二条命令端到端 PASS

@@ -8,6 +8,7 @@
     "skill/install-hooks.mjs",
     "skill/new-adapter.mjs",
     "skill/lint-edit.mjs",
+    "skill/preflight-subagent.mjs",
     "skill/check-commit-hygiene.mjs",
     "skill/commit-hygiene-metrics.mjs",
     "skill/cognitive-complexity.mjs",

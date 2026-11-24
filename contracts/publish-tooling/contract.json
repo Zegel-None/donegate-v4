@@ -6,6 +6,8 @@
     "skill/build-public.mjs",
     "skill/build-dist.mjs",
     "skill/install-skills.mjs",
+    "skill/verify-install.mjs",
+    "skill/verify-install-probes.mjs",
     "skill/check-dist-doc.mjs",
     "skill/check-skills.mjs"
   ],
@@ -81,6 +83,28 @@
         "file": "skill/build-public.mjs",
         "from": "if (dead.length > 0) {",
         "to": "if (dead.length >= 0) {"
+      }
+    },
+    {
+      "id": "publish-verify-install-red",
+      "kind": "command",
+      "command": "node skill/verify-install.mjs --red-self-test",
+      "expect": {
+        "exitCode": 0
+      },
+      "required": true,
+      "claim": "裸机安装验真门禁在未挂载、Node 过低、中文空格路径安装及插件包损坏四组正负样本上均精准裁决",
+      "observable": "退出码 0，stdout 含「RESULT: PASS 安装验真门禁 4 组正负样本」",
+      "scope": "覆盖安装防撒谎回执与跨平台环境探针，不依赖外网下载",
+      "inputClasses": [
+        "正常",
+        "异常"
+      ],
+      "servesSuccessCriterion": "分发包里可重算的数字与实际值一致，且三个技能都能被加载器认出。",
+      "breakPatch": {
+        "file": "skill/verify-install.mjs",
+        "from": "const allOk = gates.every((g) => g.ok);",
+        "to": "const allOk = true;"
       }
     }
   ]

@@ -37,7 +37,7 @@ const PAYLOAD = [
   ['donegate-forge', '扩展工坊：普适六形态提取 → 薄适配器与画布卡片 → 三组必红夹具 → 登记与 3 批淘汰'],
   ['bricks', '外部工具能力与画布卡片端口清单（供工作台与依赖巡检读取）'],
   ['workflows', '轻量预置工作流目录（外部开源依赖按需一键补齐至 workflows/.deps/<id>/）'],
-  ['install-dsh-web.cmd', 'Windows 一键构建并安装 DeepSeek Harness Web 插件包脚本（CRLF + UTF-8）'],
+  ['install-dsh-web.cmd', 'Windows 一键检测环境、挂载 DeepSeek Harness Web 插件包并执行六道门禁真机验真脚本（CRLF + UTF-8）'],
   ['runner/README.md', '判定核说明'],
   ['runner/donegate.mjs', '判定核 CLI：12 条命令总入口与密封切片快捷入口'],
   ['runner/engine.mjs', '判定核引擎：影响面传播与分类器'],
@@ -68,6 +68,10 @@ const PAYLOAD = [
   ['tests/deps-canvas-refresh.test.mjs', '工作流依赖同步与 UI 增强套件刷新单测'],
   ['tests/round3-toolbar-overview.test.mjs', '第三轮顶栏精简、挂机运行态、白话全景体检与分流刷新单测'],
   ['tests/round3-dsh-uiboard.test.mjs', '第三轮子代理界面隔离、完结门自举 UI 看板与传达到 grill me 单测'],
+  ['tests/dsh-subagent-isolation.test.mjs', '第四轮 DSH 子智能体人机直聊双层隔离守卫单测'],
+  ['tests/shared-pool-npm-cells.test.mjs', '第四轮共享池 npm-cells 独立工具舱与确定性入池单测'],
+  ['tests/round4-workbench-smoke.test.mjs', '第四轮零魔法数字 Louvain 模块度聚合与无头浏览器全交互冒烟单测'],
+  ['tests/verify-install.test.mjs', '裸机 Windows 排雷与防撒谎六道安装验真回执单测'],
   ['tests/preset-real-tools-e2e.mjs', '云端缓存真实外部工具链与 PostgreSQL 16 端到端演练运行器'],
   ['skill/assert.mjs', '基础断言库'],
   ['skill/fs-walk.mjs', '文件遍历库'],
@@ -93,6 +97,8 @@ const PAYLOAD = [
   ['skill/check-symbols.mjs', '门禁：符号与基线校验'],
   ['skill/check-terminology.mjs', '门禁：全局界面与工程名词归一化检查（拦截开发流/宏/资产等口语漂移词）'], // dg-term-allow: 登记名词门禁职责说明
   ['skill/install-skills.mjs', '辅助：部署技能目录到 DSH'],
+  ['skill/verify-install-probes.mjs', '辅助：裸机 Windows 环境探针、脚本策略与长路径排雷器'],
+  ['skill/verify-install.mjs', '门禁：一站式 Agent 安装与六道防撒谎真机验真回执生成器'],
   ['skill/progress-note.mjs', '开放入口：供用户 Agent 向进度卡片追加自定义报喜或报忧'],
   ['skill/17-适配器协议.md', '适配器协议 v1.1：编写适配器的唯一接口契约（九字段 / 三值退出码 / 必红夹具）']
 ];
@@ -130,7 +136,7 @@ const outCmdPath = join(OUT, 'install-dsh-web.cmd');
 if (existsSync(outCmdPath)) writeFileSync(outCmdPath, readFileSync(outCmdPath, 'utf8').replace(/\r?\n/g, '\r\n'), 'utf8');
 writeFileSync(join(OUT, 'VERSION'), PKG_VERSION + '\n', 'utf8');
 writeFileSync(join(OUT, 'LICENSE'), readFileSync(join(ROOT, 'LICENSE')));
-writeFileSync(join(OUT, 'CHANGELOG.md'), `# Changelog\n\n## ${PKG_VERSION}\n\n- 新增工业级密封契约切片与单卡阅后即焚微门禁（\`donegate slice\` / \`donegate check-node\`）：自动生成 \`.donegate/ROUTER.md\` 三级渐进路由与 AST 接口存根（\`.stub.d.ts\`），实现 0-Hop 源码读写 + 1-Hop 只读存根 + 2-Hop+ 物理屏蔽与 80-Token 结构化回执。\n- 深度绑定 DeepSeek Harness (dsh web) Web UI：提供符合创造模式 (dsh-doc) 规范的 \`@local/dsh-donegate\` 插件包与 Windows \`install-dsh-web.cmd\` 一键安装。\n- 支持类 ComfyUI 轻量预置工作流：未就位依赖自动禁跑，点击工作流右侧「补齐」或右键菜单即可由后台 Agent 将开源项目与环境隔离安装至 \`workflows/.deps/<id>/\`。\n- 公开运行版已彻底剥离内部规格、调研分册与评审过程文档，零额外 Token 负担。\n`, 'utf8');
+writeFileSync(join(OUT, 'CHANGELOG.md'), `# Changelog\n\n## ${PKG_VERSION}\n\n- 面向零代码 Vibecoder 的一站式 Agent 代装与六道防撒谎真机验真门禁（\`node skill/verify-install.mjs --install\`）：自动排查裸机 Windows PowerShell 禁跑脚本策略、260 字符长路径与中文空格目录，全 Profile 自动挂载并输出 \`DG-INSTALL-OK-\` 防伪回执码。\n- 项目看板零魔法数字自适应分层（Newman-Girvan Louvain 模块度 $\\Delta Q > 0$）：小项目 100% 平铺不套娃，大项目自动折叠高内聚子流，支持原地拓扑鱼眼展开、叶卡代码胶囊与 \`🔬 代码透视图\`。\n- DSH 子智能体人机直聊双层只读隔离锁（保留主控 \`send_message\` 续调与用户紧急喊停）+ 共享依赖池 \`npm-cells/<id>/\` 独立工具舱（彻底消除 CLI 跨大版本依赖冲突与误删）。\n- 密封契约切片与单卡微门禁（\`donegate slice\` / \`donegate check-node\`）、UI 看板、多组件 Git Worktree 零污染过夜挂机台与双盲独立裁判闭环。\n`, 'utf8');
 writeFileSync(join(OUT, 'README.md'), readFileSync(join(ROOT, 'docs', 'public-README.md'), 'utf8').replaceAll('{{VERSION}}', PKG_VERSION), 'utf8');
 writeFileSync(join(OUT, 'AGENTS.md'), readFileSync(join(ROOT, 'docs', 'public-AGENTS.md'), 'utf8').replaceAll('{{VERSION}}', PKG_VERSION), 'utf8');
 

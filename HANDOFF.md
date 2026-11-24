@@ -3,7 +3,7 @@
 Created: 2026-11-21 09:35 +08:00
 Working dir: `<项目根目录>`（原分支开发机路径已脱敏；任意克隆目录均可直接运行）
 Status: in-progress（全部代码与门禁已自检闭环；三件必须人类业主拍板签字的事在下面「Next steps」里）
-Branch: `main`（私有母仓与公开仓唯一开发/发布主分支，已移除临时 `deepseek` 分支）
+Branch: `main`（私有母仓与公开仓唯一开发与发布主分支）
 Upstream: GitHub 双仓唯一同步主线（私有母仓 `q862877400-ux/donegate-v4` `main`、精简公开仓 `q862877400-ux/DoneGate` `main`）。
 
 ## Goal
@@ -84,4 +84,4 @@ Expected: 上面每条命令退出码均为 `0`，且净仓 `status`（28 项未
 
 - 八个契约建议先从零外部二进制依赖的 `verdict-core`、`gate-tooling`、`publish-tooling`、`atlas-canvas` 开始签字并走完 `teeth` + `check`，确认顺畅后再签依赖本机 7 个外部工具的 `brick-observations` 与 `masonry-adapters`，是否按此顺序推进？
 - 八个契约中预拟的 28 处 `breakPatch` 是否直接采纳，还是需要调整某几条的目标行？
-- 推送与发版范围：验收后只推 `deepseek` 分支，还是合并 `main` 并打 `v0.4.0` 标签？
+- 推送与发版范围：验收后推送双仓唯一主分支 `main` 时，是否同步打 `v0.4.0` 正式发版标签？

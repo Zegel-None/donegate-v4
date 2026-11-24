@@ -5,13 +5,37 @@ import { buildCockpitGraphIndex } from './cockpit-index.mjs';
 import { SHARED_GOVERNANCE_GLOBS } from './context-router.mjs';
 import { cmdImpact } from './impact-radar.mjs';
 
+function ckcCollectDomainPaths(node, out) {
+  for (const m of node.modules || []) {
+    if (m.path) out.push(m.path);
+  }
+  for (const sub of node.subgraph?.nodes || []) ckcCollectDomainPaths(sub, out);
+}
+
+function ckcCountDomainRoutes(sn, idx) {
+  const fromContracts = (sn.contractIds || []).reduce(
+    (acc, cid) => acc + ((idx.graph.nodes.find((x) => x.id === cid)?.stub?.httpRoutes || []).length),
+    0
+  );
+  if (fromContracts > 0) return fromContracts;
+  const paths = [];
+  ckcCollectDomainPaths(sn, paths);
+  const seen = new Set();
+  for (const p of paths) {
+    for (const r of idx.fileOutlines[p]?.httpRoutes || []) {
+      if (!r.startsWith('FETCH/ROUTE ')) seen.add(r);
+    }
+  }
+  return seen.size;
+}
+
 function ckcFormatDomainBlock(sn, stepById, idx) {
   const nextSteps = (sn.nextIds || []).map((id) => `→${stepById.get(id) || id}`).join(' ') || '→[终态门禁]';
   const cids = (sn.contractIds || []).length ? sn.contractIds.map((c) => `\`${c}\``).join(', ') : '根级共享治理（无单一契约）';
   const innerTitles = (sn.subgraph?.nodes || []).map((x) => `${sn.step}.${x.step} ${x.title}(${x.codeCapsule?.moduleCount || 0}项)`).join(' → ');
   const domAdrCount = idx.adrs.filter((a) => a.domains.includes(sn.step)).length;
   const domGaps = idx.gaps.filter((g) => (sn.contractIds || []).includes(g.contractId)).length;
-  const domRoutes = (sn.contractIds || []).reduce((acc, cid) => acc + ((idx.graph.nodes.find((x) => x.id === cid)?.stub?.httpRoutes || []).length), 0);
+  const domRoutes = ckcCountDomainRoutes(sn, idx);
   const adrLabel = idx.hasDecisionsDir ? `挂靠 ADR：${domAdrCount} 篇` : 'ADR：未启用 decisions/';
   return [
     `- **[${sn.step}] ${sn.title}**（含 ${sn.codeCapsule?.moduleCount || 0} 项 | 归属契约：${cids} | 流向：${nextSteps}）`,
@@ -20,28 +44,32 @@ function ckcFormatDomainBlock(sn, stepById, idx) {
   ];
 }
 
+function ckcFormatHubItems(h, fallbackCmd) {
+  if (!h) return '—';
+  const items = [
+    ...h.selectedCross.map((s) => `\`${s.signature}\`[跨${s.crossContracts.length}域/${s.extFiles}文件]`),
+    ...h.selectedIntra.map((s) => `\`${s.signature}\`[域内${s.extFiles}文件]`)
+  ];
+  if (items.length > 0) return items.join(' · ');
+  return h.uniformCross ? `（${h.crossTotal} 个等权构建模块各被引 1 次，无单一瓶颈；查明细：\`${fallbackCmd}\`）` : '（末端独立单元，无跨界被调函数）';
+}
+
 function ckcFormatContractBlock(cid, idx) {
   const n = idx.graph.nodes.find((x) => x.id === cid);
   const h = idx.hubs.hubsByContract[cid];
   const up = n.dependsOnIds.length ? `上游依赖:[${n.dependsOnIds.join(', ')}]` : '上游依赖:无';
   const down = n.dependedByIds.length ? `下游消费方:[${n.dependedByIds.join(', ')}]` : '下游消费方:无';
   const cidAdr = idx.hasDecisionsDir ? ` | 关联 ADR：${idx.adrs.filter((a) => a.contracts.includes(cid)).length} 篇` : '';
-  const items = [
-    ...h.selectedCross.map((s) => `\`${s.signature}\`[跨${s.crossContracts.length}卡/${s.extFiles}文件]`),
-    ...h.selectedIntra.map((s) => `\`${s.signature}\`[卡内${s.extFiles}文件]`)
-  ];
-  const desc = items.length > 0
-    ? items.join(' · ')
-    : (h.uniformCross ? `（${h.crossTotal} 个等权构建模块各被引 1 次，无单一瓶颈；查全表：\`donegate zoom ${cid} --stubs\`）` : '（末端独立契约，无跨卡被调函数）');
   return [
     `- **\`${cid}\`**（${n.title} | 源码 \`${n.stub.sourceTokens} tok\` / 存根 \`${n.stub.stubTokens} tok\` | ${up} · ${down}${cidAdr}）`,
-    `  - 核心承重接口：${desc}`
+    `  - 核心承重接口：${ckcFormatHubItems(h, `donegate zoom ${cid} --stubs`)}`
   ];
 }
 
 function ckcBuildZoomZeroMarkdown(idx) {
-  const totalRaw = (idx.graph.nodes || []).reduce((a, n) => a + (n.stub?.sourceTokens || 0), 0);
-  const totalStub = (idx.graph.nodes || []).reduce((a, n) => a + (n.stub?.stubTokens || 0), 0);
+  const hasContracts = (idx.graph.nodes || []).length > 0;
+  const totalRaw = hasContracts ? idx.graph.nodes.reduce((a, n) => a + (n.stub?.sourceTokens || 0), 0) : idx.fallbackSourceTokens;
+  const totalStub = hasContracts ? idx.graph.nodes.reduce((a, n) => a + (n.stub?.stubTokens || 0), 0) : Math.ceil(Object.values(idx.fileOutlines).reduce((a, o) => a + o.exports.join(' ').length, 0) / 4);
   const stepById = new Map(idx.domains.map((n) => [n.id, n.step]));
   const nonMain = (idx.atlas.branches || []).filter((b) => !b.isDefault);
   const th = idx.thresholds;
@@ -65,10 +93,16 @@ function ckcBuildZoomZeroMarkdown(idx) {
   ];
   for (const sn of idx.domains) z0.push(...ckcFormatDomainBlock(sn, stepById, idx));
 
-  if ((idx.graph.nodes || []).length > 0) {
+  if (hasContracts) {
     z0.push('', '## 2. 密封契约卡边界与跨卡承重接口');
     z0.push(`推荐拓扑合入序：${idx.graph.topoOrder.map((x) => `\`${x}\``).join(' → ')}（双向跨卡调用场景须先锁定后端路由/门面协议合入 \`main\`，再派前端消费卡）`);
     for (const cid of idx.graph.topoOrder) z0.push(...ckcFormatContractBlock(cid, idx));
+  } else {
+    z0.push('', '## 2. 业务域跨域承重接口（零契约模式 · Kneedle 曲率拐点提取）');
+    for (const sn of idx.domains) {
+      const h = idx.hubs.hubsByDomain[sn.step];
+      if (h && h.totalExported > 0) z0.push(`- **[${sn.step}] ${sn.title}**（导出符号 \`${h.totalExported}\` 个）：${ckcFormatHubItems(h, `donegate zoom ${sn.step}`)}`);
+    }
   }
 
   z0.push('', '## 3. 核心工程红线、实时阈值真源与派工规约（完整字典查 `donegate zoom rules`）');

@@ -1,4 +1,4 @@
-// 零魔法数字符号依赖图与 Satopää Kneedle 曲率拐点承重接口提取器（<= 350 行）
+// 零魔法数字符号依赖图与 Satopää Kneedle 曲率拐点承重接口提取器（兼容有契约与零契约模式，<= 350 行）
 import { existsSync } from 'node:fs';
 import { dirname, extname, join, normalize } from 'node:path';
 import { readMaybe } from '../../skill/io.mjs';
@@ -60,29 +60,59 @@ export function resolveExportSymbolSignature(root, relFile, symbol, depth = 0) {
   return hit ? resolveExportSymbolSignature(root, hit, symbol, depth + 1) : symbol;
 }
 
+function chUpsertSymbolEntry(seen, symbolDefs, symByName, symName, file, sig, ownerId) {
+  const prev = seen.get(symName);
+  if (prev) {
+    if (!prev.files.includes(file)) prev.files.push(file);
+    return;
+  }
+  const entry = { files: [file], primaryFile: file, symbol: symName, signature: sig, ownerId, crossContracts: [], extFiles: 0 };
+  symbolDefs.push(entry);
+  seen.set(symName, entry);
+  if (!symByName.has(symName)) symByName.set(symName, []);
+  symByName.get(symName).push(entry);
+}
+
 function chRegisterContractExports(root, node, symbolDefs, symByName) {
   const seen = new Map();
   for (const ex of node.stub?.exportedSymbols || []) {
     if (!ex.symbol || ex.symbol.startsWith('reexport:')) continue;
-    const prev = seen.get(ex.symbol);
-    if (prev) {
-      if (!prev.files.includes(ex.file)) prev.files.push(ex.file);
-      continue;
-    }
-    const entry = {
-      files: [ex.file],
-      primaryFile: ex.file,
-      symbol: ex.symbol,
-      signature: resolveExportSymbolSignature(root, ex.file, ex.symbol),
-      ownerId: node.id,
-      crossContracts: [],
-      extFiles: 0
-    };
-    symbolDefs.push(entry);
-    seen.set(ex.symbol, entry);
-    if (!symByName.has(ex.symbol)) symByName.set(ex.symbol, []);
-    symByName.get(ex.symbol).push(entry);
+    const sig = resolveExportSymbolSignature(root, ex.file, ex.symbol);
+    chUpsertSymbolEntry(seen, symbolDefs, symByName, ex.symbol, ex.file, sig, node.id);
   }
+}
+
+function chCollectLeafPaths(node, out) {
+  for (const m of node.modules || []) {
+    if (m.path) out.push(m.path);
+  }
+  for (const sub of node.subgraph?.nodes || []) chCollectLeafPaths(sub, out);
+}
+
+function chRegisterFileOutlineExports(root, p, step, outline, seen, symbolDefs, symByName) {
+  for (const expStr of outline?.exports || []) {
+    const m = expStr.match(/^(?:async\s+)?function\s+([A-Za-z0-9_$]+)|^const\s+([A-Za-z0-9_$]+)/);
+    const sym = m ? (m[1] || m[2]) : '';
+    if (!sym) continue;
+    const sig = resolveExportSymbolSignature(root, p, sym);
+    chUpsertSymbolEntry(seen, symbolDefs, symByName, sym, p, sig, step);
+  }
+}
+
+function chBuildDomainFallbackGroups(root, hsNodes, fileOutlines, symbolDefs, symByName) {
+  const ownerMap = new Map();
+  const groupIds = [];
+  for (const sn of hsNodes || []) {
+    const paths = [];
+    chCollectLeafPaths(sn, paths);
+    groupIds.push(sn.step);
+    const seen = new Map();
+    for (const p of paths) {
+      ownerMap.set(p, [sn.step]);
+      chRegisterFileOutlineExports(root, p, sn.step, fileOutlines[p], seen, symbolDefs, symByName);
+    }
+  }
+  return { groupIds, ownerMap };
 }
 
 function chRecordSymbolCaller(dst, cf, srcOwners) {
@@ -106,30 +136,46 @@ function chScanFileReferences(root, cf, symByName, srcOwners) {
   }
 }
 
-export function computeContractKneedleHubs(root, graphNodes, allFiles, fileOwners) {
+function chSelectGroupKneedle(symbolDefs, gid) {
+  const mine = symbolDefs.filter((s) => s.ownerId === gid);
+  const crossList = mine
+    .filter((s) => s.crossContracts.length > 0)
+    .sort((a, b) => (b.crossContracts.length * b.extFiles) - (a.crossContracts.length * a.extFiles) || b.extFiles - a.extFiles);
+  const crossKnee = kneedleElbowCount(crossList.map((s) => s.crossContracts.length * s.extFiles));
+  const selectedCross = crossList.slice(0, crossKnee);
+  const intraList = mine.filter((s) => s.crossContracts.length === 0 && s.extFiles > 0).sort((a, b) => b.extFiles - a.extFiles);
+  const intraKnee = selectedCross.length <= 1 ? kneedleElbowCount(intraList.map((s) => s.extFiles)) : 0;
+  return {
+    totalExported: mine.length,
+    crossTotal: crossList.length,
+    uniformCross: crossList.length > 1 && crossKnee === 0,
+    selectedCross,
+    selectedIntra: intraList.slice(0, intraKnee)
+  };
+}
+
+export function computeContractKneedleHubs(root, graphNodes, allFiles, fileOwners, hsNodes = [], fileOutlines = {}) {
   const symbolDefs = [];
   const symByName = new Map();
-  for (const n of graphNodes) chRegisterContractExports(root, n, symbolDefs, symByName);
+  let effectiveOwners = fileOwners;
+  let targetGroups = (graphNodes || []).map((n) => n.id);
+  const isZeroContract = targetGroups.length === 0;
+
+  if (!isZeroContract) {
+    for (const n of graphNodes) chRegisterContractExports(root, n, symbolDefs, symByName);
+  } else {
+    const fb = chBuildDomainFallbackGroups(root, hsNodes, fileOutlines, symbolDefs, symByName);
+    targetGroups = fb.groupIds;
+    effectiveOwners = fb.ownerMap;
+  }
   for (const cf of allFiles) {
-    if (/\.(?:mjs|cjs|js|ts)$/.test(cf)) chScanFileReferences(root, cf, symByName, fileOwners.get(cf) || []);
+    if (/\.(?:mjs|cjs|js|ts)$/.test(cf)) chScanFileReferences(root, cf, symByName, effectiveOwners.get(cf) || []);
   }
-  const hubsByContract = {};
-  for (const n of graphNodes) {
-    const mine = symbolDefs.filter((s) => s.ownerId === n.id);
-    const crossList = mine
-      .filter((s) => s.crossContracts.length > 0)
-      .sort((a, b) => (b.crossContracts.length * b.extFiles) - (a.crossContracts.length * a.extFiles) || b.extFiles - a.extFiles);
-    const crossKnee = kneedleElbowCount(crossList.map((s) => s.crossContracts.length * s.extFiles));
-    const selectedCross = crossList.slice(0, crossKnee);
-    const intraList = mine.filter((s) => s.crossContracts.length === 0 && s.extFiles > 0).sort((a, b) => b.extFiles - a.extFiles);
-    const intraKnee = selectedCross.length <= 1 ? kneedleElbowCount(intraList.map((s) => s.extFiles)) : 0;
-    hubsByContract[n.id] = {
-      totalExported: mine.length,
-      crossTotal: crossList.length,
-      uniformCross: crossList.length > 1 && crossKnee === 0,
-      selectedCross,
-      selectedIntra: intraList.slice(0, intraKnee)
-    };
-  }
-  return { uniqueSymbolCount: symbolDefs.length, hubsByContract };
+  const hubsMap = {};
+  for (const gid of targetGroups) hubsMap[gid] = chSelectGroupKneedle(symbolDefs, gid);
+  return {
+    uniqueSymbolCount: new Set(symbolDefs.map((s) => s.symbol)).size,
+    hubsByContract: isZeroContract ? {} : hubsMap,
+    hubsByDomain: isZeroContract ? hubsMap : {}
+  };
 }

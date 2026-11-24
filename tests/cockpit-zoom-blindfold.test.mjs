@@ -19,13 +19,15 @@ describe('DoneGate 主控零魔法数字三级按需变焦驾驶舱 (brief / zoo
     expect(skewed).toBeLessThanOrEqual(5);
   });
 
-  it('donegate brief 生成与画布同构的五大业务域、实时四维阈值与三级确定性寻址句柄', () => {
+  it('donegate brief 生成与画布同构的五大业务域、49 条 HTTP 路由、实时四维阈值与三级确定性寻址句柄', () => {
     const res = dispatchCommand(['brief'], REPO_ROOT);
     expect(res.exitCode).toBe(0);
     expect(res.stdout).toContain('主控全局根视口（Zoom-0');
     expect(res.stdout).toContain('[01] 沟通需求与定好验收标准');
     expect(res.stdout).toContain('[02] 界面实时预览与分派助手');
+    expect(res.stdout).toContain('HTTP 路由：49 条');
     expect(res.stdout).toContain('[03] 可视化项目看板与过夜挂机');
+    expect(res.stdout).toContain('四维门禁实时阈值');
     expect(res.stdout).toContain('SHARED_GOVERNANCE_GLOBS');
     expect(res.stdout).toContain('--allow-cross-scope');
 
@@ -44,6 +46,7 @@ describe('DoneGate 主控零魔法数字三级按需变焦驾驶舱 (brief / zoo
     const rulesRes = dispatchCommand(['zoom', 'rules'], REPO_ROOT);
     expect(rulesRes.exitCode).toBe(0);
     const rules = JSON.parse(rulesRes.stdout);
+    expect(rules.thresholds.maxCommitCodeLines).toBe(450);
     expect(rules.newAdapterArchetypes).toEqual([
       'scanner', 'generator', 'ui-extract', 'runtime-service', 'knowledge-skill', 'aggregator'
     ]);

@@ -1,11 +1,13 @@
 // 零魔法数字主控三级按需变焦索引器（画布双生拓扑 × 作用域 ADR 挂载 × 代码真源实时抽取，<= 350 行）
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { loadHygieneBudgets } from '../../skill/commit-hygiene-metrics.mjs';
 import { walk } from '../../skill/fs-walk.mjs';
 import { sha256 } from '../../skill/hash.mjs';
 import { readJsonStrict, readMaybe } from '../../skill/io.mjs';
 import { ATLAS_SUBPACKS, buildProjectAtlas } from '../atlas/contract.mjs';
+import { extractHttpRouteContracts } from './barrel-stub-enrich.mjs';
 import { collectGapsList } from './cmd-inspect.mjs';
 import { buildSingleFileOutline, extractFullHeaderComment } from './cockpit-file-outline.mjs';
 import { computeContractKneedleHubs, kneedleElbowCount } from './cockpit-hubs.mjs';
@@ -161,16 +163,40 @@ function ckExtractLiveRulesAndTests(root, allFiles, fileOwners, fileOutlines) {
   };
 }
 
-function ckBuildRoutesByFile(graphNodes) {
-  const routesByFile = new Map();
-  for (const n of graphNodes || []) {
-    for (const r of n.stub?.httpRoutes || []) {
-      if (!r.file) continue;
-      if (!routesByFile.has(r.file)) routesByFile.set(r.file, []);
-      routesByFile.get(r.file).push(`${r.method || 'API'} ${r.path || r}`);
-    }
+function ckAppendRouteEntry(routesByFile, r) {
+  if (!r.file) return;
+  if (!routesByFile.has(r.file)) routesByFile.set(r.file, []);
+  const label = `${r.method || 'API'} ${r.path || r}`;
+  if (!routesByFile.get(r.file).includes(label)) routesByFile.get(r.file).push(label);
+}
+
+function ckCollectUncoveredCodeFiles(root, allFiles, covered) {
+  const uncovRaw = new Map();
+  for (const f of allFiles) {
+    if (!covered.has(f) && /\.(?:mjs|cjs|js|ts)$/.test(f)) uncovRaw.set(f, readMaybe(join(root, f)) || '');
   }
+  return uncovRaw;
+}
+
+function ckBuildRoutesByFile(root, graphNodes, allFiles) {
+  const routesByFile = new Map();
+  const covered = new Set();
+  for (const n of graphNodes || []) {
+    for (const sf of n.stub?.scopeFiles || []) covered.add(sf);
+    for (const r of n.stub?.httpRoutes || []) ckAppendRouteEntry(routesByFile, r);
+  }
+  const uncovRaw = ckCollectUncoveredCodeFiles(root, allFiles, covered);
+  for (const r of extractHttpRouteContracts(uncovRaw)) ckAppendRouteEntry(routesByFile, r);
   return routesByFile;
+}
+
+function ckEstimateRepoSourceTokens(root, allFiles) {
+  let bytes = 0;
+  for (const f of allFiles) {
+    if (!/\.(?:mjs|cjs|js|ts|tsx|jsx)$/.test(f)) continue;
+    try { bytes += statSync(join(root, f)).size; } catch { /* ignore */ }
+  }
+  return Math.ceil(bytes / 4);
 }
 
 function ckEnrichDomainTree(nodes, fileOutlines, fileOwners) {
@@ -192,7 +218,7 @@ export function buildCockpitGraphIndex(projectRoot) {
   const hsNodes = atlas.workbench?.hostSandbox?.nodes || [];
   const gNodes = graph.nodes || [];
   const { allFiles, fileOwners } = ckCollectProjectFileOwners(root, gNodes);
-  const routesByFile = ckBuildRoutesByFile(gNodes);
+  const routesByFile = ckBuildRoutesByFile(root, gNodes, allFiles);
 
   const fileOutlines = {};
   for (const f of [...allFiles].sort()) {
@@ -210,10 +236,11 @@ export function buildCockpitGraphIndex(projectRoot) {
     intentHash: intentRaw ? sha256(intentRaw).slice(0, 12) : '—',
     constraintsHash: constraintsRaw ? sha256(constraintsRaw).slice(0, 12) : '—',
     intentText: intentRaw, constraintsText: constraintsRaw,
-    thresholds: readJsonStrict(join(root, 'thresholds.json')).value || {},
+    thresholds: loadHygieneBudgets(root),
+    fallbackSourceTokens: ckEstimateRepoSourceTokens(root, allFiles),
     domains: ckEnrichDomainTree(hsNodes, fileOutlines, fileOwners),
     adrs: ckCollectMountedDecisions(root, gNodes, hsNodes),
-    hubs: computeContractKneedleHubs(root, gNodes, allFiles, fileOwners),
+    hubs: computeContractKneedleHubs(root, gNodes, allFiles, fileOwners, hsNodes, fileOutlines),
     liveMeta: ckExtractLiveRulesAndTests(root, allFiles, fileOwners, fileOutlines),
     fileOutlines
   };

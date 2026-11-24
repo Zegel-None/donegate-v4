@@ -10,7 +10,7 @@ import { renderAtlasWorkbenchHtml } from '../runner/atlas/render-html.mjs';
 import { WB_PRESET_BLOCK_TEMPLATES } from '../runner/atlas/wb-catalog.mjs';
 import { createDoneGateWebRouteHandler } from '../runner/dsh/host-routes.mjs';
 import { listAtomicBrickCatalog, loadCandidateWorkflowMacros } from '../runner/dsh/workflow-jit.mjs';
-import { renderPrototypeHtml } from '../runner/dsh/ui-board-engine.mjs';
+import { mutateUiLayoutBlocks, renderPrototypeHtml } from '../runner/dsh/ui-board-engine.mjs';
 import { executeDeterministicWorkflowRun } from '../runner/dsh/workflow-runner.mjs';
 import { AUTOPILOT_STATES } from '../runner/dsh/autopilot-state.mjs';
 import { scanTerminologyViolations } from '../skill/check-terminology.mjs';
@@ -95,7 +95,7 @@ describe('DoneGate 第二轮与第三轮工作台问题单回归验证', () => {
     expect(macros.get('pack-release')?.name).toBe('上线安全工作流');
     expect(macros.get('pack-api-guard')?.name).toBe('接口与密钥工作流');
     expect(macros.get('pack-android')?.name).toBe('安卓应用工作流');
-    expect(html).toContain('另存当前为新工作流');
+    expect(html).toContain('id="btn-open-save-pack"');
 
     const repoTermRes = scanTerminologyViolations(REPO_ROOT);
     expect(repoTermRes.exitCode).toBe(0);
@@ -281,6 +281,7 @@ describe('DoneGate 第二轮与第三轮工作台问题单回归验证', () => {
   it('问题 #12：美学方案 A / B / C 产出真实异构的 DOM 骨架、导航形态、字体阶梯与卡片数量分布', () => {
     const tmp = makeTempGitDir('dg-r2-uib-');
     try {
+      mutateUiLayoutBlocks(tmp, { op: 'noop' });
       const countCards = (s) => (s.match(/class="[^"]*\bui-surface-card\b/g) || []).length;
       const protoA = renderPrototypeHtml(tmp, { proposalId: 'swiss-minimal' });
       const protoB = renderPrototypeHtml(tmp, { proposalId: 'bento-craft' });

@@ -7,6 +7,7 @@
     "runner/atlas/contract.mjs",
     "runner/atlas/assemble-atlas.mjs",
     "runner/atlas/hydrate-workbench.mjs",
+    "runner/atlas/modularity-hierarchy.mjs",
     "runner/atlas/humanize.mjs",
     "runner/atlas/render-html.mjs",
     "runner/atlas/scan-branches.mjs",

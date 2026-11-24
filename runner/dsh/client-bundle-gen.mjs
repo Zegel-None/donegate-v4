@@ -461,6 +461,7 @@ function buildClientSlotsPluginSource() {
         ctx.slots.inject("conversation.composer", function () {
           return ctx.slots.register({
             name: "conversation.composer",
+            id: "donegate-subagent-readonly",
             priority: -5,
             locale: NS,
             select: selectDoneGateReadOnlySubagent,

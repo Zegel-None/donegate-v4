@@ -20,6 +20,8 @@ import { handleWorkflowJitSubRoute } from './workflow-jit-routes.mjs';
 import { buildJitBootstrapSummary } from './workflow-jit.mjs';
 import { starGitHubRepo } from './github-star.mjs';
 import { importExternalProject, initWorkspaceProject } from './project-ops.mjs';
+import { SUBAGENT_HUMAN_ISOLATION_MSG, installSubagentHumanIsolationGuard } from './subagent-isolation.mjs';
+export { SUBAGENT_HUMAN_ISOLATION_MSG, installSubagentHumanIsolationGuard };
 
 const DONEGATE_INSTALL_ROOT = fileURLToPath(new URL('../..', import.meta.url));
 

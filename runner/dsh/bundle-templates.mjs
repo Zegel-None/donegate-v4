@@ -40,6 +40,7 @@ export function renderDshBundlePackageJson() {
           '@deepseek-ai/dsh-client-locale',
           '@deepseek-ai/dsh-client-ui-sessions',
           '@deepseek-ai/dsh-client-ui-conversation',
+          '@deepseek-ai/dsh-client-ui-workspace',
           '@deepseek-ai/dsh-client-ui-slots'
         ]
       }
@@ -173,7 +174,7 @@ export function renderDshBundleCordisPatch(projectRoot) {
 export function renderDshHostIndexJs(projectRoot) {
   const routesModuleUrl = toSafeFileUrl(`${normalizeSlashes(projectRoot).replace(/\/+$/, '')}/runner/dsh/host-routes.mjs`);
   const cleanRoot = normalizeSlashes(projectRoot);
-  return `// DSH Host 端插件入口（遵循 dsh-doc 单一 apply 导出规范，按会话工作区动态路由完结门接口）
+  return `// DSH Host 端插件入口（遵循 dsh-doc 单一 apply 导出规范，按会话工作区动态路由完结门接口并隔离人类直连子代理）
 import { existsSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -187,6 +188,20 @@ function isExistingDir(dirPath) {
 export async function apply(ctx, config) {
   const defaultRoot = (config && config.projectRoot) || ${JSON.stringify(cleanRoot)};
   const mod = await import(${JSON.stringify(routesModuleUrl)});
+
+  let disposeSubagentGuard = () => {};
+  if (typeof mod.installSubagentHumanIsolationGuard === 'function') {
+    const tryInstallGuard = (svc) => {
+      if (svc) disposeSubagentGuard = mod.installSubagentHumanIsolationGuard(svc);
+    };
+    tryInstallGuard(ctx.get && ctx.get('subagents'));
+    if (typeof ctx.inject === 'function') {
+      ctx.inject(['subagents'], (innerCtx) => {
+        const d = mod.installSubagentHumanIsolationGuard(innerCtx.get ? innerCtx.get('subagents') : innerCtx.subagents);
+        innerCtx.effect(() => () => { d(); });
+      });
+    }
+  }
 
   const dispatchSubagent = async ({ sessionId, label, prompt } = {}) => {
     try {
@@ -269,7 +284,10 @@ export async function apply(ctx, config) {
     }
   });
 
-  ctx.effect(() => () => { disposeRoute(); });
+  ctx.effect(() => () => {
+    disposeSubagentGuard();
+    disposeRoute();
+  });
 }
 `;
 }

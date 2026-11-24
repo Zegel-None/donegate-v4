@@ -216,6 +216,10 @@ export async function apply(ctx, config) {
           } catch (err) { void err; }
         }
         if (parent && typeof subagents.startActivation === 'function') {
+          const pCwd = parent.cwd || parent.workDir || parent.workspaceDir || parent.options?.cwd || '';
+          if (isExistingDir(pCwd) && typeof mod.writeStandaloneDepsCli === 'function') {
+            try { mod.writeStandaloneDepsCli(resolve(pCwd)); } catch (err) { void err; }
+          }
           const act = await subagents.startActivation({
             provider: 'spawn',
             label: String(label || '补齐工作流依赖').slice(0, 48),

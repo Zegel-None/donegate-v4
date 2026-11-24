@@ -9,8 +9,9 @@ import { buildDshFileResourceAddress, normalizeSlashes, openInWindowsOrHostExplo
 import { executeDeterministicWorkflowRun, getRunEventHub } from './workflow-runner.mjs';
 import {
   inspectAllKnownWorkflowPacks, inspectWorkflowDeps, provisionWorkflowDeps,
-  readSharedRefreshStamp, readWorkflowDepsStatus, reconcileSharedPoolOnRefresh
+  readSharedRefreshStamp, readWorkflowDepsStatus, reconcileSharedPoolOnRefresh, writeStandaloneDepsCli
 } from './workflow-deps.mjs';
+export { writeStandaloneDepsCli };
 import { loadAutopilotCheckpoint } from './autopilot-state.mjs';
 import { loadCampaignCheckpoint } from './campaign-autopilot.mjs';
 import { handleAutopilotSubRoute } from './autopilot-routes.mjs';

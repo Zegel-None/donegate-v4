@@ -1,103 +1,16 @@
 // L1 邻域接口存根剥离器（保留前置 JSDoc 契约注释 + 伴生子模块闭包 + 桶文件门面重导出解引用与 HTTP 路由契约提取）
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { extname, join, relative, resolve } from 'node:path';
 import { walk } from '../../skill/fs-walk.mjs';
 import { sha256 } from '../../skill/hash.mjs';
 import { enrichBarrelFacadeExports, extractHttpRouteContracts } from './barrel-stub-enrich.mjs';
+import { maskCommentsAndStrings } from './js-mask-lexer.mjs';
+
+export { maskCommentsAndStrings };
 
 const CODE_EXTS = new Set(['.mjs', '.js', '.cjs', '.ts', '.tsx', '.jsx', '.py', '.go']);
 const SKIP_DIRS = ['node_modules', '.git', '.donegate', '.dsh', '.codegraph', '.stryker-tmp', 'vendor', 'dist', '_dist', 'coverage', 'reports', 'workflows/.deps'];
 const FACADE_BASENAMES = new Set(['index.mjs', 'index.js', 'index.ts', 'index.tsx', 'contract.mjs', 'contract.js', 'contract.ts']);
-const REGEX_PREV_KW = new Set(['return', 'case', 'throw', 'typeof', 'void', 'delete', 'in', 'of', 'await', 'yield']);
-
-function canStartRegexLiteral(src, slashIdx) {
-  let p = slashIdx - 1;
-  while (p >= 0 && /\s/.test(src[p])) p--;
-  if (p < 0 || '(,=:[!&|?{};~^%+-*<>'.includes(src[p])) return true;
-  if (/[A-Za-z_$]/.test(src[p])) {
-    const kwEnd = p + 1;
-    while (p >= 0 && /[A-Za-z0-9_$]/.test(src[p])) p--;
-    return REGEX_PREV_KW.has(src.slice(p + 1, kwEnd));
-  }
-  return false;
-}
-
-function scanRegexLiteralEnd(src, slashIdx) {
-  let inCharClass = false;
-  for (let i = slashIdx + 1; i < src.length; i++) {
-    const ch = src[i];
-    if (ch === '\n' || ch === '\r') return -1;
-    if (ch === '\\') { i++; continue; }
-    if (ch === '[') inCharClass = true;
-    else if (ch === ']') inCharClass = false;
-    else if (ch === '/' && !inCharClass) return i + 1;
-  }
-  return -1;
-}
-
-function astStubBlankRange(out, from, to) {
-  for (let k = from; k < to; k++) {
-    if (out[k] !== '\n' && out[k] !== '\r') out[k] = ' ';
-  }
-}
-
-function astStubFindClosingDelim(src, start, delim) {
-  let i = start;
-  while (i < src.length && !src.startsWith(delim, i)) {
-    i += src[i] === '\\' ? 2 : 1;
-  }
-  return Math.min(src.length, i + delim.length);
-}
-
-function astStubMaskComment(src, out, i, isPy) {
-  const n = src.length, c2 = src.slice(i, i + 2);
-  if ((!isPy && c2 === '//') || (isPy && src[i] === '#')) {
-    const nl = src.indexOf('\n', i);
-    const end = nl < 0 ? n : nl;
-    astStubBlankRange(out, i, end);
-    return end;
-  }
-  if (!isPy && c2 === '/*') {
-    const close = src.indexOf('*/', i + 2);
-    const end = close < 0 ? n : close + 2;
-    astStubBlankRange(out, i, end);
-    return end;
-  }
-  return -1;
-}
-
-function astStubMaskString(src, out, i, isPy) {
-  const c = src[i], c3 = src.slice(i, i + 3);
-  if (isPy && (c3 === '"""' || c3 === "'''")) {
-    const end = astStubFindClosingDelim(src, i + 3, c3);
-    astStubBlankRange(out, i, end);
-    return end;
-  }
-  if (c === '"' || c === "'" || (!isPy && c === '`')) {
-    const end = astStubFindClosingDelim(src, i + 1, c);
-    astStubBlankRange(out, i + 1, Math.max(i + 1, end - 1));
-    return end;
-  }
-  return -1;
-}
-
-export function maskCommentsAndStrings(src, ext = '.mjs') {
-  const out = src.split(''), n = src.length, isPy = ext === '.py';
-  let i = 0;
-  while (i < n) {
-    const afterComment = astStubMaskComment(src, out, i, isPy);
-    if (afterComment >= 0) { i = afterComment; continue; }
-    if (!isPy && src[i] === '/' && canStartRegexLiteral(src, i)) {
-      const regEnd = scanRegexLiteralEnd(src, i);
-      if (regEnd > i + 1) astStubBlankRange(out, i + 1, regEnd - 1);
-      i = regEnd > i + 1 ? regEnd : i + 1;
-      continue;
-    }
-    const afterStr = astStubMaskString(src, out, i, isPy);
-    i = afterStr >= 0 ? afterStr : i + 1;
-  }
-  return out.join('');
-}
 
 function findBalancedEnd(masked, startIdx, openCh, closeCh) {
   let depth = 0;
@@ -213,39 +126,38 @@ function extractPyOrGoExports(source, ext) {
       if (closeParen < 0) continue;
       let endIdx = closeParen + 1;
       while (endIdx < masked.length && !'{\n'.includes(masked[endIdx])) endIdx++;
-      entries.push({ symbol: m[1], doc: '', signature: compactWs(source.slice(m.index, endIdx)) });
-    }
-    for (const m of masked.matchAll(/^type\s+([A-Z][\w]*)\s+(struct|interface)\b/gm)) {
-      entries.push({ symbol: m[1], doc: '', signature: `type ${m[1]} ${m[2]}` });
+      entries.push({ symbol: m[1], doc: '', signature: `${compactWs(source.slice(m.index, endIdx))} { ... }` });
     }
   }
   return entries;
 }
 
-export function extractFileInterfaceStub(source, relPath = '') {
-  const ext = extname(relPath).toLowerCase() || '.mjs';
+export function countEffectiveCodeLines(source, ext = '.mjs') {
   const masked = maskCommentsAndStrings(source, ext);
-  let effectiveLines = 0, physicalLines = 0;
-  for (const line of source.split(/\r?\n/)) if (line.trim()) physicalLines++;
-  for (const line of masked.split(/\r?\n/)) if (line.trim()) effectiveLines++;
+  return masked.split(/\r?\n/).filter((line) => line.trim().length > 0).length;
+}
+
+export function extractFileInterfaceStub(source, relPath) {
+  const ext = extname(relPath).toLowerCase();
   const exports = (ext === '.py' || ext === '.go') ? extractPyOrGoExports(source, ext) : extractJsTsExports(source);
-  return { relPath, effectiveLines, physicalLines, sourceChars: source.length, exports };
+  const effectiveLines = countEffectiveCodeLines(source, ext);
+  const physicalLines = source.split(/\r?\n/).length;
+  return { relPath, ext, exports, effectiveLines, physicalLines, sourceChars: source.length };
+}
+
+function astStubIsTestRelPath(rel, includeFixtures = true) {
+  if (/^tests\//i.test(rel) || /\.(test|spec)\.[a-z0-9]+$/i.test(rel)) return true;
+  return includeFixtures && /-fixtures\.[a-z0-9]+$/i.test(rel);
 }
 
 function astStubStatSafe(abs) {
-  if (!existsSync(abs)) return null;
-  try { return statSync(abs); } catch (err) { void err; return null; }
-}
-
-function astStubIsTestRelPath(rel, includeTestDirs) {
-  if (includeTestDirs && /(^|\/)(tests?|__tests__)(\/|$)/i.test(rel)) return true;
-  return /\.(test|spec)\.[a-z0-9]+$|.*-fixtures\.mjs$/i.test(rel);
+  try { return statSync(abs); } catch { return null; }
 }
 
 function astStubWalkCodeIntoSets(projectRoot, absDir, found, relatedTests) {
   const dirCodeFiles = [];
-  for (const f of walk(absDir, { skipDirs: SKIP_DIRS }).files) {
-    const rel = relative(projectRoot, f).replace(/\\/g, '/');
+  for (const absFile of walk(absDir, { skipDirs: SKIP_DIRS }).files) {
+    const rel = relative(projectRoot, absFile).replace(/\\/g, '/');
     if (!CODE_EXTS.has(extname(rel).toLowerCase())) continue;
     if (astStubIsTestRelPath(rel, true)) relatedTests.add(rel);
     else { found.add(rel); dirCodeFiles.push(rel); }

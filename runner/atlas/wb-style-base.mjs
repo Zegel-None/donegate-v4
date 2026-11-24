@@ -100,7 +100,7 @@ const WB_STYLE_BASE_CSS = `
   .dg-shared-pill { color: var(--warn); background: var(--warn-bg); padding: 1px 5px; border-radius: 999px; font-size: 10px; font-weight: 600; white-space: nowrap; }
   .dg-card-fail-box { margin: 2px 10px 6px; padding: 6px 8px; border-radius: 8px; background: var(--err-bg); border: 1px solid rgba(220, 38, 38, 0.28); color: var(--err); font-size: 10.5px; line-height: 1.4; display: flex; flex-direction: column; gap: 4px; }
   #dg-check-fail-banner { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 29; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--err); box-shadow: var(--shadow-md); font-size: 11.5px; max-width: 92%; }
-  [data-row-toggle-node-cat].is-drop-target, [data-rail-new-cat-drop].is-drop-target { outline: 1.5px dashed var(--primary); background: var(--primary-soft) !important; color: var(--primary-text) !important; }
+  [data-drop-node-cat].is-drop-target, [data-row-toggle-node-cat].is-drop-target, [data-rail-new-cat-drop].is-drop-target { outline: 1.5px dashed var(--primary); background: var(--primary-soft) !important; }
 `;
 export function buildWbStyleBase() {
   return WB_STYLE_BASE_CSS;

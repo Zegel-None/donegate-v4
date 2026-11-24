@@ -192,6 +192,7 @@ function computeModularityDelta(membersA, membersB, symW, deg, twoM) {
 }
 
 function evaluateCandidateMerge(groups, a, b, ctx, bestGain) {
+  if (groups[a].some((u) => ctx.pinnedIdxSet.has(u)) || groups[b].some((u) => ctx.pinnedIdxSet.has(u))) return -1;
   const maxGroupSize = Math.ceil(ctx.n * 0.62);
   if (groups[a].length + groups[b].length > maxGroupSize) return -1;
   const gain = computeModularityDelta(groups[a], groups[b], ctx.symW, ctx.deg, ctx.twoM);
@@ -216,7 +217,7 @@ function findBestModularityMerge(groups, ctx) {
   return bestPair;
 }
 
-function partitionByModularityGain(nodes) {
+function partitionByModularityGain(nodes, pinnedLeafIds = new Set()) {
   const n = nodes.length;
   if (n <= 3) return nodes.map((_, i) => [i]);
   const { symW, dirAdj } = buildCouplingMatrix(nodes);
@@ -225,7 +226,9 @@ function partitionByModularityGain(nodes) {
   // 纯稀疏线性短链（无内聚团块）直接保持平铺，绝不硬套空盒
   if (twoM <= 0 || twoM / Math.max(1, n) <= 2.75) return nodes.map((_, i) => [i]);
 
-  const ctx = { n, symW, dirAdj, deg, twoM };
+  const pinnedIdxSet = new Set();
+  nodes.forEach((nd, i) => { if (pinnedLeafIds.has(nd.id)) pinnedIdxSet.add(i); });
+  const ctx = { n, symW, dirAdj, deg, twoM, pinnedIdxSet };
   let groups = nodes.map((_, i) => [i]);
   while (groups.length > 2) {
     const bestPair = findBestModularityMerge(groups, ctx);
@@ -238,15 +241,32 @@ function partitionByModularityGain(nodes) {
   return groups;
 }
 
-function deriveSubgraphMeta(memberNodes, depth, seqIdx) {
+function toScopeSlug(rawStr) {
+  return String(rawStr || '').replace(/^\.?\//, '').replace(/\/+$/, '').replace(/[^A-Za-z0-9_-]/g, '-').slice(0, 24);
+}
+
+function resolveStableSubgraphId(scopePaths, allIds, depth, seqIdx, savedKeys) {
+  const candidateSlugs = [
+    ...[...(scopePaths || [])].filter((s) => s && s !== './').sort().map(toScopeSlug),
+    ...[...allIds].sort().map(toScopeSlug)
+  ].filter(Boolean);
+  for (const slug of candidateSlugs) {
+    const candidateId = `sg-mod-d${depth}-${slug}`;
+    if (savedKeys.has(candidateId)) return candidateId;
+  }
+  const primary = candidateSlugs[0] || `g${seqIdx}`;
+  return `sg-mod-d${depth}-${primary}`;
+}
+
+function deriveSubgraphMeta(memberNodes, scopePaths, depth, seqIdx, savedKeys) {
   const allIds = memberNodes.flatMap((n) => (n.isSubgraph && n.subgraph ? n.subgraph.nodes.map((c) => c.id) : [n.id]));
   const hit = CLUSTER_DOMAIN_LABELS.find((d) => d.test(allIds));
   const leadTitle = String(memberNodes[0]?.title || '业务环节').replace(/\s*[·(（].*$/, '');
   const title = (depth === 0 && hit) ? hit.title : `${leadTitle}等业务流 (${memberNodes.length} 步)`;
   const colorKey = hit ? hit.colorKey : (memberNodes[0]?.colorKey || 'teal');
-  const idSlug = allIds[0] ? allIds[0].replace(/[^A-Za-z0-9_-]/g, '-').slice(0, 24) : `g${seqIdx}`;
+  const id = resolveStableSubgraphId(scopePaths, allIds, depth, seqIdx, savedKeys);
   return {
-    id: `sg-mod-d${depth}-${idSlug}`,
+    id,
     title,
     colorKey,
     tip: `按模块度内聚度自动收拢的业务子流（内含：${memberNodes.map((n) => n.title).join('、')}）· 可点「⊞ 原地展开」在当前画布直接查看，或点「进入子流」全屏聚焦`
@@ -272,6 +292,23 @@ function computeLongestDagDepths(nodes) {
   return depthMap;
 }
 
+function applySavedNodeLayout(nd, saved, idx, col, row) {
+  const hasSavedColor = Boolean(saved.color && saved.color !== 'none');
+  return {
+    ...nd,
+    step: nd.id === 'host-dom-grill-me' ? '00' : String(idx + 1).padStart(2, '0'),
+    x: typeof saved.x === 'number' ? saved.x : 56 + col * 316,
+    y: typeof saved.y === 'number' ? saved.y : 76 + row * 226,
+    w: typeof saved.w === 'number' ? saved.w : (nd.w || 256),
+    h: typeof saved.h === 'number' ? saved.h : (nd.h ?? null),
+    color: hasSavedColor ? saved.color : (nd.color || 'none'),
+    colorKey: hasSavedColor ? saved.color : nd.colorKey,
+    bypassed: saved.bypassed !== undefined ? Boolean(saved.bypassed) : Boolean(nd.bypassed),
+    collapsed: saved.collapsed !== undefined ? Boolean(saved.collapsed) : Boolean(nd.collapsed),
+    expanded: saved.expanded !== undefined ? Boolean(saved.expanded) : Boolean(nd.expanded)
+  };
+}
+
 function layoutDagLayerNodes(nodes, savedState = {}) {
   const depthMap = computeLongestDagDepths(nodes);
   const colRows = new Map();
@@ -281,17 +318,11 @@ function layoutDagLayerNodes(nodes, savedState = {}) {
     const col = depthMap.get(nd.id) || 0;
     const row = colRows.get(col) || 0;
     colRows.set(col, row + 1);
-    const saved = layouts[nd.id] || {};
-    return {
-      ...nd,
-      step: nd.id === 'host-dom-grill-me' ? '00' : String(idx + 1).padStart(2, '0'),
-      x: typeof saved.x === 'number' ? saved.x : 56 + col * 316,
-      y: typeof saved.y === 'number' ? saved.y : 76 + row * 226
-    };
+    return applySavedNodeLayout(nd, layouts[nd.id] || {}, idx, col, row);
   });
 }
 
-function buildMultiMemberGroupRecord(rawMembers, depth, gIdx) {
+function buildMultiMemberGroupRecord(rawMembers, depth, gIdx, savedKeys) {
   const memberIdSet = new Set(rawMembers.map((m) => m.id));
   const scopedMembers = rawMembers.map((m) => ({
     ...m,
@@ -300,8 +331,8 @@ function buildMultiMemberGroupRecord(rawMembers, depth, gIdx) {
   const innerHierarchy = scopedMembers.length >= 4
     ? buildHierarchyRecursive(scopedMembers, depth + 1, {})
     : layoutDagLayerNodes(scopedMembers, {});
-  const meta = deriveSubgraphMeta(innerHierarchy, depth, gIdx);
   const scopePaths = [...new Set(rawMembers.flatMap((m) => m.scopePaths || []))];
+  const meta = deriveSubgraphMeta(innerHierarchy, scopePaths, depth, gIdx, savedKeys);
   const contractIds = [...new Set(rawMembers.flatMap((m) => m.contractIds || []))];
   const sharedSum = rawMembers.reduce((s, m) => s + (m.codeCapsule?.sharedCount || 0), 0);
   const modSum = rawMembers.reduce((s, m) => s + (m.codeCapsule?.moduleCount || (m.modules || []).length), 0);
@@ -364,16 +395,21 @@ function rewireCrossGroupEdges(nodes, groupRecords) {
 function buildHierarchyRecursive(nodes, depth, savedState) {
   const rootSaved = depth === 0 ? savedState : {};
   if (nodes.length <= 3 || depth >= 3) return layoutDagLayerNodes(nodes, rootSaved);
-  const groups = partitionByModularityGain(nodes);
+  const savedKeys = depth === 0 ? new Set(Object.keys(savedState?.hostNodeLayouts || {})) : new Set();
+  const groups = partitionByModularityGain(nodes, savedKeys);
   // 若没有任何 ΔQ > 0 的多节点合并，直接停止递归，原样平铺！
   if (groups.every((g) => g.length === 1)) return layoutDagLayerNodes(nodes, rootSaved);
 
+  const usedSavedIds = new Set();
   const groupRecords = groups.map((memberIdxs, gIdx) => {
     const rawMembers = memberIdxs.map((i) => nodes[i]);
     if (rawMembers.length === 1) {
       return { single: true, rawIds: new Set([rawMembers[0].id]), node: { ...rawMembers[0], nextIds: [] } };
     }
-    return buildMultiMemberGroupRecord(rawMembers, depth, gIdx);
+    const availSaved = new Set([...savedKeys].filter((k) => !usedSavedIds.has(k)));
+    const rec = buildMultiMemberGroupRecord(rawMembers, depth, gIdx, availSaved);
+    usedSavedIds.add(rec.node.id);
+    return rec;
   });
 
   rewireCrossGroupEdges(nodes, groupRecords);

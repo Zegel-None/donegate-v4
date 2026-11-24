@@ -101,7 +101,7 @@
 | `install-dsh-web.cmd` | Windows 双击一键安装与环境自动补齐脚本 |
 | `donegate/` · `donegate-judge/` · `donegate-forge/` | 三套核心技能：写方立约施工、双盲独立冷酷裁判、外部开源工具扩展工坊 |
 | `runner/atlas/` · `runner/dsh/` | 无限画布工作台（项目看板 / 工作流 / UI 看板）、DSH Web 插件总装与 Git Worktree 过夜挂机引擎 |
-| `runner/donegate.mjs` | 判定核统一命令行入口（含 `slice` 密封切片与 `check-node` 单卡微门禁） |
+| `runner/donegate.mjs` | 判定核统一命令行入口（含 `brief` / `zoom` 三级变焦驾驶舱、`impact` 波及面雷达、`lint-edit` 微门禁与 `slice` 密封切片） |
 | `workflows/` · `bricks/` · `skill/adapters/` | 预置工作流清单、工具能力台账与 26 个外部确定性工具适配器 |
 | `设计/` · `参考/` · `归档/` | （母仓保留）早期规格推导、67 痛点与 225 解法调研台账，参见 [设计结论](设计/07-结论.md) 与 [五轮评审结论](归档/评审记录/00-五轮评审结论.md) |
 
@@ -112,3 +112,6 @@ node skill/verify-install.mjs --red-self-test  # 跑裸机安装验真门禁 4 �
 node skill/check-escapes.mjs --self-check      # 跑全套代码完整性、名词规范、文档防腐与双包零死链门禁
 node skill/build-public.mjs                    # 从母仓自动脱敏构建公开分发仓 DoneGate
 ```
+### 面向协作者与主控代理的代码寻路入口
+
+接手本仓排查或派工前请先查阅根目录 `AGENTS.md`，直接运行 `node runner/donegate.mjs brief`（全局根视口）、`node runner/donegate.mjs zoom <域|契约|文件|rules|tests>`（三级按需下钻）与 `node runner/donegate.mjs impact <目标>`（跨文件波及面与 1-Hop 单测推导）。

@@ -127,16 +127,19 @@ export function probeAndFixBareWindowsTraps(opts = {}) {
 }
 
 function findLocalBrowserBinary(platform, env, fileExists = existsSync) {
-  const candidates = platform === 'win32'
-    ? [
-        join(env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'Microsoft\\Edge\\Application\\msedge.exe'),
-        join(env.ProgramFiles || 'C:\\Program Files', 'Microsoft\\Edge\\Application\\msedge.exe'),
-        join(env.ProgramFiles || 'C:\\Program Files', 'Google\\Chrome\\Application\\chrome.exe')
-      ]
-    : platform === 'darwin'
-      ? ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge']
-      : ['/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/google-chrome'];
-  return candidates.find((p) => fileExists(p)) || null;
+  if (platform === 'win32') {
+    const winRoots = [env['ProgramFiles(x86)'], env.ProgramFiles, env.LOCALAPPDATA].filter(Boolean);
+    const winCandidates = [];
+    for (const r of winRoots) {
+      winCandidates.push(join(r, 'Microsoft', 'Edge', 'Application', 'msedge.exe'));
+      winCandidates.push(join(r, 'Google', 'Chrome', 'Application', 'chrome.exe'));
+    }
+    return winCandidates.find((p) => fileExists(p)) || null;
+  }
+  const unixCandidates = platform === 'darwin'
+    ? ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge']
+    : ['/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/google-chrome'];
+  return unixCandidates.find((p) => fileExists(p)) || null;
 }
 
 export function probeOnDemandEcosystem(opts = {}) {

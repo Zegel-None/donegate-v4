@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 try { Module.enableCompileCache?.(); } catch (err) { void err; }
 
 import { cmdInit, cmdContractNew, cmdContractFreeze, cmdCheck, cmdTeeth, cmdRetire } from './core/commands-a.mjs';
-import { cmdStatus, cmdGraph, cmdGaps, cmdHandover, cmdVerifyPack, cmdVerifyApply, cmdSlice, cmdCheckNode } from './core/commands-b.mjs';
+import { cmdStatus, cmdGraph, cmdGaps, cmdHandover, cmdVerifyPack, cmdVerifyApply, cmdSlice, cmdCheckNode, cmdImpact } from './core/commands-b.mjs';
 import { cmdLintEdit } from '../skill/lint-edit.mjs';
 
 const BOOLEAN_FLAGS = new Set([
@@ -39,7 +39,8 @@ const HELP_TEXT = [
   '密封契约切片与子代理毫秒级微门禁快捷入口（默认 1M 窗口 × 40% = 400k Tokens 五段配额）：',
   '· slice [nodeId] [--focus <f1,f2|@subpack>] [--lexical <t1,t2>] [--router-only] [--freeze-stub] [--context-window <n>] [--utilization <r>] [--max-tokens <n>] [--json] [--out <path>]',
   '· check-node <nodeId> [--criterion <oid>] [--base <ref>] [--allow-dirty] [--allow-stub-change] [--allow-cross-scope] [--receipt] [--json]',
-  '· lint-edit <file1> [file2...] [--json]         单文件编辑即时护栏（100ms 级校验语法、复杂度、C4g、术语与内联脚本漏挂）'
+  '· lint-edit <file1> [file2...] [--json]         单文件编辑即时护栏（100ms 级校验语法、复杂度、C4g、术语与内联脚本漏挂）',
+  '· impact <file-or-anchor...> [--json]           跨文件 UI 锚点/路由/导出符号影响面雷达（预检波及单测与跨卡模块）'
 ].join('\n');
 
 function dgConsumeLongFlag(flags, argv, idx) {
@@ -118,9 +119,8 @@ function dgCmdSliceOrGraph(cmd, root, pos, flags) {
     }
     return cmdGraph(root);
   }
-  if (cmd === 'lint-edit') {
-    return cmdLintEdit(root, { files: pos.slice(1), json: Boolean(flags.json) });
-  }
+  if (cmd === 'lint-edit') return cmdLintEdit(root, { files: pos.slice(1), json: Boolean(flags.json) });
+  if (cmd === 'impact') return cmdImpact(root, { targets: pos.slice(1), json: Boolean(flags.json) });
   return null;
 }
 
@@ -193,7 +193,7 @@ export function dispatchCommand(argv, defaultRoot = process.cwd()) {
 
   return {
     exitCode: 3,
-    stderr: '未知命令。十二条命令：init | contract new | contract freeze | check | teeth | status | graph | gaps | handover | verify pack | verify apply | retire（快捷入口：slice | check-node | lint-edit）'
+    stderr: '未知命令。十二条命令：init | contract new | contract freeze | check | teeth | status | graph | gaps | handover | verify pack | verify apply | retire（快捷入口：slice | check-node | lint-edit | impact）'
   };
 }
 

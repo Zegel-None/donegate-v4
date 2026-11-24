@@ -1,34 +1,20 @@
-// 公开分发包构建：只装「读规则 + 跑自检」必需的东西；调研、评审过程与试点管理材料留在私有仓。
-// 与 build-dist.mjs 的区别：build-dist 出的是「技能包 zip」（含调研出处以便逐条核证据），
-// 本脚本出的是 **公开 GitHub 仓**（给陌生人装来用，因此不带 67 条分册、225 条解法册、横评、评审记录）。
-// 为什么要单独一份脚本：两种受众的需求相反——zip 包要能追溯证据，公开仓要不啰嗦。
-//   用同一份清单会二选一地得罪一边：要么公开仓塞 1.1 MB 调研，要么 zip 包里的出处链接变成死链。
-// 用法：node skill/build-public.mjs [--out <目录>]     （默认同步到仓库外的独立公开仓 ../DoneGate，保留 .git）
-// 退出码：0 打包完成、链接全可达且路径提及全可解析或已注明；1 缺文件 / 包内有死链 / 有没注明的悬空提及；3 读不出 VERSION
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync, cpSync } from 'node:fs';
+// 公开分发包构建与同构干跑校验器（build-public.mjs）：
+//   node skill/build-public.mjs [--out <目录>]      构建脱敏公开包并执行模块完整性、单测覆盖与私有路径泄漏校验
+//   node skill/build-public.mjs --dry-check        内存临时目录干跑完整构建 + 公开包同构门禁（不触碰 ../DoneGate）
+// 退出码：0 打包/干跑全绿；1 缺文件、包内死链、模块断链、漏装单测或含未守卫私有目录断言；3 读不出 VERSION
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync, cpSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { walkByExt } from './fs-walk.mjs';
+import { auditModuleIntegrity } from './check-module-integrity.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const bpIsRegularFile = (p) => {
   try { return statSync(p).isFile(); } catch { return false; }
 };
-const PKG_VERSION = (() => {
-  const p = join(ROOT, 'VERSION');
-  if (!existsSync(p)) { console.error('缺 VERSION 文件（仓库根）'); process.exit(3); }
-  return readFileSync(p, 'utf8').trim();
-})();
 
-const argv = process.argv.slice(2);
-const outIdx = argv.indexOf('--out');
-const OUT = resolve(outIdx >= 0 && argv[outIdx + 1]
-  ? argv[outIdx + 1]
-  : join(ROOT, '..', 'DoneGate'));
-
-// 公开仓装什么：完整可运行的 DoneGate（技能 + 判定核 + 硬门禁 + 适配器 + 卡片与轻量工作流 + 规则原文）；
-// 作者自己的调研过程分册（参考/17,18）、五轮评审记录（归档/）、试点流水与评分器（证据/、pilot-*.mjs）留在私有仓。
-const PAYLOAD = [
+export const PUBLIC_PAYLOAD = [
   ['.gitattributes', '跨平台换行规范：源码与钩子保持 LF，Windows 原生批处理脚本强制 CRLF'],
   ['.gitignore', '忽略运行期产物 (.donegate / .dsh / workflows/.deps / node_modules)'],
   ['.github/workflows/donegate-ci.yml', 'GitHub Actions：Linux + Windows 双平台自动门禁与单元测试流水线'],
@@ -44,7 +30,7 @@ const PAYLOAD = [
   ['runner/run-criterion.mjs', '判据执行器：三件套哈希链与脏树校验'],
   ['runner/run-stage.mjs', '阶段执行入口'],
   ['runner/self-test.mjs', '判定核红测自检夹具'],
-  ['runner/core', '判定核内部实现：防篡改账本、六道门、隔离探测、三色图与密封契约切片'],
+  ['runner/core', '判定核内部实现：防篡改账本、六道门、隔离探测、三色图、影响雷达与密封契约切片'],
   ['runner/atlas', '完结门无限画布工作台：项目看板、确定性工作流、一键补齐依赖与 DSH 引用胶囊联动'],
   ['runner/atlas-fixtures.mjs', '工作台全栈测绘与实时刷新自检夹具'],
   ['runner/dsh', 'DeepSeek Harness Web 原生插件包装配、工作流依赖隔离补齐与确定性工作流引擎'],
@@ -72,6 +58,9 @@ const PAYLOAD = [
   ['tests/shared-pool-npm-cells.test.mjs', '第四轮共享池 npm-cells 独立工具舱与确定性入池单测'],
   ['tests/round4-workbench-smoke.test.mjs', '第四轮零魔法数字 Louvain 模块度聚合与无头浏览器全交互冒烟单测'],
   ['tests/verify-install.test.mjs', '裸机 Windows 排雷与防撒谎六道安装验真回执单测'],
+  ['tests/stage1-lint-edit-aci.test.mjs', '单文件毫秒级微门禁与派生台账去连坐单测'],
+  ['tests/stage2-companion-scope-shard.test.mjs', '显式文件伴生子模块自动认领与 Louvain 胶囊分片建议单测'],
+  ['tests/stage3-impact-public-parity.test.mjs', '跨文件锚点影响面雷达与公开包同构干跑门禁单测'],
   ['tests/preset-real-tools-e2e.mjs', '云端缓存真实外部工具链与 PostgreSQL 16 端到端演练运行器'],
   ['skill/assert.mjs', '基础断言库'],
   ['skill/fs-walk.mjs', '文件遍历库'],
@@ -80,6 +69,7 @@ const PAYLOAD = [
   ['skill/schema-lite.mjs', '零依赖 schema 校验'],
   ['skill/cognitive-complexity.mjs', '门禁原语：零依赖词法认知复杂度（Campbell 2018）与反压行钻空子分析器'],
   ['skill/commit-hygiene-metrics.mjs', '门禁原语：有效代码行度量、重定位搬移折算与预算加载器'],
+  ['skill/lint-edit.mjs', '门禁：毫秒级单文件编辑即时护栏（语法、复杂度、压行、术语与内联脚本漏挂）'],
   ['skill/check-brick-liveness.mjs', '门禁：工具 3 批硬淘汰制'],
   ['skill/check-commit-hygiene.mjs', '门禁：四维结构化提交预算、认知复杂度、逐 diff 反作弊与反空壳拦截'],
   ['skill/check-module-integrity.mjs', '门禁：零依赖跨文件 ESM 导出绑定、大小写路径与幽灵依赖校验'],
@@ -103,63 +93,55 @@ const PAYLOAD = [
   ['skill/17-适配器协议.md', '适配器协议 v1.1：编写适配器的唯一接口契约（九字段 / 三值退出码 / 必红夹具）']
 ];
 
-for (const rel of ['CHANGELOG.md', 'LICENSE', 'docs/public-README.md', 'docs/public-AGENTS.md']) {
-  if (!existsSync(join(ROOT, rel))) { console.error('缺必需文件：' + rel); process.exit(1); }
-}
+const PRIVATE_ONLY_REPO_DIRS_RE = /\bjoin\s*\(\s*REPO_ROOT\s*,\s*['"](?:tools|设计|参考|decisions|归档|证据)['"]\s*\)/;
+const PRIVATE_ONLY_HOST_NODE_RE = /\bexpect\s*\(\s*toolsNode\s*\)\s*\.toBeDefined\s*\(/;
 
-if (existsSync(OUT)) {
-  for (const name of readdirSync(OUT)) {
-    if (name === '.git') continue;
-    rmSync(join(OUT, name), { recursive: true, force: true });
+function bpCheckTestFilePrivateAssumptions(testAbs, relPath, fails) {
+  const raw = readFileSync(testAbs, 'utf8');
+  if (raw.includes('@dg-public-ok')) return;
+  const lines = raw.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (line.includes('dg-public-ok') || /^\s*\/\//.test(line)) continue;
+    const win = lines.slice(Math.max(0, i - 3), Math.min(lines.length, i + 4)).join('\n');
+    if (PRIVATE_ONLY_REPO_DIRS_RE.test(line) && !/\bexistsSync\s*\(/.test(win)) {
+      fails.push(`公开包单测私有目录硬编码风险 (${relPath}:L${i + 1})：未加 existsSync 守卫直接访问母仓私有目录 → ${line.trim()}`);
+    }
+    if (PRIVATE_ONLY_HOST_NODE_RE.test(line) && !/\bexistsSync\s*\(/.test(win)) {
+      fails.push(`公开包单测私有节点硬编码风险 (${relPath}:L${i + 1})：未加 existsSync(join(REPO_ROOT, 'tools')) 守卫断言 toolsNode`);
+    }
   }
-} else {
-  mkdirSync(OUT, { recursive: true });
 }
 
-const copied = [];
-for (const [rel, why] of PAYLOAD) {
-  const src = join(ROOT, rel);
-  if (!existsSync(src)) { console.error('缺分发物：' + rel); process.exit(1); }
-  const dst = join(OUT, rel);
-  mkdirSync(dirname(dst), { recursive: true });
-  cpSync(src, dst, {
-    recursive: true,
-    filter: (s) => !s.replace(/\\/g, '/').includes('/workflows/.deps')
-  });
-  const n = statSync(dst).isDirectory()
-    ? readdirSync(dst, { recursive: true }).filter((x) => bpIsRegularFile(join(dst, x))).length
-    : 1;
-  copied.push([rel, n, why]);
+export function auditPublicBundleParity(rootDir, outDir, payloadList = PUBLIC_PAYLOAD) {
+  const fails = [];
+  const payloadSet = new Set(payloadList.map(([rel]) => rel));
+  const testsDir = join(rootDir, 'tests');
+  if (existsSync(testsDir)) {
+    for (const name of readdirSync(testsDir)) {
+      if (!name.endsWith('.test.mjs')) continue;
+      const rel = `tests/${name}`;
+      const raw = readFileSync(join(testsDir, name), 'utf8');
+      if (!payloadSet.has(rel) && !raw.includes('@dg-private-only')) {
+        fails.push(`公开包漏装单测 (${rel})：请将其加入 skill/build-public.mjs PUBLIC_PAYLOAD，或标注 // @dg-private-only`);
+      }
+    }
+  }
+  const modRes = auditModuleIntegrity(outDir);
+  for (const mf of modRes.fails || []) fails.push(`公开包模块完整性断链：${mf}`);
+  const outTestsDir = join(outDir, 'tests');
+  if (existsSync(outTestsDir)) {
+    for (const name of readdirSync(outTestsDir)) {
+      if (name.endsWith('.test.mjs')) bpCheckTestFilePrivateAssumptions(join(outTestsDir, name), `tests/${name}`, fails);
+    }
+  }
+  return { ok: fails.length === 0, fails };
 }
-
-const outCmdPath = join(OUT, 'install-dsh-web.cmd');
-if (existsSync(outCmdPath)) writeFileSync(outCmdPath, readFileSync(outCmdPath, 'utf8').replace(/\r?\n/g, '\r\n'), 'utf8');
-writeFileSync(join(OUT, 'VERSION'), PKG_VERSION + '\n', 'utf8');
-writeFileSync(join(OUT, 'LICENSE'), readFileSync(join(ROOT, 'LICENSE')));
-writeFileSync(join(OUT, 'CHANGELOG.md'), `# Changelog\n\n## ${PKG_VERSION}\n\n- 面向零代码 Vibecoder 的一站式 Agent 代装与六道防撒谎真机验真门禁（\`node skill/verify-install.mjs --install\`）：自动排查裸机 Windows PowerShell 禁跑脚本策略、260 字符长路径与中文空格目录，全 Profile 自动挂载并输出 \`DG-INSTALL-OK-\` 防伪回执码。\n- 项目看板零魔法数字自适应分层（Newman-Girvan Louvain 模块度 $\\Delta Q > 0$）：小项目 100% 平铺不套娃，大项目自动折叠高内聚子流，支持原地拓扑鱼眼展开、叶卡代码胶囊与 \`🔬 代码透视图\`。\n- DSH 子智能体人机直聊双层只读隔离锁（保留主控 \`send_message\` 续调与用户紧急喊停）+ 共享依赖池 \`npm-cells/<id>/\` 独立工具舱（彻底消除 CLI 跨大版本依赖冲突与误删）。\n- 密封契约切片与单卡微门禁（\`donegate slice\` / \`donegate check-node\`）、UI 看板、多组件 Git Worktree 零污染过夜挂机台与双盲独立裁判闭环。\n`, 'utf8');
-writeFileSync(join(OUT, 'README.md'), readFileSync(join(ROOT, 'docs', 'public-README.md'), 'utf8').replaceAll('{{VERSION}}', PKG_VERSION), 'utf8');
-writeFileSync(join(OUT, 'AGENTS.md'), readFileSync(join(ROOT, 'docs', 'public-AGENTS.md'), 'utf8').replaceAll('{{VERSION}}', PKG_VERSION), 'utf8');
 
 const inCode = (text, at) => {
   const ls = text.lastIndexOf('\n', at) + 1;
   return (text.slice(ls, at).match(/`/g) || []).length % 2 === 1;
 };
-const downgraded = [];
-const linkRe = /\[([^\]]*)\]\(([^)]+)\)/g;
-for (const f of walkByExt(OUT, ['.md'])) {
-  const text = readFileSync(f, 'utf8');
-  const next = text.replace(linkRe, (whole, label, url, offset) => {
-    if (inCode(text, offset)) return whole;
-    const bare = url.replace(/^<(.*)>$/, '$1');
-    if (/^(https?:|#|mailto:)/.test(bare)) return whole;
-    const target = resolve(dirname(f), bare.replace(/#.*$/, ''));
-    if (existsSync(target)) return whole;
-    downgraded.push(relative(OUT, f).split(sep).join('/') + ' → ' + url);
-    return (label.trim() || '相关材料') + '（调研/评审材料，不在公开分发包内）';
-  });
-  if (next !== text) writeFileSync(f, next, 'utf8');
-}
-
 const MARK = '（私有仓）';
 const MENTION_RE = /(?<![\w/.\-])((?:设计|参考|归档|证据|decisions|contracts|bricks|workflows|runner|tests|docs|skill|tools)\/[^\s`"'\[\]，。、；：|<>]+)/g;
 const NEITHER_SIDE = new Map([
@@ -167,108 +149,202 @@ const NEITHER_SIDE = new Map([
   ['参考/链接', '散文「业界参考/链接/字数」，不是路径'],
   ['workflows/.deps', '运行期按需拉取的隔离依赖目录（已加入 .gitignore，不随仓库分发）']
 ]);
-const pkgFiles = readdirSync(OUT, { recursive: true })
-  .map((x) => x.split(sep).join('/'))
-  .filter((x) => x !== '.git' && !x.startsWith('.git/') && bpIsRegularFile(join(OUT, x)));
-const resolveMention = (hit) => {
+const NOTE_HEAD = /[（(](私有仓|不在公开分发包内|调研\/评审材料)/;
+const linkRe = /\[([^\]]*)\]\(([^)]+)\)/g;
+
+const bpUrlSpans = (line) => [...line.matchAll(/https?:\/\/\S+/g)].map((m) => [m.index, m.index + m[0].length]);
+const bpInUrl = (spans, at) => spans.some(([a, b]) => at >= a && at < b);
+const bpIsNeither = (hit) => [...NEITHER_SIDE.keys()].some((k) => hit.startsWith(k));
+const bpIsNoted = (line, end) => line.slice(end, end + 60).includes(MARK) || line.slice(end, end + 60).includes('不在公开分发包内');
+
+function bpResolveMention(outDir, pkgFiles, hit) {
   for (const c of [hit, hit + '.md', hit + '.jsonl', hit + '.json']) {
-    if (existsSync(join(OUT, c))) return true;
+    if (existsSync(join(outDir, c))) return true;
   }
   return pkgFiles.some((f) => f.startsWith(hit) || hit.startsWith(f));
-};
-const urlSpans = (line) => [...line.matchAll(/https?:\/\/\S+/g)].map((m) => [m.index, m.index + m[0].length]);
-const inUrl = (spans, at) => spans.some(([a, b]) => at >= a && at < b);
-const isNeither = (hit) => [...NEITHER_SIDE.keys()].some((k) => hit.startsWith(k));
-const noted = (line, end) => {
-  const tail = line.slice(end, end + 60);
-  return tail.includes(MARK) || tail.includes('不在公开分发包内');
-};
-const NOTE_HEAD = /[（(](私有仓|不在公开分发包内|调研\/评审材料)/;
-const alreadyNoted = (hit) => NOTE_HEAD.test(hit);
-
-const marked = [];
-for (const f of walkByExt(OUT, ['.md'])) {
-  const lines = readFileSync(f, 'utf8').split('\n');
-  let dirty = false;
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    const spans = urlSpans(line);
-    let out = '';
-    let last = 0;
-    for (const m of line.matchAll(MENTION_RE)) {
-      const hit = m[1];
-      const at = m.index;
-      const end = at + hit.length;
-      if (inUrl(spans, at) || isNeither(hit) || alreadyNoted(hit)) continue;
-      if (noted(line, end)) continue;
-      if (resolveMention(hit)) continue;
-      const cut0 = line[end] === '`' ? end + 1 : end;
-      const cut = line[cut0] === ' ' ? cut0 + 1 : cut0;
-      out += line.slice(last, cut) + MARK;
-      last = cut;
-      marked.push(relative(OUT, f).split(sep).join('/') + ':' + (i + 1) + ' → ' + hit);
-    }
-    if (last > 0) {
-      lines[i] = out + line.slice(last);
-      dirty = true;
-    }
-  }
-  if (dirty) writeFileSync(f, lines.join('\n'), 'utf8');
 }
 
-const dead = [];
-let links = 0;
-for (const f of walkByExt(OUT, ['.md'])) {
-  const text = readFileSync(f, 'utf8');
-  for (const m of text.matchAll(linkRe)) {
-    const url = m[2];
-    if (inCode(text, m.index)) continue;
-    const bare = url.replace(/^<(.*)>$/, '$1');
-    if (/^(https?:|#|mailto:)/.test(bare)) continue;
-    links++;
-    if (!existsSync(resolve(dirname(f), bare.replace(/#.*$/, '')))) {
-      dead.push(relative(OUT, f).split(sep).join('/') + ' → ' + url);
-    }
+function bpDowngradePrivateMarkdownLinks(outDir) {
+  const downgraded = [];
+  for (const f of walkByExt(outDir, ['.md'])) {
+    const text = readFileSync(f, 'utf8');
+    const next = text.replace(linkRe, (whole, label, url, offset) => {
+      if (inCode(text, offset)) return whole;
+      const bare = url.replace(/^<(.*)>$/, '$1');
+      if (/^(https?:|#|mailto:)/.test(bare)) return whole;
+      const target = resolve(dirname(f), bare.replace(/#.*$/, ''));
+      if (existsSync(target)) return whole;
+      downgraded.push(relative(outDir, f).split(sep).join('/') + ' → ' + url);
+      return (label.trim() || '相关材料') + '（调研/评审材料，不在公开分发包内）';
+    });
+    if (next !== text) writeFileSync(f, next, 'utf8');
   }
+  return downgraded;
 }
 
-const dangling = [];
-let mentions = 0;
-for (const f of walkByExt(OUT, ['.md'])) {
-  const lines = readFileSync(f, 'utf8').split('\n');
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    const spans = urlSpans(line);
-    for (const m of line.matchAll(MENTION_RE)) {
-      const hit = m[1];
-      const at = m.index;
-      if (inUrl(spans, at) || isNeither(hit)) continue;
-      mentions++;
-      if (alreadyNoted(hit)) continue;
-      if (noted(line, at + hit.length)) continue;
-      if (resolveMention(hit)) continue;
-      dangling.push(relative(OUT, f).split(sep).join('/') + ':' + (i + 1) + ' → ' + hit);
-    }
+function bpMarkSingleLineMentions(line, lineNo, relMd, outDir, pkgFiles, marked) {
+  const spans = bpUrlSpans(line);
+  let out = '';
+  let last = 0;
+  for (const m of line.matchAll(MENTION_RE)) {
+    const hit = m[1], at = m.index, end = at + hit.length;
+    if (bpInUrl(spans, at) || bpIsNeither(hit) || NOTE_HEAD.test(hit) || bpIsNoted(line, end) || bpResolveMention(outDir, pkgFiles, hit)) continue;
+    const cut0 = line[end] === '`' ? end + 1 : end;
+    const cut = line[cut0] === ' ' ? cut0 + 1 : cut0;
+    out += line.slice(last, cut) + MARK;
+    last = cut;
+    marked.push(`${relMd}:${lineNo} → ${hit}`);
   }
+  return last > 0 ? out + line.slice(last) : null;
 }
 
-const allFiles = readdirSync(OUT, { recursive: true })
-  .map((x) => x.split(sep).join('/'))
-  .filter((x) => x !== '.git' && !x.startsWith('.git/') && bpIsRegularFile(join(OUT, x)));
-const totalKB = Math.round(allFiles.reduce((s, x) => s + statSync(join(OUT, x)).size, 0) / 1024);
+function bpAnnotateMentionsInFiles(outDir, pkgFiles) {
+  const marked = [];
+  for (const f of walkByExt(outDir, ['.md'])) {
+    const relMd = relative(outDir, f).split(sep).join('/');
+    const lines = readFileSync(f, 'utf8').split('\n');
+    let dirty = false;
+    for (let i = 0; i < lines.length; i++) {
+      const updated = bpMarkSingleLineMentions(lines[i], i + 1, relMd, outDir, pkgFiles, marked);
+      if (updated !== null) { lines[i] = updated; dirty = true; }
+    }
+    if (dirty) writeFileSync(f, lines.join('\n'), 'utf8');
+  }
+  return marked;
+}
 
-console.log(`公开分发包：${relative(ROOT, OUT) || OUT}  （版本 ${PKG_VERSION}）`);
-for (const [rel, n, why] of copied) console.log('  ' + rel.padEnd(34) + String(n).padStart(3) + ' 个文件   ' + why);
-console.log(`  合计 ${allFiles.length} 个文件 / ${totalKB} KB`);
-console.log(`降级链接 ${downgraded.length} 处（目标留在私有仓）：`);
-for (const d of downgraded) console.log('  · ' + d);
-console.log(`链接审计：${links} 条相对链接，死链 ${dead.length} 条`);
-for (const d of dead.slice(0, 20)) console.log('  ✗ ' + d);
-console.log(`路径提及审计：${mentions} 处非链接提及，就地注明「${MARK}」${marked.length} 处`);
-for (const d of marked) console.log('  · ' + d);
-console.log(`未注明且找不到的提及：${dangling.length} 处`);
-for (const d of dangling.slice(0, 30)) console.log('  ✗ ' + d);
-if (dead.length > 0) { console.error('RESULT: 公开包里还有死链——不许发'); process.exit(1); }
-if (dangling.length > 0) { console.error('RESULT: 还有提到却找不到、也没注明的路径——不许发'); process.exit(1); }
-console.log('RESULT: 公开包构建完成；包内相对链接全部可达，非链接路径提及也都可解析或已注明');
-process.exit(0);
+function bpCollectDanglingMentions(outDir, pkgFiles) {
+  const dangling = [];
+  let mentions = 0;
+  for (const f of walkByExt(outDir, ['.md'])) {
+    const relMd = relative(outDir, f).split(sep).join('/');
+    const lines = readFileSync(f, 'utf8').split('\n');
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i], spans = bpUrlSpans(line);
+      for (const m of line.matchAll(MENTION_RE)) {
+        const hit = m[1], at = m.index;
+        if (bpInUrl(spans, at) || bpIsNeither(hit)) continue;
+        mentions++;
+        if (!NOTE_HEAD.test(hit) && !bpIsNoted(line, at + hit.length) && !bpResolveMention(outDir, pkgFiles, hit)) {
+          dangling.push(`${relMd}:${i + 1} → ${hit}`);
+        }
+      }
+    }
+  }
+  return { mentions, dangling };
+}
+
+function bpAuditDeadMarkdownLinks(outDir) {
+  const dead = [];
+  let links = 0;
+  for (const f of walkByExt(outDir, ['.md'])) {
+    const text = readFileSync(f, 'utf8');
+    for (const m of text.matchAll(linkRe)) {
+      const url = m[2];
+      if (inCode(text, m.index)) continue;
+      const bare = url.replace(/^<(.*)>$/, '$1');
+      if (/^(https?:|#|mailto:)/.test(bare)) continue;
+      links++;
+      if (!existsSync(resolve(dirname(f), bare.replace(/#.*$/, '')))) {
+        dead.push(relative(outDir, f).split(sep).join('/') + ' → ' + url);
+      }
+    }
+  }
+  return { links, dead };
+}
+
+function bpCopyPayloadItems(rootDir, outDir) {
+  const copied = [];
+  for (const [rel, why] of PUBLIC_PAYLOAD) {
+    const src = join(rootDir, rel);
+    if (!existsSync(src)) return { error: '缺分发物：' + rel, copied: [] };
+    const dst = join(outDir, rel);
+    mkdirSync(dirname(dst), { recursive: true });
+    cpSync(src, dst, { recursive: true, filter: (s) => !s.replace(/\\/g, '/').includes('/workflows/.deps') });
+    const n = statSync(dst).isDirectory()
+      ? readdirSync(dst, { recursive: true }).filter((x) => bpIsRegularFile(join(dst, x))).length
+      : 1;
+    copied.push([rel, n, why]);
+  }
+  return { error: null, copied };
+}
+
+export function buildPublicBundle(rootDir, outDir, opts = {}) {
+  const verPath = join(rootDir, 'VERSION');
+  if (!existsSync(verPath)) return { exitCode: 3, error: '缺 VERSION 文件（仓库根）' };
+  const pkgVersion = readFileSync(verPath, 'utf8').trim();
+  for (const rel of ['CHANGELOG.md', 'LICENSE', 'docs/public-README.md', 'docs/public-AGENTS.md']) {
+    if (!existsSync(join(rootDir, rel))) return { exitCode: 1, error: '缺必需文件：' + rel };
+  }
+  if (existsSync(outDir)) {
+    for (const name of readdirSync(outDir)) if (name !== '.git') rmSync(join(outDir, name), { recursive: true, force: true });
+  } else {
+    mkdirSync(outDir, { recursive: true });
+  }
+  const copyRes = bpCopyPayloadItems(rootDir, outDir);
+  if (copyRes.error) return { exitCode: 1, error: copyRes.error };
+
+  const outCmdPath = join(outDir, 'install-dsh-web.cmd');
+  if (existsSync(outCmdPath)) writeFileSync(outCmdPath, readFileSync(outCmdPath, 'utf8').replace(/\r?\n/g, '\r\n'), 'utf8');
+  writeFileSync(join(outDir, 'VERSION'), pkgVersion + '\n', 'utf8');
+  writeFileSync(join(outDir, 'LICENSE'), readFileSync(join(rootDir, 'LICENSE')));
+  writeFileSync(join(outDir, 'CHANGELOG.md'), `# Changelog\n\n## ${pkgVersion}\n\n- 面向零代码 Vibecoder 的一站式 Agent 代装与六道防撒谎真机验真门禁（\`node skill/verify-install.mjs --install\`）：自动排查裸机 Windows PowerShell 禁跑脚本策略、260 字符长路径与中文空格目录，全 Profile 自动挂载并输出 \`DG-INSTALL-OK-\` 防伪回执码。\n- 项目看板零魔法数字自适应分层（Newman-Girvan Louvain 模块度 $\\Delta Q > 0$）+ ELK 自底向上超节点全局整理 + 实时源汇点边界重连与零行话通俗中文标题。\n- 子代理毫秒级单文件微门禁（\`donegate lint-edit\`）、显式文件伴生子模块自动认领、跨文件锚点影响面雷达（\`donegate impact\`）与公开包同构干跑校验。\n- DSH 子智能体人机直聊双层只读隔离锁 + 共享依赖池 \`npm-cells/<id>/\` 独立工具舱。\n`, 'utf8');
+  writeFileSync(join(outDir, 'README.md'), readFileSync(join(rootDir, 'docs', 'public-README.md'), 'utf8').replaceAll('{{VERSION}}', pkgVersion), 'utf8');
+  writeFileSync(join(outDir, 'AGENTS.md'), readFileSync(join(rootDir, 'docs', 'public-AGENTS.md'), 'utf8').replaceAll('{{VERSION}}', pkgVersion), 'utf8');
+
+  const downgraded = bpDowngradePrivateMarkdownLinks(outDir);
+  const pkgFiles = readdirSync(outDir, { recursive: true })
+    .map((x) => x.split(sep).join('/'))
+    .filter((x) => x !== '.git' && !x.startsWith('.git/') && bpIsRegularFile(join(outDir, x)));
+  const marked = bpAnnotateMentionsInFiles(outDir, pkgFiles);
+  const { mentions, dangling } = bpCollectDanglingMentions(outDir, pkgFiles);
+  const { links, dead } = bpAuditDeadMarkdownLinks(outDir);
+  const parity = auditPublicBundleParity(rootDir, outDir);
+  const totalKB = Math.round(pkgFiles.reduce((s, x) => s + statSync(join(outDir, x)).size, 0) / 1024);
+
+  if (!opts.quiet) {
+    console.log(`公开分发包：${relative(rootDir, outDir) || outDir}  （版本 ${pkgVersion}）`);
+    for (const [rel, n, why] of copyRes.copied) console.log('  ' + rel.padEnd(38) + String(n).padStart(3) + ' 个文件   ' + why);
+    console.log(`  合计 ${pkgFiles.length} 个文件 / ${totalKB} KB`);
+    console.log(`降级链接 ${downgraded.length} 处 | 链接审计：${links} 条相对链接，死链 ${dead.length} 条`);
+    console.log(`路径提及审计：${mentions} 处非链接提及，注明「${MARK}」${marked.length} 处，未注明悬空 ${dangling.length} 处`);
+    console.log(`同构干跑门禁：${parity.ok ? 'PASS（单测全同步、ESM 零断链、零私有路径裸断言）' : `FAIL (${parity.fails.length} 处)`}`);
+  }
+  if (dead.length > 0) {
+    return { exitCode: 1, dead, dangling, parityFails: parity.fails, error: 'RESULT: 公开包里还有死链——不许发' };
+  }
+  if (dangling.length > 0) {
+    return { exitCode: 1, dead, dangling, parityFails: parity.fails, error: 'RESULT: 还有提到却找不到、也没注明的路径——不许发' };
+  }
+  if (!parity.ok) {
+    return { exitCode: 1, dead, dangling, parityFails: parity.fails, error: 'RESULT: 公开包同构校验未通过：\n  - ' + parity.fails.join('\n  - ') };
+  }
+  return { exitCode: 0, fileCount: pkgFiles.length, totalKB, dead, dangling, parityFails: [] };
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const argv = process.argv.slice(2);
+  if (argv.includes('--dry-check')) {
+    const tmp = mkdtempSync(join(tmpdir(), 'dg-pub-dry-'));
+    try {
+      const res = buildPublicBundle(ROOT, tmp, { quiet: true });
+      if (res.exitCode !== 0) {
+        console.error(res.error);
+        process.exit(res.exitCode);
+      }
+      console.log(`RESULT: PASS 公开包内存干跑全绿（${res.fileCount} 个文件 / ${res.totalKB} KB，单测全同步、ESM 零断链、零死链）`);
+      process.exit(0);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  }
+  const outIdx = argv.indexOf('--out');
+  const outDir = resolve(outIdx >= 0 && argv[outIdx + 1] ? argv[outIdx + 1] : join(ROOT, '..', 'DoneGate'));
+  const res = buildPublicBundle(ROOT, outDir, { quiet: false });
+  if (res.exitCode !== 0) {
+    console.error(res.error);
+    process.exit(res.exitCode);
+  }
+  console.log('RESULT: 公开包构建完成；包内相对链接全部可达，非链接路径提及也都可解析或已注明');
+  process.exit(0);
+}

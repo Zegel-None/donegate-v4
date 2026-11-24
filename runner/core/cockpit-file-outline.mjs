@@ -208,7 +208,17 @@ function cfoScanFunctionsAndBrowserStrings(raw, masked, relFile, exportedNames) 
   return { internalFunctions, browserInlineFunctions };
 }
 
-function cfoScanUpperConstantsAndImports(raw, masked) {
+function cfoFilterExistingRepoLiterals(vals, projectRoot) {
+  return vals.filter((lit) => {
+    const inner = lit.slice(1, -1);
+    if (/^(?:runner|skill|tools)\/[A-Za-z0-9_./-]+\.(?:mjs|js|cmd)$/.test(inner)) {
+      return existsSync(join(projectRoot, inner));
+    }
+    return true;
+  });
+}
+
+function cfoScanUpperConstantsAndImports(raw, masked, projectRoot) {
   const constantsPreview = [];
   for (const m of masked.matchAll(/(?:const|export\s+const)\s+([A-Z][A-Z0-9_]{2,})\s*=\s*(?:new\s+Set\s*\(\s*)?\[/g)) {
     const name = m[1];
@@ -217,7 +227,8 @@ function cfoScanUpperConstantsAndImports(raw, masked) {
     if (closeB <= openB) continue;
     const inner = raw.slice(openB + 1, closeB);
     const idents = name.endsWith('_FNS') ? inner.split(',').map((s) => s.trim()).filter(Boolean) : [];
-    const vals = idents.length === 0 ? [...inner.matchAll(/['"]([^'"]+)['"]/g)].map((x) => `'${x[1]}'`) : [];
+    const rawVals = idents.length === 0 ? [...inner.matchAll(/['"]([^'"]+)['"]/g)].map((x) => `'${x[1]}'`) : [];
+    const vals = cfoFilterExistingRepoLiterals(rawVals, projectRoot);
     if (idents.length > 0) constantsPreview.push(`${name} = [${idents.join(', ')}]`);
     else if (vals.length > 0 && vals.length <= 30) constantsPreview.push(`${name} = [${vals.join(', ')}]`);
   }
@@ -238,11 +249,10 @@ function cfoScanUpperConstantsAndImports(raw, masked) {
 function cfoScanCliFlags(noCommentCode) {
   if (!/\b(?:process\.argv|argv|parseCliArgs|BOOLEAN_FLAGS)\b/.test(noCommentCode)) return [];
   const flags = new Set();
-  for (const sm of noCommentCode.matchAll(/['"](--(?:red-)?self-test)['"]/g)) flags.add(sm[1]);
+  for (const sm of noCommentCode.matchAll(/\b(?:argv|args)\.includes\(\s*['"](--(?:red-)?self-test)['"]\s*\)/g)) flags.add(sm[1]);
   const mainBody = cfoStripSelfTestBlock(noCommentCode);
-  for (const m of mainBody.matchAll(/['"](--[a-z][a-z0-9-]*)['"]/g)) {
-    if (m[1] !== '--input-type') flags.add(m[1]);
-  }
+  const consumeRe = /\b(?:argv|args|cliArgv)\.(?:includes|indexOf)\(\s*['"](--[a-z][a-z0-9-]*)['"]\s*\)|\b[A-Za-z_$][\w$]*\(\s*['"](--[a-z][a-z0-9-]*)['"](?:\s*,|\s*\))|\b(?:arg|a|k|flag|opt)\s*[!=]==?\s*['"](--[a-z][a-z0-9-]*)['"]/g;
+  for (const m of mainBody.matchAll(consumeRe)) flags.add(m[1] || m[2] || m[3]);
   const boolSet = mainBody.match(/BOOLEAN_FLAGS\s*=\s*new\s+Set\s*\(\s*\[([\s\S]*?)\]\s*\)/);
   if (boolSet) {
     for (const bm of boolSet[1].matchAll(/['"]([a-z][a-z0-9-]*)['"]/g)) {
@@ -258,8 +268,11 @@ function cfoScanCliFlags(noCommentCode) {
 
 function cfoCollectReferencedPaths(mainBody, projectRoot) {
   const refs = new Set();
-  for (const m of mainBody.matchAll(/['"`]((?:\.donegate\/|\.dsh\/|\.donegate-home\/|workflows\/|bricks\/|contracts\/|decisions\/)[A-Za-z0-9_./*-]*)['"`]/g)) {
+  for (const m of mainBody.matchAll(/['"`]((?:\.donegate\/|\.dsh\/|\.donegate-home\/|workflows\/\.deps\/)[A-Za-z0-9_./*-]*)['"`]/g)) {
     refs.add(m[1]);
+  }
+  for (const m of mainBody.matchAll(/['"`]((?:workflows|bricks|contracts|decisions)\/[A-Za-z0-9_./-]+)['"`]/g)) {
+    if (existsSync(join(projectRoot, m[1]))) refs.add(m[1]);
   }
   for (const m of mainBody.matchAll(/['"`](?:\.\/)?((?:runner|skill|tools|tests)\/[A-Za-z0-9_./-]+\.(?:mjs|js|cmd|json|md))['"`]/g)) {
     if (existsSync(join(projectRoot, m[1]))) refs.add(m[1]);
@@ -325,7 +338,7 @@ export function buildSingleFileOutline(projectRoot, relFile, ownerIds = [], attr
   cfoScanExportedConstsAndReexports(raw, masked, exports);
   const exportedNames = new Set(exports.map((e) => (e.match(/(?:function|const)\s+([A-Za-z0-9_$]+)/) || [])[1]).filter(Boolean));
   const { internalFunctions, browserInlineFunctions } = cfoScanFunctionsAndBrowserStrings(raw, masked, relFile, exportedNames);
-  const { constantsPreview, imports } = cfoScanUpperConstantsAndImports(raw, masked);
+  const { constantsPreview, imports } = cfoScanUpperConstantsAndImports(raw, masked, projectRoot);
   const { httpRoutes, domAnchors, referencedPaths } = cfoScanRoutesAnchorsAndPaths(noCommentCode, relFile, attributedRoutes, projectRoot);
   return {
     file: relFile, outlineKind: 'code', owners: ownerIds, isSharedGov: cfoCheckSharedGovernance(relFile),

@@ -1,4 +1,4 @@
-// 主控三级按需变焦命令实现（donegate brief 根视口 + donegate zoom 三级确定性寻址，<= 350 行）
+// 主控三级按需变焦命令实现（donegate brief 根视口 + donegate zoom 多目标批量与三级寻址，<= 350 行）
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { buildCockpitGraphIndex } from './cockpit-index.mjs';
@@ -10,6 +10,20 @@ function ckcCollectDomainPaths(node, out) {
     if (m.path) out.push(m.path);
   }
   for (const sub of node.subgraph?.nodes || []) ckcCollectDomainPaths(sub, out);
+}
+
+function ckcSummarizePhysicalDirs(sn) {
+  const paths = [];
+  ckcCollectDomainPaths(sn, paths);
+  const dirs = new Set();
+  for (const p of paths) {
+    if (p === 'INTENT.md') continue;
+    const parts = p.split('/');
+    if (parts.length >= 3 && parts[0] === 'runner') dirs.add(`${parts[0]}/${parts[1]}/`);
+    else if (parts.length >= 2) dirs.add(`${parts[0]}/`);
+    else dirs.add('根目录配置');
+  }
+  return [...dirs].slice(0, 4).join(', ') || '根目录';
 }
 
 function ckcCountDomainRoutes(sn, idx) {
@@ -38,8 +52,9 @@ function ckcFormatDomainBlock(sn, stepById, idx, hasContracts) {
   const domGaps = idx.gaps.filter((g) => (sn.contractIds || []).includes(g.contractId)).length;
   const domRoutes = ckcCountDomainRoutes(sn, idx);
   const adrLabel = idx.hasDecisionsDir ? `挂靠 ADR：${domAdrCount} 篇` : 'ADR：未启用 decisions/';
+  const physDirs = ckcSummarizePhysicalDirs(sn);
   return [
-    `- **[${sn.step}] ${sn.title}**（含 ${sn.codeCapsule?.moduleCount || 0} 项 | 归属：${cids} | 流向：${nextSteps}）`,
+    `- **[${sn.step}] ${sn.title}**（物理目录：\`${physDirs}\` | 含 ${sn.codeCapsule?.moduleCount || 0} 项 | 归属：${cids} | 流向：${nextSteps}）`,
     `  - 内部结构：${innerTitles || '直接模块'} | HTTP 路由：${domRoutes} 条 | 待跑证据：${domGaps} 项 | ${adrLabel}`,
     `  - 下钻句柄：\`node runner/donegate.mjs zoom ${sn.step}\`${idx.hasDecisionsDir ? ` | \`node runner/donegate.mjs zoom ${sn.step} --decisions\`` : ''}`
   ];
@@ -104,12 +119,12 @@ function ckcBuildZoomZeroMarkdown(idx) {
     `# ${idx.atlas.project.name} · 主控全局根视口（Zoom-0 · 三级零漂移按需变焦页表）`,
     `> HEAD：\`${idx.gitHead}\` | 指纹：\`INTENT=${idx.intentHash}\` · \`CONSTRAINTS=${idx.constraintsHash}\``,
     `> 规模对账：源码模块 \`${idx.atlas.project.moduleCount}\` 个（画布含虚拟立约起点合计 \`${canvasSum}\` 项；声明式工作流 \`${idx.liveMeta.workflows.length}\` 个）| 唯一导出符号 \`${idx.hubs.uniqueSymbolCount}\` 个 | 架构决策 \`${idx.adrs.length}\` 篇 | 全仓源码约 \`${totalRaw.toLocaleString()} tok\` → 全仓接口存根 \`${totalStub.toLocaleString()} tok\``,
-    '> **三级确定性下钻命令字典**（所有未展开细节均从代码/配置真源实时抽取，支持 O(1) 寻址）：',
-    '> 1. **Zoom-1 展开业务域模块树**：`node runner/donegate.mjs zoom <域编号 01..05>`',
+    '> **三级确定性下钻命令字典**（自带毫秒级指纹缓存，支持单条命令传多个目标批量下钻，如 `donegate zoom 03 04`）：',
+    '> 1. **Zoom-1 展开业务域模块树**：`node runner/donegate.mjs zoom <域编号 01..05> [更多域...]`',
     hasContracts ? '> 2. **Zoom-1 查看契约详情、冻结判据命令与导出存根**：`node runner/donegate.mjs zoom <契约ID> [--stubs]`' : '> 2. **Zoom-1 查看规则阈值、工作流与共享池字典**：`node runner/donegate.mjs zoom rules` | 单测目录：`zoom tests [词]` | 分支与缺口：`zoom gaps`',
     idx.hasDecisionsDir ? '> 3. **Zoom-1 查看五段式架构决策精要表（加 `--full` 看原文）**：`node runner/donegate.mjs zoom <域编号|契约ID|all> --decisions [--full [编号关键词]]`' : null,
     hasContracts ? '> 4. **Zoom-1 查看实时阈值、脚手架/九字段/十禁词协议、共享池子目录与工作流清单**：`node runner/donegate.mjs zoom rules` | 单测目录：`zoom tests [词]` | 分支与缺口：`zoom gaps [契约ID]`' : null,
-    '> 5. **Zoom-2 穿透单文件完整导出、内部函数、内联生成脚本函数、CLI 标志、路由与跨脚本路径**：`node runner/donegate.mjs zoom <相对文件路径>`',
+    '> 5. **Zoom-2 穿透单文件完整导出、内部函数、内联生成脚本函数、CLI 标志、路由与跨脚本路径**：`node runner/donegate.mjs zoom <相对文件路径> [更多文件...]`',
     '> 6. **跨文件波及面与 1-Hop 单测反查**：`node runner/donegate.mjs impact <符号|路由|DOM-ID|配置文件名>`',
     '',
     '## 1. 业务域总览与隐藏信息索引（与「完结门」画布 1:1 同构）'
@@ -146,6 +161,11 @@ export function cmdBrief(projectRoot, opts = {}) {
   return { exitCode: 0, stdout: md.trimEnd() };
 }
 
+function ckcFormatFnDecl(fnSig, prefixTag = '') {
+  const decl = fnSig.startsWith('async ') ? `async function ${fnSig.slice(6)}` : `function ${fnSig}`;
+  return prefixTag ? `[${prefixTag}] ${decl}` : decl;
+}
+
 function ckcRenderFileZoom(fileHit, hasContracts) {
   const fallbackOwner = !hasContracts
     ? `零契约公开/轻量模式（改完单文件直接跑 node runner/donegate.mjs lint-edit ${fileHit.file}）`
@@ -165,12 +185,12 @@ function ckcRenderFileZoom(fileHit, hasContracts) {
   }
   if (fileHit.internalFunctions.length > 0) {
     L.push(`模块级内部函数签名 (共 ${fileHit.internalFunctions.length} 项，完整无截断):`);
-    for (const fn of fileHit.internalFunctions) L.push(`  · function ${fn}`);
+    for (const fn of fileHit.internalFunctions) L.push(`  · ${ckcFormatFnDecl(fn)}`);
   }
   if (fileHit.browserInlineFunctions.length > 0) {
     const inlineTag = fileHit.file.endsWith('-gen.mjs') ? 'codegen' : 'browser';
     L.push(`内联生成/浏览器脚本函数签名 (共 ${fileHit.browserInlineFunctions.length} 项，完整无截断):`);
-    for (const fn of fileHit.browserInlineFunctions) L.push(`  · [${inlineTag}] function ${fn}`);
+    for (const fn of fileHit.browserInlineFunctions) L.push(`  · ${ckcFormatFnDecl(fn, inlineTag)}`);
   }
   if (fileHit.httpRoutes.length > 0) L.push(`涉及 HTTP 路由/接口 (共 ${fileHit.httpRoutes.length} 条): ${fileHit.httpRoutes.join(', ')}`);
   if (fileHit.domAnchors.length > 0) L.push(`涉及 DOM ID / data-* 锚点 (共 ${fileHit.domAnchors.length} 个): ${fileHit.domAnchors.join(', ')}`);
@@ -293,10 +313,22 @@ function ckcResolveZoomOutput(idx, target, arg1, opts) {
 export function cmdZoom(projectRoot, opts = {}) {
   const targets = Array.isArray(opts.targets) ? opts.targets : [];
   if (targets.length === 0) {
-    return { exitCode: 3, stderr: '用法：donegate zoom <域编号|契约ID|文件路径|rules|tests|gaps|all> [--stubs] [--decisions] [--full [关键词]]' };
+    return { exitCode: 3, stderr: '用法：donegate zoom <域编号|契约ID|文件路径|rules|tests|gaps|all> [更多目标...] [--stubs] [--decisions] [--full [关键词]]' };
   }
   if (targets[0] === 'impact') return cmdImpact(projectRoot, { targets: targets.slice(1), json: opts.json });
-  const target = targets[0].replace(/^\.\//, '');
-  const out = ckcResolveZoomOutput(buildCockpitGraphIndex(projectRoot), target, targets[1], opts);
-  return out !== null ? { exitCode: 0, stdout: out } : { exitCode: 1, stderr: `未找到匹配域编号、契约 ID 或文件路径：${target}` };
+  const idx = buildCockpitGraphIndex(projectRoot);
+  const first = targets[0].replace(/^\.\//, '');
+  const isParameterizedTopic = opts.decisions || first === 'tests' || first === 'gaps' || first === 'rules';
+  if (isParameterizedTopic || targets.length === 1) {
+    const out = ckcResolveZoomOutput(idx, first, targets[1], opts);
+    return out !== null ? { exitCode: 0, stdout: out } : { exitCode: 1, stderr: `未找到匹配域编号、契约 ID 或文件路径：${first}` };
+  }
+  const chunks = [];
+  for (const rawT of targets) {
+    const cleanT = rawT.replace(/^\.\//, '');
+    const out = ckcResolveZoomOutput(idx, cleanT, '', opts);
+    if (out === null) return { exitCode: 1, stderr: `未找到匹配域编号、契约 ID 或文件路径：${cleanT}` };
+    chunks.push(out);
+  }
+  return { exitCode: 0, stdout: chunks.join('\n\n') };
 }

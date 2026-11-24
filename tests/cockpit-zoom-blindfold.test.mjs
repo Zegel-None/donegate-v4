@@ -156,4 +156,30 @@ describe('DoneGate 主控零魔法数字三级按需变焦驾驶舱 (brief / zoo
       rmSync(cacheDir, { recursive: true, force: true });
     }
   });
+
+  it('闭世界引用完整性：zoom all、单测文件、根配置文件均可直接下钻，且无 export re-export 或 export cmd 冗余前缀', () => {
+    const allRes = dispatchCommand(['zoom', 'all'], REPO_ROOT);
+    expect(allRes.exitCode).toBe(0);
+    expect(allRes.stdout).toContain('[01]');
+    expect(allRes.stdout).toContain('[05]');
+
+    const testZoom = dispatchCommand(['zoom', 'tests/verify-install.test.mjs', 'stryker.config.mjs', 'vitest.config.mjs'], REPO_ROOT);
+    expect(testZoom.exitCode).toBe(0);
+    expect(testZoom.stdout).toContain('=== [Zoom-2 单文件结构大纲] tests/verify-install.test.mjs ===');
+    expect(testZoom.stdout).toContain('=== [Zoom-2 单文件结构大纲] stryker.config.mjs ===');
+    expect(testZoom.stdout).toContain('=== [Zoom-2 单文件结构大纲] vitest.config.mjs ===');
+
+    const dshIdxZoom = dispatchCommand(['zoom', 'runner/dsh/index.mjs'], REPO_ROOT);
+    expect(dshIdxZoom.exitCode).toBe(0);
+    expect(dshIdxZoom.stdout).not.toContain('export re-export');
+
+    const cmdZoom = dispatchCommand(['zoom', 'install-dsh-web.cmd'], REPO_ROOT);
+    expect(cmdZoom.stdout).toContain('批处理执行步骤');
+    expect(cmdZoom.stdout).not.toContain('export cmd:');
+
+    const pfZoom = dispatchCommand(['zoom', 'skill/preflight-subagent.mjs'], REPO_ROOT);
+    expect(pfZoom.stdout).toContain('--expect-branch');
+    expect(pfZoom.stdout).toContain('--node');
+    expect(pfZoom.stdout).toContain('--target-node');
+  });
 });

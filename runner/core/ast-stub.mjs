@@ -1,5 +1,5 @@
 // L1 邻域接口存根剥离器（保留前置 JSDoc 契约注释 + 伴生子模块闭包 + 桶文件门面重导出解引用与 HTTP 路由契约提取）
-import { readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, relative, resolve } from 'node:path';
 import { walk } from '../../skill/fs-walk.mjs';
 import { sha256 } from '../../skill/hash.mjs';
@@ -11,7 +11,6 @@ export { maskCommentsAndStrings };
 const CODE_EXTS = new Set(['.mjs', '.js', '.cjs', '.ts', '.tsx', '.jsx', '.py', '.go']);
 const SKIP_DIRS = ['node_modules', '.git', '.donegate', '.dsh', '.codegraph', '.stryker-tmp', 'vendor', 'dist', '_dist', 'coverage', 'reports', 'workflows/.deps'];
 const FACADE_BASENAMES = new Set(['index.mjs', 'index.js', 'index.ts', 'index.tsx', 'contract.mjs', 'contract.js', 'contract.ts']);
-
 function findBalancedEnd(masked, startIdx, openCh, closeCh) {
   let depth = 0;
   for (let i = startIdx; i < masked.length; i++) {
@@ -126,38 +125,39 @@ function extractPyOrGoExports(source, ext) {
       if (closeParen < 0) continue;
       let endIdx = closeParen + 1;
       while (endIdx < masked.length && !'{\n'.includes(masked[endIdx])) endIdx++;
-      entries.push({ symbol: m[1], doc: '', signature: `${compactWs(source.slice(m.index, endIdx))} { ... }` });
+      entries.push({ symbol: m[1], doc: '', signature: compactWs(source.slice(m.index, endIdx)) });
+    }
+    for (const m of masked.matchAll(/^type\s+([A-Z][\w]*)\s+(struct|interface)\b/gm)) {
+      entries.push({ symbol: m[1], doc: '', signature: `type ${m[1]} ${m[2]}` });
     }
   }
   return entries;
 }
 
-export function countEffectiveCodeLines(source, ext = '.mjs') {
+export function extractFileInterfaceStub(source, relPath = '') {
+  const ext = extname(relPath).toLowerCase() || '.mjs';
   const masked = maskCommentsAndStrings(source, ext);
-  return masked.split(/\r?\n/).filter((line) => line.trim().length > 0).length;
-}
-
-export function extractFileInterfaceStub(source, relPath) {
-  const ext = extname(relPath).toLowerCase();
+  let effectiveLines = 0, physicalLines = 0;
+  for (const line of source.split(/\r?\n/)) if (line.trim()) physicalLines++;
+  for (const line of masked.split(/\r?\n/)) if (line.trim()) effectiveLines++;
   const exports = (ext === '.py' || ext === '.go') ? extractPyOrGoExports(source, ext) : extractJsTsExports(source);
-  const effectiveLines = countEffectiveCodeLines(source, ext);
-  const physicalLines = source.split(/\r?\n/).length;
-  return { relPath, ext, exports, effectiveLines, physicalLines, sourceChars: source.length };
-}
-
-function astStubIsTestRelPath(rel, includeFixtures = true) {
-  if (/^tests\//i.test(rel) || /\.(test|spec)\.[a-z0-9]+$/i.test(rel)) return true;
-  return includeFixtures && /-fixtures\.[a-z0-9]+$/i.test(rel);
+  return { relPath, effectiveLines, physicalLines, sourceChars: source.length, exports };
 }
 
 function astStubStatSafe(abs) {
-  try { return statSync(abs); } catch { return null; }
+  if (!existsSync(abs)) return null;
+  try { return statSync(abs); } catch (err) { void err; return null; }
+}
+
+function astStubIsTestRelPath(rel, includeTestDirs) {
+  if (includeTestDirs && /(^|\/)(tests?|__tests__)(\/|$)/i.test(rel)) return true;
+  return /\.(test|spec)\.[a-z0-9]+$|.*-fixtures\.mjs$/i.test(rel);
 }
 
 function astStubWalkCodeIntoSets(projectRoot, absDir, found, relatedTests) {
   const dirCodeFiles = [];
-  for (const absFile of walk(absDir, { skipDirs: SKIP_DIRS }).files) {
-    const rel = relative(projectRoot, absFile).replace(/\\/g, '/');
+  for (const f of walk(absDir, { skipDirs: SKIP_DIRS }).files) {
+    const rel = relative(projectRoot, f).replace(/\\/g, '/');
     if (!CODE_EXTS.has(extname(rel).toLowerCase())) continue;
     if (astStubIsTestRelPath(rel, true)) relatedTests.add(rel);
     else { found.add(rel); dirCodeFiles.push(rel); }

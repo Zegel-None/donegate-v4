@@ -21,7 +21,7 @@ const BOOLEAN_FLAGS = new Set([
 ]);
 
 const HELP_TEXT = [
-  'DoneGate V4 CLI（十二条命令，四值退出码：0=通过 1=判否 2=事故 3=无法判断）',
+  'DoneGate V4 CLI（十二条命令 + 七个驾驶舱与微门禁快捷入口，四值退出码：0=通过 1=判否 2=事故 3=无法判断）',
   '',
   '用法：node runner/donegate.mjs <命令> [参数] [--root <项目根>]',
   '  init [dir]                                      初始化项目骨架（已存在退 3）',

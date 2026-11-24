@@ -163,6 +163,8 @@ const bpIsNeither = (hit) => [...NEITHER_SIDE.keys()].some((k) => hit.startsWith
 const bpIsNoted = (line, end) => line.slice(end, end + 60).includes(MARK) || line.slice(end, end + 60).includes('不在公开分发包内');
 
 function bpResolveMention(outDir, pkgFiles, hit) {
+  const stem = hit.replace(/\/?\*+.*$/, '');
+  if (stem && existsSync(join(outDir, stem))) return true;
   for (const c of [hit, hit + '.md', hit + '.jsonl', hit + '.json']) {
     if (existsSync(join(outDir, c))) return true;
   }

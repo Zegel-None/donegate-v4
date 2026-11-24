@@ -18,7 +18,7 @@ export { kneedleElbowCount };
 
 const CK_SCAN_DIRS = ['runner', 'skill', 'workflows', 'bricks', 'tools'];
 const CK_SKIP_DIRS = ['node_modules', '.git', '.donegate', '.dsh', 'dist', '_dist', 'coverage', 'reports', 'workflows/.deps'];
-const CK_ROOT_CFGS = ['thresholds.json', 'adapters.registry.json', 'ledger.json', 'batches.jsonl', 'package.json'];
+const CK_ROOT_CFGS = ['thresholds.json', 'adapters.registry.json', 'ledger.json', 'batches.jsonl', 'package.json', 'install-dsh-web.cmd'];
 
 const CK_ADR_KEYWORD_HINTS = [
   { test: (r) => r.includes('runner/dsh') || r.includes('DeepSeek-Harness'), dom: '02', cid: 'dsh-orchestrator' },
@@ -199,13 +199,17 @@ function ckEstimateRepoSourceTokens(root, allFiles) {
   return Math.ceil(bytes / 4);
 }
 
-function ckEnrichDomainTree(nodes, fileOutlines, fileOwners) {
+function ckEnrichDomainTree(nodes, fileOutlines, fileOwners, hasIntentFile) {
   return (nodes || []).map((nd) => ({
     ...nd,
-    subgraph: nd.subgraph ? { ...nd.subgraph, nodes: ckEnrichDomainTree(nd.subgraph.nodes, fileOutlines, fileOwners) } : undefined,
-    modules: (nd.modules || []).map((m) => ({
-      ...m, fullHeader: fileOutlines[m.path]?.header || m.name, ownerContracts: (fileOwners.get(m.path) || []).filter(Boolean)
-    }))
+    subgraph: nd.subgraph ? { ...nd.subgraph, nodes: ckEnrichDomainTree(nd.subgraph.nodes, fileOutlines, fileOwners, hasIntentFile) } : undefined,
+    modules: (nd.modules || []).map((m) => {
+      const isVirtualIntent = m.path === 'INTENT.md' && !hasIntentFile;
+      const fullHeader = isVirtualIntent
+        ? `${m.name}（画布虚拟立约起点，对目标项目执行 donegate init 后生成实体 INTENT.md）`
+        : (fileOutlines[m.path]?.header || m.name);
+      return { ...m, fullHeader, ownerContracts: (fileOwners.get(m.path) || []).filter(Boolean) };
+    })
   }));
 }
 
@@ -225,6 +229,7 @@ export function buildCockpitGraphIndex(projectRoot) {
     const out = buildSingleFileOutline(root, f, fileOwners.get(f) || [], routesByFile.get(f) || []);
     if (out) fileOutlines[f] = out;
   }
+  const hasIntentFile = existsSync(join(root, 'INTENT.md'));
   const intentRaw = readMaybe(join(root, 'INTENT.md')) || '';
   const constraintsRaw = readMaybe(join(root, 'CONSTRAINTS.md')) || '';
   const gitOut = spawnSync('git', ['-C', root, 'log', '-1', '--format=%h (%cs) %s'], { encoding: 'utf8' }).stdout;
@@ -233,12 +238,13 @@ export function buildCockpitGraphIndex(projectRoot) {
     root, atlas, graph, status, gaps,
     gitHead: (gitOut || '').trim() || 'uncommitted',
     hasDecisionsDir: existsSync(join(root, 'decisions')),
-    intentHash: intentRaw ? sha256(intentRaw).slice(0, 12) : '—',
-    constraintsHash: constraintsRaw ? sha256(constraintsRaw).slice(0, 12) : '—',
+    hasThresholdsFile: existsSync(join(root, 'thresholds.json')),
+    intentHash: intentRaw ? sha256(intentRaw).slice(0, 12) : '未初始化（零契约模式）',
+    constraintsHash: constraintsRaw ? sha256(constraintsRaw).slice(0, 12) : '未初始化（零契约模式）',
     intentText: intentRaw, constraintsText: constraintsRaw,
     thresholds: loadHygieneBudgets(root),
     fallbackSourceTokens: ckEstimateRepoSourceTokens(root, allFiles),
-    domains: ckEnrichDomainTree(hsNodes, fileOutlines, fileOwners),
+    domains: ckEnrichDomainTree(hsNodes, fileOutlines, fileOwners, hasIntentFile),
     adrs: ckCollectMountedDecisions(root, gNodes, hsNodes),
     hubs: computeContractKneedleHubs(root, gNodes, allFiles, fileOwners, hsNodes, fileOutlines),
     liveMeta: ckExtractLiveRulesAndTests(root, allFiles, fileOwners, fileOutlines),

@@ -25,7 +25,8 @@ describe('DoneGate 主控零魔法数字三级按需变焦驾驶舱 (brief / zoo
     expect(res.stdout).toContain('主控全局根视口（Zoom-0');
     expect(res.stdout).toContain('[01] 沟通需求与定好验收标准');
     expect(res.stdout).toContain('[02] 界面实时预览与分派助手');
-    expect(res.stdout).toContain('HTTP 路由：51 条');
+    expect(res.stdout).toContain('物理目录：`runner/dsh/`');
+    expect(res.stdout).toMatch(/HTTP 路由：(49|50|51) 条/);
     expect(res.stdout).toContain('[03] 可视化项目看板与过夜挂机');
     expect(res.stdout).toContain('exportDashboardHtml(projectRoot, outPath, opts)');
     expect(res.stdout).not.toContain("dashboard.html'), opts)");

@@ -40,7 +40,7 @@
 3. **场景 B · 用完结门治理外部用户项目（启用 `contracts/` 密封切片模式）**：
    对外部项目执行 `node runner/donegate.mjs init` 建立 `INTENT.md` 与契约节点后，开启多代理工作树探针与 L2 密封胶囊围挡：
    ```bash
-   node runner/donegate.mjs preflight
+   node runner/donegate.mjs preflight   # 若返回退出码 78 (WORKTREE_EXPIRED) 或目录已空报 MODULE_NOT_FOUND，第 1 秒立即停机回报重派
    node runner/donegate.mjs slice <nodeId> [--focus <路径|@subpack>]
    node runner/donegate.mjs check-node <nodeId> [--allow-dirty] [--allow-cross-scope] --receipt
    ```

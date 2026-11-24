@@ -27,11 +27,6 @@ function ckcSummarizePhysicalDirs(sn) {
 }
 
 function ckcCountDomainRoutes(sn, idx) {
-  const fromContracts = (sn.contractIds || []).reduce(
-    (acc, cid) => acc + ((idx.graph.nodes.find((x) => x.id === cid)?.stub?.httpRoutes || []).length),
-    0
-  );
-  if (fromContracts > 0) return fromContracts;
   const paths = [];
   ckcCollectDomainPaths(sn, paths);
   const seen = new Set();

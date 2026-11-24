@@ -29,7 +29,7 @@
    ```bash
    node runner/donegate.mjs preflight
    ```
-   若返回退出码 `78`（`WORKTREE_EXPIRED` / `BRANCH_MISMATCH`），**必须第 1 秒立即停止一切工具调用并向总控回报 `WORKTREE_EXPIRED` 请求重派，严禁自行扫描宿主机系统目录或尝试重建仓库**。
+   若返回退出码 `78`（`WORKTREE_EXPIRED`（若工作树目录已空或报 `MODULE_NOT_FOUND` 亦等同于退出码 `78`） / `BRANCH_MISMATCH`），**必须第 1 秒立即停止一切工具调用并向总控回报 `WORKTREE_EXPIRED` 请求重派，严禁自行扫描宿主机系统目录或尝试重建仓库**。
 2. **第一步跨文件锚点影响面雷达预检（自带 1-Hop 生产模块覆盖单测自动推导）**：
    ```bash
    node runner/donegate.mjs impact <目标文件、导出符号、HTTP 路由、DOM ID 或配置文件名>

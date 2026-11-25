@@ -4,7 +4,7 @@ Created: 2026-11-21 09:35 +08:00
 Working dir: `<项目根目录>`（原分支开发机路径已脱敏；任意克隆目录均可直接运行）
 Status: in-progress（全部代码与门禁已自检闭环；三件必须人类业主拍板签字的事在下面「Next steps」里）
 Branch: `main`（私有母仓与公开仓唯一开发与发布主分支）
-Upstream: GitHub 双仓唯一同步主线（私有母仓 `q862877400-ux/donegate-v4` `main`、精简公开仓 `q862877400-ux/DoneGate` `main`）。
+Upstream: GitHub 双仓唯一同步主线（私有母仓 `Zegel-None/donegate-v4` `main`、精简公开仓 `Zegel-None/DoneGate` `main`）。
 
 ## Goal
 

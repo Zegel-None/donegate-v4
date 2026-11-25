@@ -10,17 +10,17 @@
    node runner/donegate.mjs brief
    ```
    一次性掌握与前端「完结门」画布同构的五大业务域编号（`01`–`05`）、8 张契约卡上下游边界、跨契约承重签名、四维门禁实时阈值及本地非主线残留分支告警。
-2. **第二步按信息气味执行 `Zoom-1 / Zoom-2` 确定性 `O(1)` 下钻（严禁全仓盲 `grep`）**：
+2. **第二步按信息气味执行 `Zoom-1 / Zoom-2` 确定性 `O(1)` 下钻（优先单条命令传多目标批量查询，严禁全仓盲 `grep`）**：
    ```bash
-   # Zoom-1：展开目标业务域二级/三级模块树（带单文件契约归属）或五段式 ADR 精要表
-   node runner/donegate.mjs zoom <域编号 01..05>
+   # Zoom-1：支持单进程一次展开多个业务域（避免多进程重复启动争抢 CPU）或查看五段式 ADR 精要表
+   node runner/donegate.mjs zoom <域编号 01..05> [更多域编号...]
    node runner/donegate.mjs zoom <域编号|契约ID|all> --decisions [--full <编号关键词>]
    # Zoom-1：查看契约冻结判据命令与存根，或查看代码真源自动抽取的协议/工作流/单测字典
-   node runner/donegate.mjs zoom <契约ID> [--stubs]
+   node runner/donegate.mjs zoom <契约ID> [更多契约ID...] [--stubs]
    node runner/donegate.mjs zoom rules
    node runner/donegate.mjs zoom tests [关键词]
-   # Zoom-2：不读函数实现体，直接穿透 barrel 门面与前端脚本拼接器查看单文件全签名、常量、路由与锚点
-   node runner/donegate.mjs zoom <相对文件路径>
+   # Zoom-2：支持单条命令一次传入多个相对文件路径，直接穿透查看全签名、常量、路由与内联脚本函数
+   node runner/donegate.mjs zoom <文件路径1> [文件路径2...]
    ```
 
 ### B. 后台工兵子代理（Worker Subagent）五步微门禁闭环
@@ -51,7 +51,7 @@
 ## 1. 双仓分工与同步
 
 - **GitHub 唯一同步**：禁走云盘压缩包或自建中转网页。
-- **母仓 `q862877400-ux/donegate-v4`（`main`）**：保存完整源码、规格、调研、8 张细粒度契约、23 篇运行期 ADR 与测试，禁常驻非 `main` 分支。
+- **母仓 `q862877400-ux/donegate-v4`（`main`）**：保存完整源码、规格、调研、8 张细粒度契约、运行期五段式 ADR 决策记录（`decisions/`，实时篇数见 `donegate brief`）与测试，禁常驻非 `main` 分支。
 - **公开仓 `q862877400-ux/DoneGate`（`main`）**：由 `node skill/build-public.mjs` 脱敏构建（内置 `--dry-check` 自动校验单测全同步、产物 ESM 零断链与零私有目录裸断言），禁混入 `设计/`、`参考/`、`decisions/`、`tools/` 等内部研发文档。
 
 ## 2. 角色权限

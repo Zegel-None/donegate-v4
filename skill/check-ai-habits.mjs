@@ -319,6 +319,26 @@ export function auditH3CrossDocCounts(root) {
     }
   }
 
+  // 3D. 顶层文档、公开仓模板与底座注释中的适配器数 / ADR 篇数硬编码防漂移
+  const regDoc = readJsonStrict(join(root, 'adapters.registry.json'));
+  const liveAdpCount = Array.isArray(regDoc.value?.adapters) ? regDoc.value.adapters.length : null;
+  const liveAdrCount = existsSync(decDir) ? readdirSync(decDir).filter((f) => f.endsWith('.md')).length : null;
+  for (const docRel of ['AGENTS.md', 'README.md', 'HANDOFF.md', 'docs/public-AGENTS.md', 'docs/public-README.md', 'skill/adapters/_shared.mjs', 'runner/dsh/brick-exec.mjs']) {
+    const dp = join(root, docRel);
+    if (!existsSync(dp)) continue;
+    const dtxt = readFileSync(dp, 'utf8');
+    if (liveAdpCount !== null) {
+      for (const am of dtxt.matchAll(/(\d+)\s*个(?:具体|真实|外部确定性工具|外部开源工具|外部工具)?适配器/g)) {
+        if (Number(am[1]) !== liveAdpCount) fails.push(`H3 ${docRel} 适配器数量漂移：写 ${am[1]} 个，adapters.registry.json 实有 ${liveAdpCount} 个`);
+      }
+    }
+    if (liveAdrCount !== null) {
+      for (const dm of dtxt.matchAll(/(\d+)\s*篇(?:运行期\s*)?ADR/g)) {
+        if (Number(dm[1]) !== liveAdrCount) fails.push(`H3 ${docRel} ADR 篇数漂移：写 ${dm[1]} 篇，decisions/ 实有 ${liveAdrCount} 篇`);
+      }
+    }
+  }
+
   return { skip: false, fails };
 }
 

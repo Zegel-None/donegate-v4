@@ -100,6 +100,25 @@ export const PUBLIC_PAYLOAD = [
 
 const PRIVATE_ONLY_REPO_DIRS_RE = /\bjoin\s*\(\s*REPO_ROOT\s*,\s*['"](?:tools|设计|参考|decisions|归档|证据)['"]\s*\)/;
 const PRIVATE_ONLY_HOST_NODE_RE = /\bexpect\s*\(\s*toolsNode\s*\)\s*\.toBeDefined\s*\(/;
+const PRIVATE_CODE_HEADER_LEAK_RE = /(?:设计\/|参考\/|归档\/|证据\/|docs\/plans\/|adr\/\d+|skill\/(?:0[0-9]|1[0-6])\b|\b0[0-9]\s*§|\bW1[0-9][a-z]?\b)/i;
+
+function bpAuditCodeHeaderLeaks(outDir, fails) {
+  for (const absF of walkByExt(outDir, ['.mjs', '.js'])) {
+    const rel = relative(outDir, absF).split(sep).join('/');
+    if (rel === 'skill/build-public.mjs') continue;
+    const raw = readFileSync(absF, 'utf8');
+    const hdr = [];
+    for (const line of raw.split(/\r?\n/)) {
+      const t = line.trim();
+      if (t.startsWith('#!')) continue;
+      if (t.startsWith('//')) hdr.push(t);
+      else if (hdr.length > 0 || t !== '') break;
+    }
+    const joined = hdr.join('\n');
+    const hit = joined.match(PRIVATE_CODE_HEADER_LEAK_RE);
+    if (hit) fails.push(`公开包源码顶部注释残留私有文档代号 (${rel})：命中 "${hit[0]}"`);
+  }
+}
 
 function bpCheckTestFilePrivateAssumptions(testAbs, relPath, fails) {
   const raw = readFileSync(testAbs, 'utf8');
@@ -134,6 +153,7 @@ export function auditPublicBundleParity(rootDir, outDir, payloadList = PUBLIC_PA
   }
   const modRes = auditModuleIntegrity(outDir);
   for (const mf of modRes.fails || []) fails.push(`公开包模块完整性断链：${mf}`);
+  bpAuditCodeHeaderLeaks(outDir, fails);
   const outTestsDir = join(outDir, 'tests');
   if (existsSync(outTestsDir)) {
     for (const name of readdirSync(outTestsDir)) {

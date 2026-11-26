@@ -7,7 +7,7 @@ import { queryCbmImpactGraph } from './cockpit-cbm.mjs';
 import { discoverHermeticGraph, fileBelongsToScopes } from './context-router.mjs';
 
 const IR_SCAN_DIRS = ['runner', 'skill', 'tests', 'workflows', 'bricks'];
-const IR_SKIP_DIRS = ['node_modules', '.git', '.donegate', '.dsh', 'dist', '_dist', 'coverage', 'reports', 'workflows/.deps'];
+const IR_SKIP_DIRS = ['node_modules', '.git', '.donegate', '.dsh', '.deps', 'dist', '_dist', 'coverage', 'reports'];
 const IR_TEXT_EXTS = new Set(['.mjs', '.cjs', '.js', '.ts', '.tsx', '.jsx', '.json', '.cmd']);
 const IR_TEST_RE = /(^|\/)(tests?|__tests__)(\/|$)|\.(test|spec)\.[a-z0-9]+$|-fixtures\.mjs$|^runner\/self-test\.mjs$/i;
 const IR_GENERIC_ANCHORS = new Set([

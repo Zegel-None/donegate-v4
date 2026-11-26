@@ -397,6 +397,8 @@ if (has('--self-check')) {
     ['skill/check-module-integrity.mjs', ['--red-self-test']],
     ['skill/check-terminology.mjs', ['--red-self-test']],
     ['skill/check-terminology.mjs', []],
+    ['skill/check-doc-budgets.mjs', ['--red-self-test']],
+    ['skill/check-doc-budgets.mjs', []],
     ['skill/install-hooks.mjs', ['--red-self-test']],
     ['skill/new-adapter.mjs', ['--self-test']],
     ['skill/symbols-fixtures.mjs', []],

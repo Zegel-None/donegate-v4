@@ -4,6 +4,7 @@
   "why": "它们把「文档自称」与「盘上事实」对齐；没有这一层，文档与台账会各自漂移而无人发现。",
   "scope": [
     "skill/check-escapes.mjs",
+    "skill/check-doc-budgets.mjs",
     "skill/check-ai-habits.mjs",
     "skill/install-hooks.mjs",
     "skill/new-adapter.mjs",

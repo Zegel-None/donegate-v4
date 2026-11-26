@@ -37,6 +37,29 @@
     "multiTurnReserveTokens": 120000,
     "receiptBudgetTokens": 500
   },
+  "docBudgets": {
+    "rootAgentsMaxLines": 130,
+    "rootAgentsMaxBytes": 8192,
+    "subtreeAgentsMaxLines": 80,
+    "subtreeAgentsMaxBytes": 6144,
+    "maxParagraphLines": 14
+  },
+  "harnessProfiles": {
+    "standard": {
+      "contextWindowTokens": 200000,
+      "zeroHopSourceBudgetTokens": 64000,
+      "compactDefault": true
+    },
+    "frontier-1m": {
+      "contextWindowTokens": 1000000,
+      "zeroHopSourceBudgetTokens": 160000,
+      "compactDefault": false
+    }
+  },
+  "autopilotLimits": {
+    "maxSelfHealRounds": 2,
+    "maxSubagentTools": 10
+  },
   "bannedPatterns": [
     {
       "id": "adapter-no-raw-node-primitives",

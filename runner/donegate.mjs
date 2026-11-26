@@ -186,6 +186,8 @@ function dgCmdCheckOrTeeth(cmd, root, pos, flags) {
       heldOutDir: typeof flags['heldout-dir'] === 'string' ? flags['heldout-dir'] : undefined,
       compact: Boolean(flags.compact), fastSample: Boolean(flags['fast-sample']),
       allowDirty: Boolean(flags['allow-dirty']), humanPass: Boolean(flags['human-pass']),
+      humanEvidence: typeof flags['human-evidence'] === 'string' ? flags['human-evidence'] : undefined,
+      explore: Boolean(flags.explore),
       skipGates: Boolean(flags['skip-gates'])
     });
   }

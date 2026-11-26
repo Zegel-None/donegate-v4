@@ -68,6 +68,7 @@ export const PUBLIC_PAYLOAD = [
   ['tests/stage8-os-sandbox-gc.test.mjs', '可选 OS 级沙箱策略/软降级、Worktree Held-Out 只读镜像、可逆操作分级与 Autopilot GC 巡检单测'],
   ['tests/stage9-ach-jittest-judge.test.mjs', 'ACH 语义变异、JiT 捕获测试 RubFake 过滤与门 5 多模型共识投票/半形式化推理单测'],
   ['tests/stage10-ui-live-eval.test.mjs', 'UI 四维美学 Rubric 评分、无头浏览器运行态报错/死按钮探针与 /uiboard/live-eval 路由单测'],
+  ['tests/stage11-governance-compiler.test.mjs', '声明式默认治理流编译器、Base+Overlay 继承、AI 提案确认与防伪底线关闭红字披露单测'],
   ['tests/decisions-five-sections.test.mjs', '运行期 ADR 决策记录 INV-13 只增不改与 §2.5 五段结构门禁单测'],
   ['tests/cockpit-zoom-blindfold.test.mjs', '主控零魔法数字三级按需变焦驾驶舱 (brief / zoom) 与 1-Hop 单测推导测试'],
   ['tests/preset-real-tools-e2e.mjs', '云端缓存真实外部工具链与 PostgreSQL 16 端到端演练运行器'],

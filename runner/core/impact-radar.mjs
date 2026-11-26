@@ -241,18 +241,19 @@ export function cmdImpact(projectRoot, opts = {}) {
     `=== DoneGate 跨文件契约、CBM 图谱与 UI 锚点影响面雷达（提取锚点 ${res.extractedAnchorCount} 个，耗时 ${res.durationMs}ms） ===`,
     `本卡归属契约：${res.selfContracts.join(', ') || '（字面量锚点查询）'} | 跨卡波及契约：${res.crossContractIds.join(', ') || '无'}`
   ];
-  lines.push(`\n1. 直连引用单测与夹具（${res.affectedTests.length} 个，完整无截断）：`);
+  let sec = 0;
+  lines.push(`\n${++sec}. 直连引用单测与夹具（${res.affectedTests.length} 个，完整无截断）：`);
   if (res.affectedTests.length === 0) lines.push('   （未检出字面量直连单测）');
   for (const t of res.affectedTests) lines.push(`   · ${t.file} [${t.hits.map((h) => `${h.token}@L${h.line}`).join(', ')}]`);
   if (res.transitiveTests.length > 0) {
-    lines.push(`\n2. 1-Hop 生产模块覆盖单测（自动推导推荐回归 ${res.transitiveTests.length} 个，完整无截断）：`);
+    lines.push(`\n${++sec}. 1-Hop 生产模块覆盖单测（自动推导推荐回归 ${res.transitiveTests.length} 个，完整无截断）：`);
     for (const t of res.transitiveTests) lines.push(`   · ${t.file} [${t.hits.map((h) => `${h.token}@L${h.line}`).join(', ')}]`);
   }
-  lines.push(`\n3. 波及生产与配置模块（${res.affectedProdFiles.length} 个，完整无截断）：`);
+  lines.push(`\n${++sec}. 波及生产与配置模块（${res.affectedProdFiles.length} 个，完整无截断）：`);
   if (res.affectedProdFiles.length === 0) lines.push('   （未检出跨文件生产引用）');
   for (const p of res.affectedProdFiles) lines.push(`   · ${p.file} (${p.owners.join(',') || '共享'}) [${p.hits.map((h) => `${h.token}@L${h.line}`).join(', ')}]`);
   if (res.affectedAdrs?.length > 0) {
-    lines.push(`\n4. 关联历史架构决策 ADR 预警（${res.affectedAdrs.length} 篇）：`);
+    lines.push(`\n${++sec}. 关联历史架构决策 ADR 预警（${res.affectedAdrs.length} 篇）：`);
     for (const a of res.affectedAdrs) lines.push(`   · ${a.file} (命中依据: ${a.matchedBy})`);
   }
   if (res.suggestedVitestCommand) lines.push(`\n建议提交前联跑单测：${res.suggestedVitestCommand}`);

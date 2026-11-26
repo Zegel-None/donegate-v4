@@ -1,12 +1,12 @@
 // 主控三级按需变焦命令实现（单一 MIT 开源图谱底座 + 极薄契约/ADR 挂载 + 末步直读源码，<= 350 行）
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
-import { getCbmGraphSummary, queryCbmFileGraph } from '../core/index.mjs';
+import {
+  cmdImpact, fileBelongsToScopes, getCbmGraphSummary, isSharedGovernanceFile, queryCbmFileGraph, SHARED_GOVERNANCE_GLOBS
+} from '../core/index.mjs';
 import { buildCockpitGraphIndex, extractFullHeaderComment } from './cockpit-index.mjs';
-import { renderDecisionsZoom, renderDomainOrContract, renderSingleFileZoom } from './cockpit-render.mjs';
+import { renderBuiltinZoomTopic, renderDecisionsZoom, renderDomainOrContract, renderSingleFileZoom } from './cockpit-render.mjs';
 import { formatPathGovernanceLines, renderBoundedSourceSlice, renderCbmSymbolZoom } from './cockpit-source.mjs';
-import { fileBelongsToScopes, isSharedGovernanceFile, SHARED_GOVERNANCE_GLOBS } from '../core/index.mjs';
-import { cmdImpact } from '../core/index.mjs';
 
 const BUILTIN_TOPICS = new Set(['rules', 'tests', 'gaps', 'all']);
 
@@ -91,7 +91,8 @@ function ckcFormatContractBlock(cid, idx, layerMap) {
   const srcTok = n.stub?.sourceTokens || 0;
   const gauge = ckcFormatCapacityGauge(srcTok);
   const up = n.dependsOnIds.length ? `上游:[${n.dependsOnIds.join(', ')}]` : '上游:无(L0叶)';
-  const down = n.dependedByIds.length ? `下游:[${n.dependedByIds.join(', ')}]` : '下游:无(顶层)';
+  const noDownLabel = n.dependsOnIds.length ? '下游:无(顶层)' : '下游:无(孤立卡·无静态引用方)';
+  const down = n.dependedByIds.length ? `下游:[${n.dependedByIds.join(', ')}]` : noDownLabel;
   const cidAdr = idx.hasDecisionsDir ? ` | ADR:${idx.adrs.filter((a) => a.contracts.includes(cid)).length}` : '';
   return [
     `- **[L${layer}] \`${cid}\`** · ${gauge}（${n.title} | \`${srcTok.toLocaleString()} tok\` / 存根 \`${n.stub?.stubTokens || 0} tok\` | ${up} · ${down}${cidAdr}）`,
@@ -154,8 +155,10 @@ function ckcBuildContractSectionLines(idx, hasContracts, layerMap, maxLayer) {
   const sccNote = (idx.graph.sccCycles || []).length > 0
     ? `；含互引强连通簇 ${idx.graph.sccCycles.map((c) => `[${c.join(' ⇄ ')}]`).join('、')}，簇内按被依赖净流出度由底座/后端门面先行合入 \`main\`，前端消费卡后跟`
     : '；严格单向无环 DAG（L0 纯叶底座先行，逐层向上合入 `main`）';
-  const out = ['', '## 2. 密封契约卡分层边界、容量水位与 CBM 承重接口', `推荐拓扑合入序（Tarjan DAG · L0→L${maxLayer}）：${idx.graph.topoOrder.map((x) => `\`${x}\``).join(' → ')}（纯下游叶节点置末${sccNote}）`];
-  for (const cid of idx.graph.topoOrder) out.push(...ckcFormatContractBlock(cid, idx, layerMap));
+  const topoIdx = new Map(idx.graph.topoOrder.map((cid, i) => [cid, i]));
+  const layered = [...idx.graph.topoOrder].sort((a, b) => ((layerMap.get(a) ?? 0) - (layerMap.get(b) ?? 0)) || (topoIdx.get(a) - topoIdx.get(b)));
+  const out = ['', '## 2. 密封契约卡分层边界、容量水位与 CBM 承重接口', `推荐拓扑合入序（Tarjan DAG · L0→L${maxLayer}）：${layered.map((x) => `\`${x}\``).join(' → ')}（纯下游叶节点置末${sccNote}）`];
+  for (const cid of layered) out.push(...ckcFormatContractBlock(cid, idx, layerMap));
   return out;
 }
 
@@ -176,7 +179,7 @@ function ckcBuildZoomZeroMarkdown(idx) {
   const z0 = [
     `# ${idx.atlas.project.name} · 主控全局根视口（Zoom-0 · 三级零漂移按需变焦页表）`,
     `> HEAD：\`${idx.gitHead}\` | 指纹：\`INTENT=${idx.intentHash}\` · \`CONSTRAINTS=${idx.constraintsHash}\``,
-    `> 规模对账：源码模块 \`${idx.atlas.project.moduleCount}\` 个（画布含虚拟立约起点合计 \`${canvasSum}\` 项；声明式工作流 \`${idx.liveMeta.workflows.length}\` 个）| 图谱函数 \`${idx.hubs.uniqueSymbolCount}\` 个 | 架构决策 \`${idx.adrs.length}\` 篇 | 全仓源码约 \`${totalRaw.toLocaleString()} tok\``,
+    `> 规模对账：源码模块 \`${idx.atlas.project.moduleCount}\` 个（画布含虚拟立约起点合计 \`${canvasSum}\` 项；声明式工作流 \`${idx.liveMeta.workflows.length}\` 个）| 去重函数名 \`${idx.hubs.uniqueSymbolCount}\` 个 | 架构决策 \`${idx.adrs.length}\` 篇 | 全仓源码约 \`${totalRaw.toLocaleString()} tok\``,
     ...(archHealthLine ? [archHealthLine] : []),
     cbmLine,
     '> **三步聚焦寻路字典（① MIT 开源图谱缩圈 → ② 契约/ADR 路径挂载 → ③ 末步按行直读源码；支持单条命令并列传多目标）**：',
@@ -207,34 +210,6 @@ export function cmdBrief(projectRoot, opts = {}) {
     writeFileSync(absOut, md, 'utf8');
   }
   return { exitCode: 0, stdout: md.trimEnd() };
-}
-
-function ckcHandleBuiltinZoomTopic(idx, topic, arg1) {
-  if (topic === 'rules') {
-    const hasContracts = (idx.graph.nodes || []).length > 0;
-    const activeGlobs = hasContracts ? SHARED_GOVERNANCE_GLOBS : SHARED_GOVERNANCE_GLOBS.filter((g) => existsSync(join(idx.root, g.replace(/\/$/, ''))));
-    return JSON.stringify({
-      mode: hasContracts ? 'contract-governed' : 'zero-contract-public',
-      thresholds: idx.thresholds, sharedGovernanceGlobs: activeGlobs,
-      annotatedSubpacks: idx.liveMeta.annotatedSubpacks, newAdapterArchetypes: idx.liveMeta.archetypes,
-      newAdapterUsage: idx.liveMeta.newAdapterHeader,
-      sharedPoolLayout: idx.liveMeta.sharedPoolLayout, declarativeWorkflows: idx.liveMeta.workflows,
-      intent: idx.intentText.trim(), constraints: idx.constraintsText.trim()
-    }, null, 2);
-  }
-  if (topic === 'tests') {
-    const kw = (arg1 || '').toLowerCase();
-    const list = kw ? idx.liveMeta.testSummaries.filter((t) => t.file.toLowerCase().includes(kw) || t.header.toLowerCase().includes(kw) || t.cases.some((c) => c.toLowerCase().includes(kw))) : idx.liveMeta.testSummaries;
-    const L = [`=== 全仓单测与夹具目录（匹配 ${list.length} / 总计 ${idx.liveMeta.testSummaries.length} 个） ===`];
-    for (const t of list) L.push(`- ${t.file} [执行: ${t.file.endsWith('.test.mjs') ? `npx vitest run ${t.file}` : `node ${t.file}`}] — ${t.header}`);
-    return L.join('\n');
-  }
-  if (topic === 'gaps') {
-    const list = arg1 ? idx.gaps.filter((g) => g.contractId === arg1) : idx.gaps;
-    const L = ['=== 本地分支雷达 ===', ...(idx.atlas.branches || []).map((b) => `- ${b.name}: ${b.isDefault ? '主线基线' : `+${b.ahead}/-${b.behind} 闲置${b.idleDays}d`}`), `\n=== 待验缺口明细（共 ${list.length} 项） ===`, ...list.map((g) => `- [${g.kind}] ${g.contractId || 'global'}: ${g.detail}`)];
-    return L.join('\n');
-  }
-  return null;
 }
 
 function ckcLookupFileInfo(idx, target) {
@@ -281,7 +256,7 @@ function ckcResolveAllTarget(idx, stubsFlag, hasContracts) {
 }
 
 function ckcTryTopicOrFileZoom(idx, target, arg1, hasContracts) {
-  const builtinOut = ckcHandleBuiltinZoomTopic(idx, target, arg1);
+  const builtinOut = renderBuiltinZoomTopic(idx, target, arg1);
   if (builtinOut !== null) return builtinOut;
   const fileInfo = ckcLookupFileInfo(idx, target);
   if (!fileInfo) return null;

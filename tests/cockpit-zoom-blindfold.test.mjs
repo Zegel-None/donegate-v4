@@ -1,10 +1,12 @@
 // 主控聚焦驾驶舱（单一 MIT 开源图谱 CBM + FTS5 第一跳兜底 + 极薄契约/ADR 挂载 + 末步直读源码 + 1-Hop 单测反推）端到端单测
-import { describe, expect, it } from 'vitest';
-import { existsSync } from 'node:fs';
+import { afterAll, describe, expect, it } from 'vitest';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { dispatchCommand } from '../runner/donegate.mjs';
 import { kneedleElbowCount, resolveCbmBinary } from '../runner/core/index.mjs';
+import { applyExportTruthToSymbols, isPhantomHubTarget, kneedleElbowCount as rawKneedle, readExportTruth } from '../runner/core/cbm-export-truth.mjs';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -205,5 +207,73 @@ describe('DoneGate 主控聚焦驾驶舱 (CBM 单底座 + 极薄契约/ADR + 末
         expect(batchSlice.stdout).toContain('已于同批前文展示');
       }
     }
+  });
+});
+
+describe('变焦驾驶舱 CBM 源码真值校正（导出重判、嵌套函数、幻影承重接口、模糊命中分级与分层排序）', () => {
+  const tmp = mkdtempSync(join(tmpdir(), 'dg-export-truth-'));
+  afterAll(() => rmSync(tmp, { recursive: true, force: true }));
+
+  it('JS 行首导出声明、export 列表本地名与默认导出被识别，局部与模板字符串内函数不算导出', () => {
+    writeFileSync(join(tmp, 'a.mjs'), [
+      'function helper() {}', 'export function pub() {}', 'export async function* gen() {}',
+      'export default class Box {}', 'export const K = 1;', 'const a = 1, b = 2;',
+      'export { a, b as renamed };', 'const html = `', '  function test(r) {}', '`;'
+    ].join('\n'));
+    const truth = readExportTruth(tmp, 'a.mjs');
+    expect([...truth].sort()).toEqual(['Box', 'K', 'a', 'b', 'gen', 'pub']);
+    expect(truth.has('helper')).toBe(false);
+    expect(truth.has('test')).toBe(false);
+  });
+
+  it('Python 取列 0 非下划线 def/class；未知扩展名、缺失文件与纯 CJS 返回 null（沿用 CBM 原值）', () => {
+    writeFileSync(join(tmp, 'm.py'), 'def run():\n    def inner():\n        pass\nasync def go():\n    pass\nclass Svc:\n    pass\ndef _private():\n    pass\n');
+    expect([...readExportTruth(tmp, 'm.py')].sort()).toEqual(['Svc', 'go', 'run']);
+    writeFileSync(join(tmp, 'c.cjs'), 'function f() {}\nmodule.exports = { f };\n');
+    expect(readExportTruth(tmp, 'c.cjs')).toBeNull();
+    writeFileSync(join(tmp, 'x.html'), '<script>function renderAll() {}</script>');
+    expect(readExportTruth(tmp, 'x.html')).toBeNull();
+    expect(readExportTruth(tmp, 'missing.mjs')).toBeNull();
+  });
+
+  it('嵌套函数打 nested 且一律非导出；幻影承重接口过滤不误伤类方法与未知扩展名；Kneedle 门面重导出同一实现', () => {
+    const syms = [
+      { name: 'outer', label: 'Function', startLine: 1, endLine: 10, isExported: false },
+      { name: 'depthOf', label: 'Function', startLine: 3, endLine: 6, isExported: true },
+      { name: 'other', label: 'Function', startLine: 12, endLine: 14, isExported: true }
+    ];
+    const fixed = applyExportTruthToSymbols(syms, new Set(['outer', 'depthOf']));
+    expect(fixed.map((s) => [s.name, s.isExported, s.nested])).toEqual([['outer', true, false], ['depthOf', false, true], ['other', false, false]]);
+    expect(applyExportTruthToSymbols(syms, null).map((s) => s.isExported)).toEqual([false, false, true]);
+    expect(isPhantomHubTarget(tmp, { file: 'a.mjs', symbol: 'test', label: 'Function' })).toBe(true);
+    expect(isPhantomHubTarget(tmp, { file: 'a.mjs', symbol: 'pub', label: 'Function' })).toBe(false);
+    expect(isPhantomHubTarget(tmp, { file: 'a.mjs', symbol: 'render', label: 'Method' })).toBe(false);
+    expect(isPhantomHubTarget(tmp, { file: 'x.html', symbol: 'renderAll', label: 'Function' })).toBe(false);
+    expect(kneedleElbowCount).toBe(rawKneedle);
+  });
+
+  it('zoom rules 压缩子包与意图为字符串数组；无关符号查询不再假命中', () => {
+    const rules = JSON.parse(dispatchCommand(['zoom', 'rules'], REPO_ROOT).stdout);
+    expect(Array.isArray(rules.intent) && rules.intent.every((l) => typeof l === 'string' && l.trim())).toBe(true);
+    expect(Array.isArray(rules.constraints)).toBe(true);
+    for (const files of Object.values(rules.annotatedSubpacks)) expect(files.every((f) => typeof f === 'string' && f.includes(' ← '))).toBe(true);
+    if (!resolveCbmBinary(REPO_ROOT)) return;
+    const ghost = dispatchCommand(['zoom', 'no_such_thing_xyz'], REPO_ROOT);
+    expect(ghost.exitCode).toBe(1);
+    expect(ghost.stderr).toContain('未找到匹配');
+    expect(dispatchCommand(['zoom', 'runVerifyInstall'], REPO_ROOT).stdout).toContain('未精确命中符号名');
+    const fileView = dispatchCommand(['zoom', 'runner/cockpit/cockpit-commands.mjs'], REPO_ROOT).stdout;
+    expect(fileView).toContain('↳ depthOf(');
+    expect(fileView).not.toContain('export depthOf');
+  });
+
+  it('brief 契约段按层级单调输出且孤立卡标签准确', () => {
+    const md = dispatchCommand(['brief'], REPO_ROOT).stdout;
+    expect(md).toContain('去重函数名');
+    if (!md.includes('密封契约卡分层边界')) return;
+    const layers = [...md.matchAll(/^- \*\*\[L(\d+)\] `/gm)].map((m) => Number(m[1]));
+    expect(layers.length).toBeGreaterThan(0);
+    expect(layers.every((v, i) => i === 0 || v >= layers[i - 1])).toBe(true);
+    if (md.includes('`brick-observations`')) expect(md).toMatch(/`brick-observations`.*孤立卡/);
   });
 });

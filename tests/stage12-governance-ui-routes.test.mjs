@@ -1,10 +1,16 @@
 // Stage 12：治理工作流控制面 HTTP 接口、AI 提案对比确认闭环与工作台极简开关清单单测
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { createDoneGateWebRouteHandler } from '../runner/dsh/host-routes.mjs';
 import { CONTROL_PLANE_TOKEN_HEADER } from '../runner/dsh/host-auth-guard.mjs';
+import { buildWbGovernancePanelScript } from '../runner/atlas/wb-governance-panel.mjs';
+import { renderAtlasWorkbenchHtml } from '../runner/atlas/render-html.mjs';
+import { buildDashboardPayload } from '../runner/core/dashboard.mjs';
+
+const REPO_ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 
 async function callGov(handler, { method = 'GET', subPath, headers = {}, body = null }) {
   let status = 200;
@@ -90,5 +96,16 @@ describe('stage12: governance HTTP routes, auth boundaries & AI proposal confirm
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }
+  });
+
+  it('hydrates governance summary and 5 default flows into offline dashboard HTML with valid JS syntax', () => {
+    const script = buildWbGovernancePanelScript();
+    expect(() => new Function(script)).not.toThrow();
+    const payload = buildDashboardPayload(REPO_ROOT);
+    expect(payload.workbench.governance.flows).toHaveLength(5);
+    expect(payload.workbench.savedState.customPacks['dg-pre-commit']).toBeDefined();
+    const html = renderAtlasWorkbenchHtml(payload);
+    expect(html).toContain('openGovernancePanel');
+    expect(html).toContain('DoneGate 默认治理规则清单');
   });
 });

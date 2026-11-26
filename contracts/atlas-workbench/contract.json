@@ -19,6 +19,7 @@
     "runner/atlas/wb-dsh-bridge.mjs",
     "runner/atlas/wb-dsh-shell.mjs",
     "runner/atlas/wb-dsh-style.mjs",
+    "runner/atlas/wb-governance-panel.mjs",
     "runner/atlas/wb-uiboard.mjs",
     "runner/atlas-fixtures.mjs"
   ],

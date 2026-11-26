@@ -98,6 +98,11 @@
       "id": "semgrep@stage4",
       "tool": "semgrep",
       "reason": "多语言 SAST 扫描规则由具体用户项目或安全覆盖族指定，本仓作为预置工作流节点提供。"
+    },
+    {
+      "id": "pbt-fastcheck@stage4",
+      "tool": "pbt-fastcheck",
+      "reason": "属性基不变量需按业务域（解析器、状态机、计费、序列化）编写，本仓提供协议适配器与反例观测规范，由用户项目按需接入硬判据。"
     }
   ]
 }

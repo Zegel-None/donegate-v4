@@ -5,7 +5,7 @@ runAdapter({
   tool: 'import-linter',
   defaultBin: 'lint-imports',
   defaultRole: 'soft',
-  degradedTo: '运行 node runner/donegate.mjs graph 检查 Python 跨契约导入红线并人工复核分层依赖',
+  degradedTo: '运行 donegate graph 检查 Python 跨契约导入红线并人工复核分层依赖',
   collect(ctx) {
     let rawText = ctx.readRawOverride('--raw-report');
     let parsed = null;

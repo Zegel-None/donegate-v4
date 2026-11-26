@@ -35,7 +35,7 @@ export const PUBLIC_PAYLOAD = [
   ['runner/atlas-fixtures.mjs', '工作台全栈测绘与实时刷新自检夹具'],
   ['runner/dsh', 'DeepSeek Harness Web 原生插件包装配、工作流依赖隔离补齐与确定性工作流引擎'],
   ['runner/dsh-fixtures.mjs', 'DSH Web 创造模式插件包、Windows 路径与客户端插槽 VM 自检夹具'],
-  ['skill/adapters', '适配器层：27 个外部确定性工具适配器（Adapter Protocol v1.1）'],
+  ['skill/adapters', '适配器层：31 个外部确定性工具适配器（Adapter Protocol v1.1）'],
   ['adapters.registry.json', '适配器注册表（冻结 stage / checkedBy / 盲区）'],
   ['ledger.json', '工具入网台账（3 批硬淘汰制）'],
   ['batches.jsonl', '工具批次记录'],

@@ -10,6 +10,7 @@ const RANK_EXCLUDE_RE = /(?:^|\/)(?:tests?|__tests__|归档|参考|设计|证据
 const RANK_STOP_WORDS = new Set(['the', 'a', 'to', 'of', 'and', 'for', 'in', 'fix', 'feat', 'add', 'update']);
 const SEED_TERMS_MAP = new WeakMap();
 const HEADER_CACHE = new Map();
+const HEADER_CACHE_MAX = 512;
 
 export function isRankSourceFile(relPath) {
   const norm = String(relPath || '').replace(/\\/g, '/').replace(/^\.\//, '');
@@ -75,13 +76,16 @@ function extractHeaderComment(lines) {
 
 function readFileRankMeta(absPath) {
   let mtimeMs = 0;
+  let size = 0;
   try {
-    mtimeMs = statSync(absPath).mtimeMs;
+    const st = statSync(absPath);
+    mtimeMs = st.mtimeMs;
+    size = st.size;
   } catch {
     return { header: '', body: '' };
   }
   const cached = HEADER_CACHE.get(absPath);
-  if (cached && cached.mtimeMs === mtimeMs) return cached;
+  if (cached && cached.mtimeMs === mtimeMs && cached.size === size) return cached;
   let header = '';
   let body = '';
   try {
@@ -92,7 +96,11 @@ function readFileRankMeta(absPath) {
     header = '';
     body = '';
   }
-  const entry = { mtimeMs, header, body };
+  if (!HEADER_CACHE.has(absPath) && HEADER_CACHE.size >= HEADER_CACHE_MAX) {
+    const oldest = HEADER_CACHE.keys().next().value;
+    if (oldest !== undefined) HEADER_CACHE.delete(oldest);
+  }
+  const entry = { mtimeMs, size, header, body };
   HEADER_CACHE.set(absPath, entry);
   return entry;
 }

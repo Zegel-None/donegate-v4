@@ -4,6 +4,7 @@
 // 命令：init / contract new / contract freeze / check / teeth / status / graph / gaps / handover / verify pack / verify apply / retire
 // 快捷入口转发映射：brief & zoom -> runner/cockpit/cockpit-commands.mjs | impact -> runner/core/impact-radar.mjs | slice & check-node -> runner/core/commands-b.mjs | lint-edit -> skill/lint-edit.mjs | preflight -> skill/preflight-subagent.mjs
 import Module from 'node:module';
+import { existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,6 +17,7 @@ import { cmdCatch } from './core/index.mjs';
 import { cmdStatus, cmdGraph, cmdGaps, cmdHandover, cmdVerifyPack, cmdVerifyApply, cmdSlice, cmdCheckNode, cmdImpact } from './core/index.mjs';
 import { cmdBrief, cmdZoom } from './cockpit/cockpit-commands.mjs';
 import { cmdLocate } from './cockpit/cockpit-locate.mjs';
+import { startCockpitMcp } from './cockpit/cockpit-mcp.mjs';
 import { cmdLintEdit } from '../skill/lint-edit.mjs';
 import { cmdPreflight } from '../skill/preflight-subagent.mjs';
 
@@ -53,6 +55,7 @@ const HELP_TEXT = [
   '· check-node <nodeId> [--criterion <oid>] [--base <ref>] [--allow-dirty] [--allow-stub-change] [--allow-cross-scope] [--receipt] [--json]',
   '· lint-edit <file1> [file2...] [--json]         单文件编辑即时护栏（100ms 级校验语法、复杂度、C4g、术语与内联脚本漏挂）',
   '· impact <file-or-anchor...> [--budget <n>] [--json]   跨文件 UI 锚点/路由/CBM 调用边波及面雷达（无截断 1-Hop 单测与 ADR 预警）',
+  '· mcp [--root <项目根>]   启动零依赖 stdio MCP 服务（暴露 dg_brief / dg_locate / dg_zoom / dg_impact）',
   '· preflight [--stamp-lease] [--expect-branch <b>] [--node <id> | --target-node <id>] [--json]   子代理工作树健康探针（失联即刻退 78 熔断）'
 ].join('\n');
 
@@ -79,6 +82,10 @@ function parseCliArgs(argv) {
   const pos = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
+    if (a === '--') {
+      pos.push(...argv.slice(i + 1));
+      break;
+    }
     if (a === '-h') {
       flags.help = true;
     } else if (a.startsWith('--')) {
@@ -256,6 +263,9 @@ export function dispatchCommand(argv, defaultRoot = process.cwd()) {
   }
   const root = resolve(typeof flags.root === 'string' ? flags.root : defaultRoot);
   const cmd = pos[0];
+  if (cmd === 'mcp') {
+    return { exitCode: 3, stderr: 'mcp 为常驻 stdio 服务，请通过命令行 `node runner/donegate.mjs mcp` 启动。' };
+  }
   if (cmd === 'flow') {
     const cliAbs = join(dirname(fileURLToPath(import.meta.url)), 'dsh', 'autopilot', 'governance-flow-cli.mjs');
     const r = spawnSync(process.execPath, [cliAbs, ...argv.slice(1), '--root', root], { encoding: 'utf8', windowsHide: true });
@@ -278,9 +288,23 @@ export function dispatchCommand(argv, defaultRoot = process.cwd()) {
   return { exitCode: 3, stderr: `未知命令：${pos.slice(0, 2).join(' ')}\n运行 node runner/donegate.mjs --help 查看全部十二条命令。` };
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const res = dispatchCommand(process.argv.slice(2));
+async function runCliEntry(argv) {
+  const { flags, pos } = parseCliArgs(argv);
+  if (pos[0] === 'mcp' && !flags.help) {
+    const root = resolve(typeof flags.root === 'string' ? flags.root : process.cwd());
+    if (!existsSync(root)) {
+      console.error(`项目根目录不存在：${root}`);
+      return 3;
+    }
+    return startCockpitMcp({ root, dispatchCommand });
+  }
+  const res = dispatchCommand(argv);
   if (res.stdout) console.log(res.stdout);
   if (res.stderr) console.error(res.stderr);
-  process.exit(res.exitCode);
+  return res.exitCode;
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const code = await runCliEntry(process.argv.slice(2));
+  process.exit(code);
 }

@@ -9,7 +9,6 @@ import { fileURLToPath } from 'node:url';
 import { readJsonStrict } from './io.mjs';
 import { validateDecisionFiveSections } from './check-decisions.mjs';
 import { analyzeCodeComplexityAndGolfing, auditRepository4D, auditRepository4DWithStats } from './cognitive-complexity.mjs';
-import { resolveExecutable } from './adapters/_shared.mjs';
 import { DEFAULT_HYGIENE_BUDGETS, computeRelocatedCodeLines, countEffectiveCodeLines, loadHygieneBudgets } from './commit-hygiene-metrics.mjs';
 
 export { DEFAULT_HYGIENE_BUDGETS, computeRelocatedCodeLines, countEffectiveCodeLines };
@@ -641,10 +640,21 @@ function runRedSelfTest() {
   return bad === 0 ? 0 : 1;
 }
 
+function hyFindComplexipyBin(root) {
+  const isWin = process.platform === 'win32';
+  const venvBins = isWin
+    ? [join(root, '.venv', 'Scripts', 'complexipy.exe'), join(root, 'venv', 'Scripts', 'complexipy.exe')]
+    : [join(root, '.venv', 'bin', 'complexipy'), join(root, 'venv', 'bin', 'complexipy')];
+  const hit = venvBins.find((p) => existsSync(p));
+  if (hit) return hit;
+  const w = spawnSync(isWin ? 'where.exe' : 'which', ['complexipy'], { encoding: 'utf8', windowsHide: true });
+  return w.status === 0 && (w.stdout || '').trim() ? w.stdout.trim().split(/\r?\n/)[0].trim() : null;
+}
+
 function hyTryRunPythonComplexipyAudit(root, budgets) {
-  const bin = resolveExecutable('complexipy', [], root);
-  if (!bin) return { ran: false, offenders: [] };
-  const r = spawnSync(bin.cmd, [...bin.prefixArgs, '.', '--max-complexity-allowed', String(budgets.maxCognitiveComplexity), '--output-format', 'json'], {
+  const binCmd = hyFindComplexipyBin(root);
+  if (!binCmd) return { ran: false, offenders: [] };
+  const r = spawnSync(binCmd, ['.', '--max-complexity-allowed', String(budgets.maxCognitiveComplexity), '--output-format', 'json'], {
     cwd: root, encoding: 'utf8', timeout: 60000, windowsHide: true
   });
   if (r.error || (r.status !== 0 && r.status !== 1)) return { ran: false, offenders: [] };

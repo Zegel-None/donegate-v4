@@ -4,7 +4,6 @@
   "why": "它是有权产出五状态与四值退出码的唯一一层，并提供三级渐进路由与密封胶囊切片；这一层坏了，所有工具读数与局部微门禁都失去根据。",
   "scope": [
     "runner/core/",
-    "runner/donegate.mjs",
     "runner/engine.mjs",
     "runner/run-criterion.mjs",
     "runner/run-stage.mjs",
@@ -15,10 +14,9 @@
   "owner": "业主",
   "provisional": true,
   "dependsOn": [
-    "gate-tooling",
-    "atlas-workbench"
+    "shared-primitives"
   ],
-  "skipReason": "作为全仓 L0 判定核底座优先校验（被工作台、挂机编排与门禁共同依赖）",
+  "skipReason": "作为全仓 L1 无头判定核底座优先校验（零 UI/工作台依赖）",
   "obligations": [
     {
       "id": "core-twelve-commands-e2e",
@@ -40,30 +38,9 @@
       ],
       "servesSuccessCriterion": "判定核能用一条命令从盘上材料现算这一轮的结论。",
       "breakPatch": {
-        "file": "runner/donegate.mjs",
-        "from": "if (cmd === 'status')",
-        "to": "if (cmd === '__broken_status__')"
-      }
-    },
-    {
-      "id": "core-cli-help",
-      "kind": "command",
-      "command": "node runner/donegate.mjs --help",
-      "expect": {
-        "exitCode": 0
-      },
-      "required": true,
-      "claim": "判定核帮助可打印，且不执行任何命令、不落盘",
-      "observable": "退出码 0，stdout 含「十二条命令」与「四值退出码」",
-      "scope": "不覆盖各命令的业务正确性，只覆盖入口无副作用边界",
-      "inputClasses": [
-        "边界"
-      ],
-      "servesSuccessCriterion": "判定核能用一条命令从盘上材料现算这一轮的结论。",
-      "breakPatch": {
-        "file": "runner/donegate.mjs",
-        "from": "exitCode: pos.length === 0 && !flags.help ? 3 : 0",
-        "to": "exitCode: 1"
+        "file": "runner/core/cmd-inspect.mjs",
+        "from": "return { exitCode: 0, stdout: lines.join('\\n'), status: st, health };",
+        "to": "return { exitCode: 1, stdout: lines.join('\\n'), status: st, health };"
       }
     },
     {
@@ -78,6 +55,7 @@
       "observable": "退出码 0，stdout 含「11/11 符合预期」",
       "scope": "不覆盖跨契约集成与外部工具",
       "inputClasses": [
+        "边界",
         "异常"
       ],
       "servesSuccessCriterion": "判定核能用一条命令从盘上材料现算这一轮的结论。",

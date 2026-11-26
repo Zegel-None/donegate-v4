@@ -1,0 +1,67 @@
+{
+  "id": "donegate-cli",
+  "title": "L5 CLI 组合根与三级变焦驾驶舱视口",
+  "why": "作为 DoneGate 命令行总入口与主控三级变焦驾驶舱（brief / zoom），单向组合 L0 基础原语、L1 无头判定核与 L4 全景工作台；独立成 L5 组合根卡后彻底斩断 verdict-core 与 atlas-workbench 之间的循环依赖。",
+  "scope": [
+    "runner/donegate.mjs",
+    "runner/cockpit/"
+  ],
+  "owner": "业主",
+  "provisional": true,
+  "dependsOn": [
+    "shared-primitives",
+    "verdict-core",
+    "atlas-workbench"
+  ],
+  "skipReason": "CLI 总入口与变焦驾驶舱独立组合层，零外部二进制依赖",
+  "obligations": [
+    {
+      "id": "cli-help-pure",
+      "kind": "command",
+      "command": "node runner/donegate.mjs --help",
+      "expect": {
+        "exitCode": 0
+      },
+      "required": true,
+      "claim": "CLI 组合根帮助信息可正常输出且无磁盘副作用",
+      "observable": "退出码 0，stdout 含「十二条命令」与「四值退出码」",
+      "scope": "覆盖总入口参数解析与帮助渲染",
+      "inputClasses": [
+        "边界",
+        "异常"
+      ],
+      "servesSuccessCriterion": "判定核能用一条命令从盘上材料现算这一轮的结论。",
+      "breakPatch": {
+        "file": "runner/donegate.mjs",
+        "from": "exitCode: pos.length === 0 && !flags.help ? 3 : 0",
+        "to": "exitCode: 1"
+      }
+    },
+    {
+      "id": "cli-brief-zoom-e2e",
+      "kind": "command",
+      "command": "node runner/donegate.mjs brief --json",
+      "expect": {
+        "exitCode": 0
+      },
+      "required": true,
+      "claim": "三级变焦驾驶舱 brief 可从当前仓库现算合法 JSON 摘要",
+      "observable": "退出码 0，stdout 为有效 JSON 且含 moduleCount 与 contracts",
+      "scope": "覆盖 Zoom-0 驾驶舱索引与输出契约",
+      "inputClasses": [
+        "正常"
+      ],
+      "spansContracts": [
+        "donegate-cli",
+        "verdict-core",
+        "atlas-workbench"
+      ],
+      "servesSuccessCriterion": "判定核能用一条命令从盘上材料现算这一轮的结论。",
+      "breakPatch": {
+        "file": "runner/cockpit/cockpit-commands.mjs",
+        "from": "return { exitCode: 0, stdout: out };",
+        "to": "return { exitCode: 1, stdout: out };"
+      }
+    }
+  ]
+}

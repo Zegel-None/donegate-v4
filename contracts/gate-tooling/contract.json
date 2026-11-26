@@ -6,36 +6,23 @@
     "skill/check-escapes.mjs",
     "skill/check-doc-budgets.mjs",
     "skill/check-ai-habits.mjs",
-    "skill/install-hooks.mjs",
     "skill/new-adapter.mjs",
-    "skill/lint-edit.mjs",
-    "skill/preflight-subagent.mjs",
     "skill/check-commit-hygiene.mjs",
-    "skill/commit-hygiene-metrics.mjs",
-    "skill/cognitive-complexity.mjs",
     "skill/check-module-integrity.mjs",
-    "skill/check-declarations.mjs",
     "skill/check-brick-liveness.mjs",
     "skill/check-brick-capabilities.mjs",
+    "skill/check-brick-observations.mjs",
     "skill/check-forge-cards.mjs",
     "skill/check-reviewpack.mjs",
     "skill/check-cards.mjs",
-    "skill/check-stage.mjs",
-    "skill/check-decisions.mjs",
     "skill/check-intent.mjs",
     "skill/check-judge.mjs",
     "skill/check-orphans.mjs",
     "skill/check-symbols.mjs",
-    "skill/check-terminology.mjs",
     "skill/check-citations.mjs",
     "skill/check-arch-graph.mjs",
     "skill/check-plan.mjs",
     "skill/gen-feature-overview.mjs",
-    "skill/io.mjs",
-    "skill/hash.mjs",
-    "skill/fs-walk.mjs",
-    "skill/assert.mjs",
-    "skill/schema-lite.mjs",
     "skill/progress-note.mjs",
     "tools/"
   ],
@@ -163,6 +150,8 @@
     }
   ],
   "dependsOn": [
-    "verdict-core"
+    "shared-primitives",
+    "verdict-core",
+    "donegate-cli"
   ]
 }

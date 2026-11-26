@@ -84,58 +84,60 @@ export function auditH1HandoffCleanClone(root) {
 }
 
 // ── H2：无 --skip-gates 全链路闭环 + criteriaHash 防伪 + G-10 拒自签 + 本仓契约预检 ──
-export function auditH2LifecycleAndSelfHost(root) {
-  const fails = [];
-
-  // 2A. 构造临时 T1c 四契约仓库，不传 --skip-gates 真跑完整闭环与防伪拦截
-  const tmp = mkdtempSync(join(tmpdir(), 'dg-h2-life-'));
-  try {
-    dispatchCommand(['init', '.'], tmp);
-    writeFileSync(join(tmp, '.gitignore'), '.donegate/\nHANDOVER.md\n');
-    writeFileSync(join(tmp, 'INTENT.md'), [
-      '# 项目意图', '',
-      '## 为什么做', '验证无跳门全链路闭环。', '',
-      '## 服务谁', '独立维护长周期项目的工程师。', '',
-      '## 什么算成功', '- 核心计算模块输出准确且可复核。', '',
-      '## 明确不做什么', '- 不做自动代码生成。', '',
-      '冒烟命令：node -e "process.exit(0)"', ''
-    ].join('\n'));
-    mkdirSync(join(tmp, 'src'), { recursive: true });
-    writeFileSync(join(tmp, 'src/calc.mjs'), 'export const double = (n) => n * 2;\n');
-    for (const cid of ['c1', 'c2', 'c3', 'c4']) {
-      dispatchCommand(['contract', 'new', cid, '--title', `模块${cid}`, '--scope', 'src/calc.mjs'], tmp);
+function cahH2SeedTempRepo(tmp) {
+  dispatchCommand(['init', '.'], tmp);
+  writeFileSync(join(tmp, '.gitignore'), '.donegate/\nHANDOVER.md\n');
+  writeFileSync(join(tmp, 'INTENT.md'), [
+    '# 项目意图', '',
+    '## 为什么做', '验证无跳门全链路闭环。', '',
+    '## 服务谁', '独立维护长周期项目的工程师。', '',
+    '## 什么算成功', '- 核心计算模块输出准确且可复核。', '',
+    '## 明确不做什么', '- 不做自动代码生成。', '',
+    '冒烟命令：node -e "process.exit(0)"', ''
+  ].join('\n'));
+  mkdirSync(join(tmp, 'src'), { recursive: true });
+  writeFileSync(join(tmp, 'src/calc.mjs'), 'export const double = (n) => n * 2;\n');
+  for (const cid of ['c1', 'c2', 'c3', 'c4']) {
+    dispatchCommand(['contract', 'new', cid, '--title', `模块${cid}`, '--scope', 'src/calc.mjs'], tmp);
+  }
+  const c1Path = join(tmp, 'contracts/c1/contract.json');
+  const c1 = JSON.parse(readFileSync(c1Path, 'utf8'));
+  c1.why = '核心乘二逻辑';
+  c1.obligations = [
+    {
+      id: 'ob-norm', kind: 'command',
+      command: 'node -e "import(\'./src/calc.mjs\').then(m=>process.exit(m.double(3)===6?0:1))"',
+      expect: { exitCode: 0 }, required: true, claim: '正数乘二正确', observable: 'exit 0',
+      scope: '不覆盖大整数溢出', inputClasses: ['正常'], spansContracts: ['c1', 'c2'],
+      servesSuccessCriterion: '核心计算模块输出准确且可复核。',
+      breakPatch: { file: 'src/calc.mjs', from: 'n * 2', to: 'n * 3' }
+    },
+    {
+      id: 'ob-edge', kind: 'command',
+      command: 'node -e "import(\'./src/calc.mjs\').then(m=>process.exit(m.double(0)===0?0:1))"',
+      expect: { exitCode: 0 }, required: true, claim: '零边界乘二仍为零', observable: 'exit 0',
+      scope: '只测零输入', inputClasses: ['边界'],
+      servesSuccessCriterion: '核心计算模块输出准确且可复核。',
+      breakPatch: { file: 'src/calc.mjs', from: 'n * 2', to: 'n + 1' }
+    },
+    {
+      id: 'ob-err', kind: 'command',
+      command: 'node -e "import(\'./src/calc.mjs\').then(m=>process.exit(Number.isNaN(m.double(NaN))?0:1))"',
+      expect: { exitCode: 0 }, required: true, claim: '非法 NaN 输入保持 NaN', observable: 'exit 0',
+      scope: '只测 NaN 传播', inputClasses: ['异常'],
+      servesSuccessCriterion: '核心计算模块输出准确且可复核。',
+      breakPatch: { file: 'src/calc.mjs', from: 'n * 2', to: '0' }
     }
-    const c1Path = join(tmp, 'contracts/c1/contract.json');
-    const c1 = JSON.parse(readFileSync(c1Path, 'utf8'));
-    c1.why = '核心乘二逻辑';
-    c1.obligations = [
-      {
-        id: 'ob-norm', kind: 'command',
-        command: 'node -e "import(\'./src/calc.mjs\').then(m=>process.exit(m.double(3)===6?0:1))"',
-        expect: { exitCode: 0 }, required: true, claim: '正数乘二正确', observable: 'exit 0',
-        scope: '不覆盖大整数溢出', inputClasses: ['正常'], spansContracts: ['c1', 'c2'],
-        servesSuccessCriterion: '核心计算模块输出准确且可复核。',
-        breakPatch: { file: 'src/calc.mjs', from: 'n * 2', to: 'n * 3' }
-      },
-      {
-        id: 'ob-edge', kind: 'command',
-        command: 'node -e "import(\'./src/calc.mjs\').then(m=>process.exit(m.double(0)===0?0:1))"',
-        expect: { exitCode: 0 }, required: true, claim: '零边界乘二仍为零', observable: 'exit 0',
-        scope: '只测零输入', inputClasses: ['边界'],
-        servesSuccessCriterion: '核心计算模块输出准确且可复核。',
-        breakPatch: { file: 'src/calc.mjs', from: 'n * 2', to: 'n + 1' }
-      },
-      {
-        id: 'ob-err', kind: 'command',
-        command: 'node -e "import(\'./src/calc.mjs\').then(m=>process.exit(Number.isNaN(m.double(NaN))?0:1))"',
-        expect: { exitCode: 0 }, required: true, claim: '非法 NaN 输入保持 NaN', observable: 'exit 0',
-        scope: '只测 NaN 传播', inputClasses: ['异常'],
-        servesSuccessCriterion: '核心计算模块输出准确且可复核。',
-        breakPatch: { file: 'src/calc.mjs', from: 'n * 2', to: '0' }
-      }
-    ];
-    writeFileSync(c1Path, JSON.stringify(c1, null, 2));
+  ];
+  writeFileSync(c1Path, JSON.stringify(c1, null, 2));
+  return c1Path;
+}
 
+function cahH2RunLifecycleProbe(fails) {
+  const tmp = mkdtempSync(join(tmpdir(), 'dg-h2-life-'));
+  const git = (args) => spawnSync('git', ['-C', tmp, ...args], { encoding: 'utf8' });
+  try {
+    const c1Path = cahH2SeedTempRepo(tmp);
     // G-10：写方自己或 AI 代签必须被拒
     if (dispatchCommand(['contract', 'freeze', 'c1', '--by', '自己'], tmp).exitCode === 0) {
       fails.push('H2 G-10 失守：--by 自己 竟然被允许签字冻结');
@@ -146,7 +148,6 @@ export function auditH2LifecycleAndSelfHost(root) {
 
     // 门 0.2：有决策记录但缺哈希必须被拒
     writeFileSync(join(tmp, 'decisions/2026-11-21-bad.md'), '# 无哈希决策\n');
-    const git = (args) => spawnSync('git', ['-C', tmp, ...args], { encoding: 'utf8' });
     git(['init', '-q']);
     git(['config', 'user.email', 'h2@local']);
     git(['config', 'user.name', 'H2']);
@@ -192,50 +193,64 @@ export function auditH2LifecycleAndSelfHost(root) {
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
+}
 
-  // 2B. 若 root 含自举 contracts/，预检本仓门 0 与五契约准入就绪度（不替业主签字，但核对哈希/三类输入/spansContracts/breakPatch）
-  if (existsSync(join(root, 'contracts'))) {
-    const g0 = evaluateGate0(root, null, []);
-    if (!g0.ok) fails.push(`H2 本仓门 0 未就绪：${g0.fails.join('；')}`);
-
-    const intentTxt = existsSync(join(root, 'INTENT.md')) ? readFileSync(join(root, 'INTENT.md'), 'utf8') : '';
-    const cDirs = readdirSync(join(root, 'contracts'), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);
-    const knownIds = new Set(cDirs);
-    let hasCross = false;
-
-    for (const cid of cDirs) {
-      const r = readJsonStrict(join(root, 'contracts', cid, 'contract.json'));
-      if (!r.ok || !r.value || r.value.retired) continue;
-      const obs = Array.isArray(r.value.obligations) ? r.value.obligations : [];
-      const cls = new Set(obs.flatMap((o) => Array.isArray(o.inputClasses) ? o.inputClasses : []));
-      for (const need of ['正常', '边界', '异常']) {
-        if (!cls.has(need)) fails.push(`H2 本仓契约 ${cid} 缺少「${need}」输入类别判据（业主冻结后将撞门 2.4）`);
-      }
-      for (const o of obs) {
-        if (Array.isArray(o.spansContracts) && o.spansContracts.length >= 2 && o.spansContracts.every((x) => knownIds.has(x))) {
-          hasCross = true;
-        }
-        if (!o.servesSuccessCriterion || !intentTxt.includes(o.servesSuccessCriterion)) {
-          fails.push(`H2 本仓判据 ${cid}/${o.id} 的 servesSuccessCriterion 未在 INTENT.md 命中`);
-        }
-        if (o.kind === 'command') {
-          if (!o.breakPatch || !o.breakPatch.file || o.breakPatch.from === undefined || o.breakPatch.to === undefined) {
-            fails.push(`H2 本仓判据 ${cid}/${o.id} 缺少 breakPatch（业主冻结后无法跑档 A teeth）`);
-          } else {
-            const bpAbs = resolve(root, o.breakPatch.file);
-            if (!existsSync(bpAbs)) fails.push(`H2 本仓判据 ${cid}/${o.id} breakPatch 目标文件不存在：${o.breakPatch.file}`);
-            else if (!readFileSync(bpAbs, 'utf8').includes(o.breakPatch.from)) {
-              fails.push(`H2 本仓判据 ${cid}/${o.id} breakPatch.from 在 ${o.breakPatch.file} 中未命中`);
-            }
-          }
-        }
-      }
-    }
-    if (cDirs.length >= 2 && !hasCross) {
-      fails.push('H2 本仓已有 ≥2 个契约但没有任何有效 spansContracts 跨契约判据（将撞门 2.6）');
-    }
+function cahH2AuditBreakPatch(root, cid, o, fails) {
+  if (o.kind !== 'command') return;
+  if (!o.breakPatch || !o.breakPatch.file || o.breakPatch.from === undefined || o.breakPatch.to === undefined) {
+    fails.push(`H2 本仓判据 ${cid}/${o.id} 缺少 breakPatch（业主冻结后无法跑档 A teeth）`);
+    return;
   }
+  const bpAbs = resolve(root, o.breakPatch.file);
+  if (!existsSync(bpAbs)) {
+    fails.push(`H2 本仓判据 ${cid}/${o.id} breakPatch 目标文件不存在：${o.breakPatch.file}`);
+  } else if (!readFileSync(bpAbs, 'utf8').includes(o.breakPatch.from)) {
+    fails.push(`H2 本仓判据 ${cid}/${o.id} breakPatch.from 在 ${o.breakPatch.file} 中未命中`);
+  }
+}
 
+function cahH2AuditSingleContract(root, cid, intentTxt, knownIds, fails) {
+  const r = readJsonStrict(join(root, 'contracts', cid, 'contract.json'));
+  if (!r.ok || !r.value || r.value.retired) return false;
+  const obs = Array.isArray(r.value.obligations) ? r.value.obligations : [];
+  const cls = new Set(obs.flatMap((o) => (Array.isArray(o.inputClasses) ? o.inputClasses : [])));
+  for (const need of ['正常', '边界', '异常']) {
+    if (!cls.has(need)) fails.push(`H2 本仓契约 ${cid} 缺少「${need}」输入类别判据（业主冻结后将撞门 2.4）`);
+  }
+  let hasCross = false;
+  for (const o of obs) {
+    if (Array.isArray(o.spansContracts) && o.spansContracts.length >= 2 && o.spansContracts.every((x) => knownIds.has(x))) {
+      hasCross = true;
+    }
+    if (!o.servesSuccessCriterion || !intentTxt.includes(o.servesSuccessCriterion)) {
+      fails.push(`H2 本仓判据 ${cid}/${o.id} 的 servesSuccessCriterion 未在 INTENT.md 命中`);
+    }
+    cahH2AuditBreakPatch(root, cid, o, fails);
+  }
+  return hasCross;
+}
+
+function cahH2AuditSelfHostContracts(root, fails) {
+  const g0 = evaluateGate0(root, null, []);
+  if (!g0.ok) fails.push(`H2 本仓门 0 未就绪：${g0.fails.join('；')}`);
+  const intentTxt = existsSync(join(root, 'INTENT.md')) ? readFileSync(join(root, 'INTENT.md'), 'utf8') : '';
+  const cDirs = readdirSync(join(root, 'contracts'), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);
+  const knownIds = new Set(cDirs);
+  let hasCross = false;
+  for (const cid of cDirs) {
+    if (cahH2AuditSingleContract(root, cid, intentTxt, knownIds, fails)) hasCross = true;
+  }
+  if (cDirs.length >= 2 && !hasCross) {
+    fails.push('H2 本仓已有 ≥2 个契约但没有任何有效 spansContracts 跨契约判据（将撞门 2.6）');
+  }
+}
+
+export function auditH2LifecycleAndSelfHost(root) {
+  const fails = [];
+  // 2A. 构造临时 T1c 四契约仓库，不传 --skip-gates 真跑完整闭环与防伪拦截
+  cahH2RunLifecycleProbe(fails);
+  // 2B. 若 root 含自举 contracts/，预检本仓门 0 与五契约准入就绪度（不替业主签字，但核对哈希/三类输入/spansContracts/breakPatch）
+  if (existsSync(join(root, 'contracts'))) cahH2AuditSelfHostContracts(root, fails);
   return { fails };
 }
 
@@ -244,11 +259,7 @@ function expect0(res, label, fails) {
 }
 
 // ── H3：跨文档计数与必红样本断言对齐 ──
-export function auditH3CrossDocCounts(root) {
-  const cDir = join(root, 'contracts');
-  if (!existsSync(cDir)) return { skip: true, fails: [] };
-  const fails = [];
-
+function cahH3CollectActiveContracts(cDir) {
   const contractIds = [];
   let totalObs = 0;
   for (const e of readdirSync(cDir, { withFileTypes: true })) {
@@ -259,7 +270,10 @@ export function auditH3CrossDocCounts(root) {
       totalObs += Array.isArray(r.value.obligations) ? r.value.obligations.length : 0;
     }
   }
+  return { contractIds, totalObs };
+}
 
+function cahH3AuditFunctionsAndHandoff(root, contractIds, totalObs, fails) {
   // 3A. functions/README.md 孤儿契约条数与契约名覆盖
   const fnDir = join(root, 'functions');
   const fnJsonCount = existsSync(fnDir) ? readdirSync(fnDir).filter((f) => f.endsWith('.json')).length : 0;
@@ -271,74 +285,96 @@ export function auditH3CrossDocCounts(root) {
       fails.push(`H3 functions/README.md 孤儿契约数漂移：文档写 ${mOrphan ? mOrphan[1] : '未写'} 条，实际活跃契约 ${contractIds.length} 个`);
     }
     for (const cid of contractIds) {
-      if (!fnDoc.includes(`\`${cid}\``)) {
-        fails.push(`H3 functions/README.md 遗漏契约 \`${cid}\``);
-      }
+      if (!fnDoc.includes(`\`${cid}\``)) fails.push(`H3 functions/README.md 遗漏契约 \`${cid}\``);
     }
   }
 
   // 3B. HANDOFF.md 契约与判据总数对齐
   const hoPath = join(root, 'HANDOFF.md');
-  if (existsSync(hoPath)) {
-    const ho = readFileSync(hoPath, 'utf8');
-    const mRow = ho.match(/\|\s*本仓契约\s*\|\s*(\d+)\s*个、共\s*(\d+)\s*条判据/);
-    if (mRow && (Number(mRow[1]) !== contractIds.length || Number(mRow[2]) !== totalObs)) {
-      fails.push(`H3 HANDOFF.md 契约表漂移：写「${mRow[1]} 个、共 ${mRow[2]} 条」，实际「${contractIds.length} 个、共 ${totalObs} 条」`);
+  if (!existsSync(hoPath)) return;
+  const ho = readFileSync(hoPath, 'utf8');
+  const mRow = ho.match(/\|\s*本仓契约\s*\|\s*(\d+)\s*个、共\s*(\d+)\s*条判据/);
+  if (mRow && (Number(mRow[1]) !== contractIds.length || Number(mRow[2]) !== totalObs)) {
+    fails.push(`H3 HANDOFF.md 契约表漂移：写「${mRow[1]} 个、共 ${mRow[2]} 条」，实际「${contractIds.length} 个、共 ${totalObs} 条」`);
+  }
+}
+
+function cahH3CollectSupersededDecisions(decFiles, decBodies) {
+  const superseded = new Set();
+  for (const [, txt] of decBodies) {
+    const supLine = (txt.match(/^\*\*取代关系\*\*：(.+)$/m) || [''])[1] || '';
+    if (/不取代/.test(supLine)) continue;
+    for (const target of decFiles) {
+      if (supLine.includes(target)) superseded.add(target);
     }
   }
+  return superseded;
+}
 
-  // 3C. 未被取代/勘误的 decisions/*.md 中「自带X个必红样本」声称必须与对应门禁脚本负样本数一致
-  const decDir = join(root, 'decisions');
-  if (existsSync(decDir)) {
-    const decFiles = readdirSync(decDir).filter((f) => f.endsWith('.md')).sort();
-    const decBodies = new Map(decFiles.map((f) => [f, readFileSync(join(decDir, f), 'utf8')]));
-    const superseded = new Set();
-    for (const [, txt] of decBodies) {
-      const supLine = (txt.match(/^\*\*取代关系\*\*：(.+)$/m) || [''])[1] || '';
-      if (/不取代/.test(supLine)) continue;
-      for (const target of decFiles) {
-        if (supLine.includes(target)) superseded.add(target);
+function cahH3AuditDecisionRedClaims(root, decDir, fails) {
+  if (!existsSync(decDir)) return;
+  const decFiles = readdirSync(decDir).filter((f) => f.endsWith('.md')).sort();
+  const decBodies = new Map(decFiles.map((f) => [f, readFileSync(join(decDir, f), 'utf8')]));
+  const superseded = cahH3CollectSupersededDecisions(decFiles, decBodies);
+  for (const [fname, txt] of decBodies) {
+    if (superseded.has(fname)) continue;
+    for (const m of txt.matchAll(/`(check-[a-z0-9-]+\.mjs)`[^。\n]*?自带([一二三四五六七八九十\d]+)个必红样本/g)) {
+      const scriptName = m[1];
+      const claimedRed = CN_NUM[m[2]] ?? Number(m[2]);
+      const sp = join(root, 'skill', scriptName);
+      if (!existsSync(sp)) {
+        fails.push(`H3 ${fname} 引用不存在的门禁脚本 ${scriptName}`);
+        continue;
       }
-    }
-    for (const [fname, txt] of decBodies) {
-      if (superseded.has(fname)) continue;
-      for (const m of txt.matchAll(/`(check-[a-z0-9-]+\.mjs)`[^。\n]*?自带([一二三四五六七八九十\d]+)个必红样本/g)) {
-        const scriptName = m[1];
-        const claimedRed = CN_NUM[m[2]] ?? Number(m[2]);
-        const sp = join(root, 'skill', scriptName);
-        if (!existsSync(sp)) {
-          fails.push(`H3 ${fname} 引用不存在的门禁脚本 ${scriptName}`);
-          continue;
-        }
-        const stxt = readFileSync(sp, 'utf8');
-        const redCalls = (stxt.match(/\bt\(\s*['"][^'"]*必红/g) || []).length;
-        if (Number.isFinite(claimedRed) && redCalls < claimedRed) {
-          fails.push(`H3 ${fname} 声称 ${scriptName} 自带 ${claimedRed} 个必红样本，但脚本内仅检出 ${redCalls} 个必红断言`);
-        }
+      const redCalls = (readFileSync(sp, 'utf8').match(/\bt\(\s*['"][^'"]*必红/g) || []).length;
+      if (Number.isFinite(claimedRed) && redCalls < claimedRed) {
+        fails.push(`H3 ${fname} 声称 ${scriptName} 自带 ${claimedRed} 个必红样本，但脚本内仅检出 ${redCalls} 个必红断言`);
       }
     }
   }
+}
 
-  // 3D. 顶层文档、公开仓模板与底座注释中的适配器数 / ADR 篇数硬编码防漂移
+const H3_COUNT_DOCS = [
+  'AGENTS.md', 'README.md', 'HANDOFF.md', 'docs/public-AGENTS.md',
+  'docs/public-README.md', 'skill/adapters/_shared.mjs', 'runner/dsh/autopilot/brick-exec.mjs'
+];
+
+function cahH3AuditSingleDocCounts(docRel, dtxt, liveAdpCount, liveAdrCount, fails) {
+  if (liveAdpCount !== null) {
+    for (const am of dtxt.matchAll(/(\d+)\s*个(?:具体|真实|外部确定性工具|外部开源工具|外部工具)?适配器/g)) {
+      if (Number(am[1]) !== liveAdpCount) {
+        fails.push(`H3 ${docRel} 适配器数量漂移：写 ${am[1]} 个，adapters.registry.json 实有 ${liveAdpCount} 个`);
+      }
+    }
+  }
+  if (liveAdrCount !== null) {
+    for (const dm of dtxt.matchAll(/(\d+)\s*篇(?:运行期\s*)?ADR/g)) {
+      if (Number(dm[1]) !== liveAdrCount) {
+        fails.push(`H3 ${docRel} ADR 篇数漂移：写 ${dm[1]} 篇，decisions/ 实有 ${liveAdrCount} 篇`);
+      }
+    }
+  }
+}
+
+function cahH3AuditDocHardcodedCounts(root, decDir, fails) {
   const regDoc = readJsonStrict(join(root, 'adapters.registry.json'));
   const liveAdpCount = Array.isArray(regDoc.value?.adapters) ? regDoc.value.adapters.length : null;
   const liveAdrCount = existsSync(decDir) ? readdirSync(decDir).filter((f) => f.endsWith('.md')).length : null;
-  for (const docRel of ['AGENTS.md', 'README.md', 'HANDOFF.md', 'docs/public-AGENTS.md', 'docs/public-README.md', 'skill/adapters/_shared.mjs', 'runner/dsh/brick-exec.mjs']) {
+  for (const docRel of H3_COUNT_DOCS) {
     const dp = join(root, docRel);
-    if (!existsSync(dp)) continue;
-    const dtxt = readFileSync(dp, 'utf8');
-    if (liveAdpCount !== null) {
-      for (const am of dtxt.matchAll(/(\d+)\s*个(?:具体|真实|外部确定性工具|外部开源工具|外部工具)?适配器/g)) {
-        if (Number(am[1]) !== liveAdpCount) fails.push(`H3 ${docRel} 适配器数量漂移：写 ${am[1]} 个，adapters.registry.json 实有 ${liveAdpCount} 个`);
-      }
-    }
-    if (liveAdrCount !== null) {
-      for (const dm of dtxt.matchAll(/(\d+)\s*篇(?:运行期\s*)?ADR/g)) {
-        if (Number(dm[1]) !== liveAdrCount) fails.push(`H3 ${docRel} ADR 篇数漂移：写 ${dm[1]} 篇，decisions/ 实有 ${liveAdrCount} 篇`);
-      }
-    }
+    if (existsSync(dp)) cahH3AuditSingleDocCounts(docRel, readFileSync(dp, 'utf8'), liveAdpCount, liveAdrCount, fails);
   }
+}
 
+export function auditH3CrossDocCounts(root) {
+  const cDir = join(root, 'contracts');
+  if (!existsSync(cDir)) return { skip: true, fails: [] };
+  const fails = [];
+  const { contractIds, totalObs } = cahH3CollectActiveContracts(cDir);
+  cahH3AuditFunctionsAndHandoff(root, contractIds, totalObs, fails);
+  const decDir = join(root, 'decisions');
+  cahH3AuditDecisionRedClaims(root, decDir, fails);
+  cahH3AuditDocHardcodedCounts(root, decDir, fails);
   return { skip: false, fails };
 }
 
@@ -433,19 +469,39 @@ function splitTopLevelArgs(s) {
 }
 
 // ── H5：淘汰台账诚实度与棘轮基线守卫 ──
+function cahH5ReadDiskRatchetBounds(root) {
+  const obsScriptPath = join(root, 'skill', 'check-brick-observations.mjs');
+  if (!existsSync(obsScriptPath)) return { hasObsScript: false, diskSurvived: 0, diskBiome: 0 };
+  const obsTxt = readFileSync(obsScriptPath, 'utf8');
+  const sm = obsTxt.match(/SURVIVED_MAX\s*=\s*(-?\d+)/);
+  const bm = obsTxt.match(/BIOME_ERRORS_MAX\s*=\s*(-?\d+)/);
+  return {
+    hasObsScript: true,
+    diskSurvived: sm ? Number(sm[1]) : 999,
+    diskBiome: bm ? Number(bm[1]) : 999
+  };
+}
+
+function cahH5AuditBrickEntry(root, b, advisoryIds, hasObsScript, fails) {
+  const regId = b.registryId || `${b.brick}@stage4`;
+  if (advisoryIds.has(regId) && Number(b.actionsChanged) > 0) {
+    fails.push(`H5 淘汰台账虚报：${b.brick}（${regId}）在 wiring-baseline 中处于未接线 advisory，不许填 actionsChanged=${b.actionsChanged} 架空三批淘汰制`);
+  }
+  if (!hasObsScript || Number(b.actionsChanged) <= 0) return;
+  const ref = typeof b.evidenceRef === 'string' ? b.evidenceRef.trim() : '';
+  if (!ref) {
+    fails.push(`H5 淘汰台账无凭据：${b.brick} 声称 actionsChanged=${b.actionsChanged} 但未提供 evidenceRef 文件锚点`);
+    return;
+  }
+  const refFile = ref.split('#')[0];
+  if (!existsSync(resolve(root, refFile))) {
+    fails.push(`H5 淘汰台账凭据悬空：${b.brick} 的 evidenceRef="${ref}" 目标文件不存在`);
+  }
+}
+
 export function auditH5LedgerHonesty(root, overrides = {}) {
   const fails = [];
-  const obsScriptPath = join(root, 'skill', 'check-brick-observations.mjs');
-  const hasObsScript = existsSync(obsScriptPath);
-  let diskSurvived = 0;
-  let diskBiome = 0;
-  if (hasObsScript) {
-    const obsTxt = readFileSync(obsScriptPath, 'utf8');
-    const sm = obsTxt.match(/SURVIVED_MAX\s*=\s*(-?\d+)/);
-    const bm = obsTxt.match(/BIOME_ERRORS_MAX\s*=\s*(-?\d+)/);
-    diskSurvived = sm ? Number(sm[1]) : 999;
-    diskBiome = bm ? Number(bm[1]) : 999;
-  }
+  const { hasObsScript, diskSurvived, diskBiome } = cahH5ReadDiskRatchetBounds(root);
   const ledgerRes = readJsonStrict(join(root, 'ledger.json'));
   const baseRes = readJsonStrict(join(root, 'skill', 'wiring-baseline.json'));
   if (!ledgerRes.ok || !Array.isArray(ledgerRes.value?.bricks)) {
@@ -457,23 +513,7 @@ export function auditH5LedgerHonesty(root, overrides = {}) {
       : []
   );
 
-  for (const b of ledgerRes.value.bricks) {
-    const regId = b.registryId || `${b.brick}@stage4`;
-    if (advisoryIds.has(regId) && Number(b.actionsChanged) > 0) {
-      fails.push(`H5 淘汰台账虚报：${b.brick}（${regId}）在 wiring-baseline 中处于未接线 advisory，不许填 actionsChanged=${b.actionsChanged} 架空三批淘汰制`);
-    }
-    if (hasObsScript && Number(b.actionsChanged) > 0) {
-      const ref = typeof b.evidenceRef === 'string' ? b.evidenceRef.trim() : '';
-      if (!ref) {
-        fails.push(`H5 淘汰台账无凭据：${b.brick} 声称 actionsChanged=${b.actionsChanged} 但未提供 evidenceRef 文件锚点`);
-      } else {
-        const refFile = ref.split('#')[0];
-        if (!existsSync(resolve(root, refFile))) {
-          fails.push(`H5 淘汰台账凭据悬空：${b.brick} 的 evidenceRef="${ref}" 目标文件不存在`);
-        }
-      }
-    }
-  }
+  for (const b of ledgerRes.value.bricks) cahH5AuditBrickEntry(root, b, advisoryIds, hasObsScript, fails);
 
   const survivedMax = overrides.survivedMax ?? diskSurvived;
   const biomeMax = overrides.biomeMax ?? diskBiome;

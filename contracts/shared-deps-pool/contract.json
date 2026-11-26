@@ -1,0 +1,39 @@
+{
+  "id": "shared-deps-pool",
+  "title": "L1 跨工作流共享依赖底座池与 Windows 跨平台路径原语",
+  "why": "负责跨平台路径边界安全、共享工具池探针、断点续传下载器、npm-cells 隔离工具舱与工作流依赖巡检；仅依赖 L0 shared-primitives，供页面工坊、挂机编排与工作台单向复用。",
+  "scope": [
+    "runner/dsh/deps/"
+  ],
+  "owner": "业主",
+  "provisional": true,
+  "dependsOn": [
+    "shared-primitives"
+  ],
+  "skipReason": "L1 依赖池独立底座，零外部下载即可离线验证路径安全与依赖探针",
+  "obligations": [
+    {
+      "id": "deps-workspace-boundary-guard",
+      "kind": "command",
+      "command": "node --input-type=module -e \"import { resolveSafeWorkspaceFolders } from './runner/dsh/deps/index.mjs'; const r = resolveSafeWorkspaceFolders(process.cwd(), ['../../../etc']); if (r.some((x) => !x.blocked)) process.exit(1);\"",
+      "expect": {
+        "exitCode": 0
+      },
+      "required": true,
+      "claim": "工作区目录打开接口在多级相对路径穿越边界下严格阻断越界路径",
+      "observable": "退出码 0，越界目录全部标记为 blocked=true",
+      "scope": "覆盖跨平台路径安全边界",
+      "inputClasses": [
+        "正常",
+        "边界",
+        "异常"
+      ],
+      "servesSuccessCriterion": "判定核能用一条命令从盘上材料现算这一轮的结论。",
+      "breakPatch": {
+        "file": "runner/dsh/deps/win-paths.mjs",
+        "from": "relToRoot.startsWith(\"../\")",
+        "to": "false"
+      }
+    }
+  ]
+}

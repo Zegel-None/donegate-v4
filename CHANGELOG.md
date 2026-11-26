@@ -8,6 +8,24 @@
 
 本包把「这一轮做完没有」从人回忆换成一份冻结的判据加一次真实运行；判据＝一条可执行的命令，或一条明确的人工判断标准。
 
+## 1.0.0 — 2026-11-27（六层无环架构重塑、全仓复杂度清零与工程底座里程碑）
+
+**`v1.0.0` 标志着 DoneGate 从早期单机门禁脚本正式跃迁为架构严整、生产可信、零循环零复杂度超标的完整工程治理底座：**
+
+- **六层严格单向无环金字塔（13 张均衡契约卡 · 0 环 · 100% 生产覆盖）**：
+  - 剥离 L0 纯叶底座 `shared-primitives`（`runner/shared/` + 零依赖原语与即时微门禁），用控制反转钩子（`runner/core/dashboard-hook.mjs`）彻底纯化 L1 无头判定核 `verdict-core`，将 CLI 总入口与变焦驾驶舱独立为 L5 `donegate-cli`（`runner/cockpit/` + `runner/donegate.mjs`）。
+  - 将原 98% 超载的 `dsh-orchestrator` 按四域拆为 `shared-deps-pool`（`runner/dsh/deps/`）、`uiboard-studio`（`runner/dsh/uiboard/`）、`governance-autopilot`（`runner/dsh/autopilot/`）与 `dsh-host-plugin`（`runner/dsh/host/`，含 L5 宿主机服务 `serve-atlas.mjs`），全跨卡严格经 `index.mjs` / `contract.mjs` 公共门面交互（`facadeViolations = 0`）。
+  - 归档 18 个历史试点旧稿至 `归档/pilots/`，在 `.dependency-cruiser.cjs` 写死 10 条分层单向铁律并落地永久回归守护 `tests/stage17-architecture-elegance.test.mjs`。
+- **全仓认知复杂度清零（215 个 JS/TS 文件 0 超标）**：
+  - 按四分区重构全仓全部 65 个超过 25 硬顶的存量高复杂度函数（含 Top 12 破百巨石函数），达成 `check-commit-hygiene --audit-repo` 100% `RESULT: PASS` 且零 `C4g` 压行。
+- **变焦驾驶舱与全景工作台美学升级**：
+  - `donegate brief` 新增严格无环 DAG 健康标、`[L0]–[L7]` 层级徽章与 10 格单卡容量水位条；`donegate graph` 自动输出按层 `subgraph` 分组的金字塔 Mermaid 拓扑图。
+- **Python 一等公民、OpenSpec 双轨探索态与混合独占资源调度**：
+  - 接入 `ruff` / `ty` / `complexipy` / `import-linter` / `pytest` 等 31 个外部确定性工具适配器与防 0 文件假 PASS 护栏；支持 Python `ast-stub` 类型注解与相对导入红线识别。
+  - 新增 OpenSpec 双轨探索态（`contract new --explore` / `contract promote`，TTL 过期检测与交付隔离）及 Bazel/CTest/OpenHTF 混合并行/独占资源串行挂机调度（`exclusiveResource` / `envPassthrough` / `preFlightPlug`）。
+- **全仓 36 项安全与可靠性深度加固**：
+  - 加固本地控制面 256-bit 会话令牌、Loopback Host/Origin 校验、SSRF 代理防护、跨平台路径穿越拦截、多模型盲审共识（`verify apply --votes`）、Held-Out 防篡改验真与 143/143 全量单测回归。
+
 ## 0.4.0 — 2026-11-20（DeepSeek 接手后的第一批）
 
 **这一版的主题是「把壁垒立起来，而不是把工具头堆多」**：主交付是新的第三个技能 `donegate-forge`（扩展工坊），外加两块自用示范砖与一轮去漂移。

@@ -1,0 +1,47 @@
+{
+  "id": "governance-autopilot",
+  "title": "L3 声明式治理流编译、JIT 派生与拓扑过夜挂机引擎",
+  "why": "承载默认治理流编译器、信任阶梯、工作流节点执行器、原子砖接线、Worktree/OS 沙箱与多组件拓扑过夜挂机调度；严格位于 L3，零反向依赖工作台或 HTTP 宿主层。",
+  "scope": [
+    "runner/dsh/autopilot/"
+  ],
+  "owner": "业主",
+  "provisional": true,
+  "dependsOn": [
+    "shared-primitives",
+    "verdict-core",
+    "shared-deps-pool",
+    "uiboard-studio"
+  ],
+  "skipReason": "L3 编排与挂机引擎独立子域，支持离线单测与工作树沙箱验真",
+  "obligations": [
+    {
+      "id": "autopilot-compiler-and-scheduling",
+      "kind": "command",
+      "command": "npx vitest run tests/stage11-governance-compiler.test.mjs tests/stage15-exclusive-resource-scheduling.test.mjs",
+      "expect": {
+        "exitCode": 0
+      },
+      "required": true,
+      "claim": "声明式治理流编译、独占资源串行/并行混合拓扑调度与 JIT 派生全部通过",
+      "observable": "退出码 0，stage11 与 stage15 单测全绿",
+      "scope": "覆盖治理编译、JIT 派生与多组件混合拓扑调度",
+      "inputClasses": [
+        "正常",
+        "边界",
+        "异常"
+      ],
+      "spansContracts": [
+        "governance-autopilot",
+        "verdict-core",
+        "masonry-adapters"
+      ],
+      "servesSuccessCriterion": "判定核能用一条命令从盘上材料现算这一轮的结论。",
+      "breakPatch": {
+        "file": "runner/dsh/autopilot/workflow-jit.mjs",
+        "from": "export function assignComponentWorkflow(",
+        "to": "export function assignComponentWorkflow_broken("
+      }
+    }
+  ]
+}

@@ -30,7 +30,9 @@ export const PUBLIC_PAYLOAD = [
   ['runner/run-criterion.mjs', '判据执行器：三件套哈希链与脏树校验'],
   ['runner/run-stage.mjs', '阶段执行入口'],
   ['runner/self-test.mjs', '判定核红测自检夹具'],
+  ['runner/shared', 'L0 共享基础原语：工作台持久化状态读取、子代理环境清洗与浏览器安全拉起器'],
   ['runner/core', '判定核内部实现：防篡改账本、六道门、隔离探测、三色图、影响雷达与密封契约切片'],
+  ['runner/cockpit', 'L5 主控三级按需变焦驾驶舱：Zoom-0/1/2 视图索引、渲染器与按行源码切片器'],
   ['runner/atlas', '完结门无限画布工作台：项目看板、确定性工作流、一键补齐依赖与 DSH 引用胶囊联动'],
   ['runner/atlas-fixtures.mjs', '工作台全栈测绘与实时刷新自检夹具'],
   ['runner/dsh', 'DeepSeek Harness Web 原生插件包装配、工作流依赖隔离补齐与确定性工作流引擎'],
@@ -76,6 +78,8 @@ export const PUBLIC_PAYLOAD = [
   ['tests/stage13-python-first-class.test.mjs', 'Python 一等公民：杜绝 0 文件假 PASS、ast-stub 类型注解与 __init__.py、Python 导入红线、默认治理流自动激活与 init 探测单测'],
   ['tests/stage14-explore-track-promote.test.mjs', 'OpenSpec 双轨探索态（track=explore）、TTL 过期检测、交付隔离与 contract promote 晋升冻结闭环单测'],
   ['tests/stage15-exclusive-resource-scheduling.test.mjs', 'Bazel/CTest/OpenHTF 契约执行画像、envPassthrough、preFlightPlug 与混合 Worktree/宿主机串行挂机调度单测'],
+  ['tests/stage16-self-debug-hardening.test.mjs', '全仓自检 36 项缺陷加固对抗回归套件（控制面安全/复杂度门禁/探索双轨与判定核/Python 与适配器/治理引擎）'],
+  ['tests/stage17-architecture-elegance.test.mjs', '六层严格单向无环金字塔、零孤儿 100% 覆盖、门面封装与变焦驾驶舱分层节奏回归单测'],
   ['tests/decisions-five-sections.test.mjs', '运行期 ADR 决策记录 INV-13 只增不改与 §2.5 五段结构门禁单测'],
   ['tests/cockpit-zoom-blindfold.test.mjs', '主控零魔法数字三级按需变焦驾驶舱 (brief / zoom) 与 1-Hop 单测推导测试'],
   ['tests/preset-real-tools-e2e.mjs', '云端缓存真实外部工具链与 PostgreSQL 16 端到端演练运行器'],
@@ -91,6 +95,7 @@ export const PUBLIC_PAYLOAD = [
   ['skill/check-doc-budgets.mjs', '门禁：AGENTS.md 字节/行数预算与反废话 Slop Checklist 校验'],
   ['skill/preflight-subagent.mjs', '门禁：子代理工作树启动健康探针与 1 秒失联熔断守卫'],
   ['skill/check-brick-liveness.mjs', '门禁：工具 3 批硬淘汰制'],
+  ['skill/check-brick-observations.mjs', '门禁：工具观测断言器（将适配器 observation.json 判成红/绿）'],
   ['skill/check-commit-hygiene.mjs', '门禁：四维结构化提交预算、认知复杂度、逐 diff 反作弊与反空壳拦截'],
   ['skill/check-module-integrity.mjs', '门禁：零依赖跨文件 ESM 导出绑定、大小写路径与幽灵依赖校验'],
   ['skill/install-hooks.mjs', '辅助：一键部署 .githooks/pre-commit 自动提交前硬拦截'],
@@ -331,7 +336,7 @@ export function buildPublicBundle(rootDir, outDir, opts = {}) {
   if (existsSync(outCmdPath)) writeFileSync(outCmdPath, readFileSync(outCmdPath, 'utf8').replace(/\r?\n/g, '\r\n'), 'utf8');
   writeFileSync(join(outDir, 'VERSION'), pkgVersion + '\n', 'utf8');
   writeFileSync(join(outDir, 'LICENSE'), readFileSync(join(rootDir, 'LICENSE')));
-  writeFileSync(join(outDir, 'CHANGELOG.md'), `# Changelog\n\n## ${pkgVersion}\n\n- 面向零代码 Vibecoder 的一站式 Agent 代装与六道防撒谎真机验真门禁（\`node skill/verify-install.mjs --install\`）：自动排查裸机 Windows PowerShell 禁跑脚本策略、260 字符长路径与中文空格目录，全 Profile 自动挂载并输出 \`DG-INSTALL-OK-\` 防伪回执码。\n- 项目看板零魔法数字自适应分层（Newman-Girvan Louvain 模块度 $\\Delta Q > 0$）+ ELK 自底向上超节点全局整理 + 实时源汇点边界重连与零行话通俗中文标题。\n- 子代理毫秒级单文件微门禁（\`donegate lint-edit\`）、显式文件伴生子模块自动认领、跨文件锚点影响面雷达（\`donegate impact\`）与公开包同构干跑校验。\n- DSH 子智能体人机直聊双层只读隔离锁 + 共享依赖池 \`npm-cells/<id>/\` 独立工具舱。\n`, 'utf8');
+  writeFileSync(join(outDir, 'CHANGELOG.md'), `# Changelog\n\n## ${pkgVersion}\n\n- **严格单向无环分层架构与 100% 零复杂度超标**：剥离 L0 共享原语底座（\`runner/shared/\`）、纯化 L1 无头判定核（\`runner/core/\`）、独立 L5 变焦驾驶舱（\`runner/cockpit/\`）并将 DSH 编排拆分为 \`deps/\` · \`uiboard/\` · \`autopilot/\` · \`host/\` 四个高内聚子域；全仓 215 个 JS/TS 文件认知复杂度 100% ≤ 25，全跨层强制走公共门面且 10 条分层铁律 0 违规。\n- **变焦驾驶舱分层节奏升级**：\`donegate brief\` 展示无环 DAG 健康标、\`[L0]–[Ln]\` 分层徽章与 10 格容量水位条；\`donegate graph\` 输出分层 \`subgraph\` 金字塔 Mermaid 拓扑图。\n- **Python 一等公民 + OpenSpec 双轨探索态 + 独占资源混合挂机调度**：31 个外部确定性工具适配器（含 \`ruff\` / \`ty\` / \`complexipy\` / \`import-linter\` / \`pytest\`）、\`contract new --explore\` / \`contract promote\` 探索双轨，以及纯代码 Worktree 并行 + 桌面/硬件独占资源宿主机串行混合调度。\n- **36 项控制面安全与防伪加固**：本地控制面会话令牌与 Loopback Host/Origin 守卫、SSRF 代理防护、路径穿越阻断、门 5 多模型共识与 Held-Out 防篡改验真。\n- **零代码一站式安装验真与无限画布工作台**：\`node skill/verify-install.mjs --install\` 六道防撒谎真机验真回执、Louvain 自适应无限画布、DSH 子智能体人机直聊隔离锁与共享依赖池 \`npm-cells/<id>/\`。\n`, 'utf8');
   writeFileSync(join(outDir, 'README.md'), readFileSync(join(rootDir, 'docs', 'public-README.md'), 'utf8').replaceAll('{{VERSION}}', pkgVersion), 'utf8');
   writeFileSync(join(outDir, 'AGENTS.md'), readFileSync(join(rootDir, 'docs', 'public-AGENTS.md'), 'utf8').replaceAll('{{VERSION}}', pkgVersion), 'utf8');
 

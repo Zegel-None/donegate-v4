@@ -5,6 +5,7 @@
   "scope": [
     "runner/atlas/index.mjs",
     "runner/atlas/contract.mjs",
+    "runner/atlas/dashboard.mjs",
     "runner/atlas/assemble-atlas.mjs",
     "runner/atlas/hydrate-workbench.mjs",
     "runner/atlas/modularity-hierarchy.mjs",
@@ -13,7 +14,7 @@
     "runner/atlas/scan-branches.mjs",
     "runner/atlas/scan-entries.mjs",
     "runner/atlas/scan-graph.mjs",
-    "runner/atlas/serve-atlas.mjs",
+    "runner/atlas/live-port.mjs",
     "runner/atlas/ui-shell.mjs",
     "runner/atlas/ui-views.mjs",
     "runner/atlas/wb-dsh-bridge.mjs",
@@ -26,9 +27,11 @@
   "owner": "业主",
   "provisional": true,
   "dependsOn": [
+    "shared-primitives",
     "verdict-core",
-    "dsh-orchestrator",
-    "gate-tooling",
+    "shared-deps-pool",
+    "uiboard-studio",
+    "governance-autopilot",
     "atlas-canvas"
   ],
   "skipReason": "前端无限画布工作台独立子域，可在不依赖外部 CLI 工具链的环境下单独验证",
@@ -52,7 +55,7 @@
         "atlas-workbench",
         "atlas-canvas",
         "verdict-core",
-        "dsh-orchestrator"
+        "governance-autopilot"
       ],
       "servesSuccessCriterion": "判定核能用一条命令从盘上材料现算这一轮的结论。",
       "breakPatch": {
@@ -77,7 +80,7 @@
       ],
       "servesSuccessCriterion": "判定核能用一条命令从盘上材料现算这一轮的结论。",
       "breakPatch": {
-        "file": "runner/atlas/serve-atlas.mjs",
+        "file": "runner/atlas/live-port.mjs",
         "from": "return 41200 + (parseInt(hex, 16) % 7000);",
         "to": "return -1;"
       }

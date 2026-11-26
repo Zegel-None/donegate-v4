@@ -1,6 +1,6 @@
 // 工具观测断言器：把适配器层挖出来的 observation.json 判成红或绿。
 //
-// 为什么需要它：适配器按 adr/002 只许产声明、不许产结论；于是「这份观测到底合不合格」必须由另一处判。
+// 为什么需要它：适配器按「只产声明、不产结论」协议运行；于是「这份观测到底合不合格」必须由另一处判。
 // 在它出现之前，18 个工具的声明全部没人认领（checkedBy 指向不存在的 c01），三项门禁全绿而 0 条判据，
 // 直到手动跑 --claim 才暴露。这个脚本就是「认领」的落点：一条义务 = 一条带 id 的断言。
 //
@@ -120,6 +120,91 @@ export const RULES = {
       if (typeof o.errors !== 'number') return { ok: false, detail: 'observation 缺 errors 数字（结构不对）' };
       if (o.errors > BIOME_ERRORS_MAX) return { ok: false, detail: `biome error 从基线 ${BIOME_ERRORS_MAX} 涨到 ${o.errors}（涉及 ${o.filesWithDiagnostics} 个文件）——不许调 linter 配置或加豁免来压它` };
       return { ok: true, detail: `errors=${o.errors}（≤ 基线 ${BIOME_ERRORS_MAX}；warnings=${o.warnings} 仅作建议）` };
+    }
+  },
+  'ruff-no-violations': {
+    tool: 'ruff',
+    why: 'Python 语法错误、未定义符号 (F821) 与高危静态违规不得带进主干',
+    check: (o) => {
+      if (typeof o.violationCount !== 'number') return { ok: false, detail: 'observation 缺 violationCount 数字（结构不对）' };
+      const syn = Number(o.syntaxErrorCount || 0);
+      const undef = Number(o.undefinedNameCount || 0);
+      if (o.violationCount > 0 || syn > 0 || undef > 0) {
+        return { ok: false, detail: `ruff 检出违规 ${o.violationCount} 条（语法错误 ${syn}、未定义符号 ${undef}）` };
+      }
+      return { ok: true, detail: 'ruff 零违规通过' };
+    }
+  },
+  'complexipy-under-cap': {
+    tool: 'complexipy',
+    why: 'Python 单函数认知复杂度不得超过上限，防止高耦合函数持续腐化',
+    check: (o) => {
+      if (typeof o.overThresholdCount !== 'number') return { ok: false, detail: 'observation 缺 overThresholdCount 数字（结构不对）' };
+      let cap = Number(o.maxAllowed ?? 25);
+      if (process.env.DG_NODE_CONFIG) {
+        try {
+          const cfg = JSON.parse(process.env.DG_NODE_CONFIG);
+          if (Number.isFinite(Number(cfg?.maxComplexity)) && Number(cfg.maxComplexity) >= 0) cap = Number(cfg.maxComplexity);
+        } catch (err) { void err; }
+      }
+      const maxCx = Number(o.maxComplexity || 0);
+      if (o.overThresholdCount > 0 || maxCx > cap) {
+        return { ok: false, detail: `complexipy 检出 ${o.overThresholdCount} 个函数超过上限 ${cap}（最高复杂度 ${maxCx}）` };
+      }
+      return { ok: true, detail: `analyzed=${o.functionsAnalyzed || 0}, max=${maxCx} ≤ ${cap}` };
+    }
+  },
+  'pyright-no-errors': {
+    tool: 'pyright',
+    why: 'Python 跨文件参数失配与不存在属性调用属于真运行期崩溃风险',
+    check: (o) => {
+      if (typeof o.errorCount !== 'number') return { ok: false, detail: 'observation 缺 errorCount 数字（结构不对）' };
+      return o.errorCount === 0
+        ? { ok: true, detail: `pyright errorCount=0（warnings=${o.warningCount || 0}）` }
+        : { ok: false, detail: `pyright 检出 ${o.errorCount} 条类型错误` };
+    }
+  },
+  'ty-no-errors': {
+    tool: 'ty',
+    why: 'Astral ty 检出的类型错误属于静态契约失配，不得带进主干',
+    check: (o) => {
+      if (typeof o.errorCount !== 'number') return { ok: false, detail: 'observation 缺 errorCount 数字（结构不对）' };
+      return o.errorCount === 0
+        ? { ok: true, detail: `ty errorCount=0（warnings=${o.warningCount || 0}）` }
+        : { ok: false, detail: `ty 检出 ${o.errorCount} 条类型错误` };
+    }
+  },
+  'pytest-all-pass': {
+    tool: 'pytest',
+    why: 'Python 单元与集成测试必须全绿，任何失败或收集错误均阻断交付',
+    check: (o) => {
+      if (typeof o.failedCount !== 'number' || typeof o.errorCount !== 'number') {
+        return { ok: false, detail: 'observation 缺 failedCount / errorCount 数字（结构不对）' };
+      }
+      if (o.failedCount > 0 || o.errorCount > 0) {
+        return { ok: false, detail: `pytest 失败 ${o.failedCount} 项、错误 ${o.errorCount} 项（通过 ${o.passedCount || 0}）` };
+      }
+      return { ok: true, detail: `pytest 全绿（passed=${o.passedCount || 0}, skipped=${o.skippedCount || 0}）` };
+    }
+  },
+  'import-linter-no-broken-contracts': {
+    tool: 'import-linter',
+    why: 'Python 架构分层契约违例表示模块边界已被跨层击穿',
+    check: (o) => {
+      if (typeof o.brokenContractCount !== 'number') return { ok: false, detail: 'observation 缺 brokenContractCount 数字（结构不对）' };
+      return o.brokenContractCount === 0
+        ? { ok: true, detail: `import-linter 遵守 ${o.keptContractCount || 0} 条契约，0 条违规` }
+        : { ok: false, detail: `import-linter 检出 ${o.brokenContractCount} 条架构边界契约违规` };
+    }
+  },
+  'fuck-u-code-no-hot-files': {
+    tool: 'fuck-u-code',
+    why: '高复杂度热点文件需先拆分再交付',
+    check: (o) => {
+      const hotCount = Array.isArray(o.hotFiles) ? o.hotFiles.length : Number(o.hotFileCount || 0);
+      return hotCount === 0
+        ? { ok: true, detail: 'fuck-u-code 零高复杂度热点文件' }
+        : { ok: false, detail: `fuck-u-code 检出 ${hotCount} 个高复杂度热点文件` };
     }
   }
 };

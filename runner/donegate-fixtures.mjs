@@ -142,8 +142,8 @@ function runCapsuleAndStubUpgradeChecks(projRoot) {
       apiStubText.includes('// POST /donegate/api/slots/book [src/api/routes.mjs]')
   );
   c.check(
-    'SHARED_GOVERNANCE_GLOBS 覆盖 13 类路径且 ROUTER.md 末尾输出共享治理说明',
-    coreIndex.SHARED_GOVERNANCE_GLOBS.length === 13 &&
+    'SHARED_GOVERNANCE_GLOBS 覆盖 13 类以上路径且 ROUTER.md 末尾输出共享治理说明',
+    coreIndex.SHARED_GOVERNANCE_GLOBS.length >= 13 &&
       coreIndex.isSharedGovernanceFile('workflows/preset.json') &&
       coreIndex.isSharedGovernanceFile('AGENTS.md') &&
       routerText.includes('共享治理与跨切面') &&

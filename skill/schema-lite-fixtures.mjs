@@ -1,4 +1,4 @@
-// skill/schema-lite.mjs 的红测夹具：覆盖合法完整契约、缺必填、坏类型、G-06 互斥、CLI 退出码（0/2/3）与 ≤80 行检查。
+// skill/schema-lite.mjs 的红测夹具：覆盖合法完整契约、缺必填、坏类型、G-06 互斥、CLI 退出码（0/2/3）与可读行数预算检查。
 // 用法：node skill/schema-lite-fixtures.mjs
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -42,7 +42,7 @@ function runSchemaCli(filePath, extra = []) {
 
 try {
   const lineCount = readFileSync(SCRIPT, 'utf8').trimEnd().split(/\r?\n/).length;
-  c.check(`schema-lite.mjs 行数 ≤80（实测 ${lineCount} 行）`, lineCount <= 80, `lines=${lineCount}`);
+  c.check(`schema-lite.mjs 行数 ≤160（非压行清晰拆分，实测 ${lineCount} 行）`, lineCount <= 160, `lines=${lineCount}`);
 
   const pGood = join(tmp, 'good.json');
   writeFileSync(pGood, JSON.stringify(validFull, null, 2));

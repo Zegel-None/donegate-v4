@@ -42,6 +42,133 @@ function readContractsIndex(root) {
   return map;
 }
 
+function capAuditCardPorts(tool, card, fails) {
+  if (!card || typeof card !== 'object') {
+    fails.push(`${tool}: card 必须是对象`);
+    return;
+  }
+  for (const side of ['inputs', 'outputs']) {
+    if (card[side] === undefined) continue;
+    if (!Array.isArray(card[side])) {
+      fails.push(`${tool}: card.${side} 必须是数组`);
+      continue;
+    }
+    for (const p of card[side]) {
+      if (!p || !p.id || !p.name || !PORT_TYPES.has(p.type)) {
+        fails.push(`${tool}: card.${side} 端口需含合法 id/name/type`);
+      }
+    }
+  }
+}
+
+function capAuditHeader(a, doc, fails) {
+  if (doc.tool !== a.tool) fails.push(`${a.tool}: 清单 tool=${doc.tool} 与目录/注册表不一致`);
+  if (doc.registryId !== a.id) fails.push(`${a.tool}: 清单 registryId=${doc.registryId} 与注册表 ${a.id} 不一致`);
+  if (!Array.isArray(doc.observables) || doc.observables.length === 0) {
+    fails.push(`${a.tool}: observables 必须是非空数组`);
+    return false;
+  }
+  if (!Array.isArray(doc.blindSpots)) fails.push(`${a.tool}: blindSpots 必须是数组`);
+  if (!Array.isArray(doc.requiresProject)) fails.push(`${a.tool}: requiresProject 必须是数组`);
+  if (doc.archetype !== undefined && (typeof doc.archetype !== 'string' || !doc.archetype.trim())) {
+    fails.push(`${a.tool}: archetype 必须是非空字符串`);
+  }
+  if (doc.card !== undefined) capAuditCardPorts(a.tool, doc.card, fails);
+  return true;
+}
+
+function capAuditObservableAssertable(at, assertableAs, fails) {
+  if (!Array.isArray(assertableAs) || assertableAs.length === 0) {
+    fails.push(`${at} assertableAs 必须非空`);
+    return;
+  }
+  for (const x of assertableAs) {
+    if (!ASSERTABLE.has(x)) fails.push(`${at} assertableAs 含未知取值：${x}`);
+  }
+}
+
+function capAuditObservable(tool, disposition, o, idx, fails) {
+  const at = `${tool}.observables[${idx}]`;
+  if (!o || typeof o !== 'object') {
+    fails.push(`${at} 不是对象`);
+    return;
+  }
+  if (typeof o.id !== 'string' || !o.id.trim()) fails.push(`${at} 缺 id`);
+  if (typeof o.from !== 'string' || !o.from.trim()) fails.push(`${at} 缺 from（观测来源字段）`);
+  if (!KINDS.has(o.kind)) fails.push(`${at} kind 非法：${o.kind}`);
+  capAuditObservableAssertable(at, o.assertableAs, fails);
+  if (typeof o.wired !== 'boolean') fails.push(`${at} 缺 wired 布尔`);
+  if (o.wired === false && (typeof o.reason !== 'string' || !o.reason.trim())) {
+    fails.push(`${at} 标了 wired=false 却没写 reason（不接的理由不许留空）`);
+  }
+  if (o.wired === true && disposition && disposition.state !== 'wired') {
+    fails.push(`${at} 标了 wired=true，但整个工具的 disposition 是 ${disposition.state}（自相矛盾）`);
+  }
+}
+
+function capAuditWiredObligationRef(tool, ref, regRefs, contracts, fails) {
+  if (typeof ref !== 'string' || !ref.trim()) {
+    fails.push(`${tool}: obligation 含非法条目 ${JSON.stringify(ref)}`);
+    return;
+  }
+  if (!regRefs.includes(ref)) fails.push(`${tool}: 清单 obligation ${ref} 与注册表 checkedBy 不一致`);
+  if (!contracts) {
+    fails.push(`${tool}: 本仓没有 contracts/，无法确认 obligation 真实存在`);
+    return;
+  }
+  const [cid, oid] = ref.split('/');
+  const obs = contracts.get(cid);
+  if (!obs) fails.push(`${tool}: obligation ${ref} 指向的契约不存在：${cid}`);
+  else if (!obs.has(oid)) fails.push(`${tool}: 契约 ${cid} 里没有判据 ${oid}`);
+}
+
+function capAuditWiredDisposition(a, d, anyWiredObs, contracts, fails) {
+  if (!anyWiredObs) fails.push(`${a.tool}: disposition=wired 但没有任何 wired 观测`);
+  // 一个工具可能替多条判据作证（如 codegraph 同时管环与影响面），所以 obligation 允许字符串或数组
+  const obRefs = Array.isArray(d.obligation) ? d.obligation : (typeof d.obligation === 'string' ? [d.obligation] : []);
+  if (obRefs.length === 0) fails.push(`${a.tool}: disposition=wired 缺 obligation`);
+  const regRefs = Array.isArray(a.checkedBy) ? a.checkedBy : [a.checkedBy];
+  for (const ref of obRefs) capAuditWiredObligationRef(a.tool, ref, regRefs, contracts, fails);
+  for (const ref of regRefs) {
+    if (!obRefs.includes(ref)) fails.push(`${a.tool}: 注册表 checkedBy 里的 ${ref} 没写进能力清单`);
+  }
+}
+
+function capAuditSingleAdapter(a, bricksDir, contracts, advisoryIds, fails) {
+  if (!a || !a.tool) {
+    fails.push('注册表存在缺 tool 的条目');
+    return null;
+  }
+  const p = join(bricksDir, a.tool, 'capabilities.json');
+  if (!existsSync(p)) {
+    fails.push(`缺能力清单：bricks/${a.tool}/capabilities.json`);
+    return null;
+  }
+  const r = readJsonStrict(p);
+  if (!r.ok || !r.value) {
+    fails.push(`bricks/${a.tool}/capabilities.json 读不出或损坏`);
+    return null;
+  }
+  const doc = r.value;
+  if (!capAuditHeader(a, doc, fails)) return null;
+  for (const [i, o] of doc.observables.entries()) capAuditObservable(a.tool, doc.disposition, o, i, fails);
+
+  const anyWiredObs = doc.observables.some((o) => o && o.wired === true);
+  const d = doc.disposition || {};
+  if (d.state === 'wired') {
+    capAuditWiredDisposition(a, d, anyWiredObs, contracts, fails);
+    return 'wired';
+  }
+  if (d.state === 'advisory') {
+    if (anyWiredObs) fails.push(`${a.tool}: disposition=advisory 但有 wired 观测（自相矛盾）`);
+    if (typeof d.reason !== 'string' || !d.reason.trim()) fails.push(`${a.tool}: disposition=advisory 缺 reason`);
+    if (!advisoryIds.has(a.id)) fails.push(`${a.tool}: disposition=advisory 但不在 wiring-baseline.advisory 里（两处必须同源）`);
+    return 'advisory';
+  }
+  fails.push(`${a.tool}: disposition.state 必须是 wired 或 advisory，实际 ${JSON.stringify(d.state)}`);
+  return null;
+}
+
 export function auditCapabilities(root) {
   const fails = [];
   const regRes = readJsonStrict(join(root, 'adapters.registry.json'));
@@ -65,82 +192,9 @@ export function auditCapabilities(root) {
   let wiredBricks = 0;
   let advisoryBricks = 0;
   for (const a of adapters) {
-    if (!a || !a.tool) { fails.push('注册表存在缺 tool 的条目'); continue; }
-    const p = join(bricksDir, a.tool, 'capabilities.json');
-    if (!existsSync(p)) { fails.push(`缺能力清单：bricks/${a.tool}/capabilities.json`); continue; }
-    const r = readJsonStrict(p);
-    if (!r.ok || !r.value) { fails.push(`bricks/${a.tool}/capabilities.json 读不出或损坏`); continue; }
-    const doc = r.value;
-
-    if (doc.tool !== a.tool) fails.push(`${a.tool}: 清单 tool=${doc.tool} 与目录/注册表不一致`);
-    if (doc.registryId !== a.id) fails.push(`${a.tool}: 清单 registryId=${doc.registryId} 与注册表 ${a.id} 不一致`);
-    if (!Array.isArray(doc.observables) || doc.observables.length === 0) { fails.push(`${a.tool}: observables 必须是非空数组`); continue; }
-    if (!Array.isArray(doc.blindSpots)) fails.push(`${a.tool}: blindSpots 必须是数组`);
-    if (!Array.isArray(doc.requiresProject)) fails.push(`${a.tool}: requiresProject 必须是数组`);
-    if (doc.archetype !== undefined && (typeof doc.archetype !== 'string' || !doc.archetype.trim())) fails.push(`${a.tool}: archetype 必须是非空字符串`);
-    if (doc.card !== undefined) {
-      if (!doc.card || typeof doc.card !== 'object') fails.push(`${a.tool}: card 必须是对象`);
-      else {
-        for (const side of ['inputs', 'outputs']) {
-          if (doc.card[side] !== undefined) {
-            if (!Array.isArray(doc.card[side])) fails.push(`${a.tool}: card.${side} 必须是数组`);
-            else for (const p of doc.card[side]) {
-              if (!p || !p.id || !p.name || !PORT_TYPES.has(p.type)) fails.push(`${a.tool}: card.${side} 端口需含合法 id/name/type`);
-            }
-          }
-        }
-      }
-    }
-
-    for (const [i, o] of doc.observables.entries()) {
-      const at = `${a.tool}.observables[${i}]`;
-      if (!o || typeof o !== 'object') { fails.push(`${at} 不是对象`); continue; }
-      if (typeof o.id !== 'string' || !o.id.trim()) fails.push(`${at} 缺 id`);
-      if (typeof o.from !== 'string' || !o.from.trim()) fails.push(`${at} 缺 from（观测来源字段）`);
-      if (!KINDS.has(o.kind)) fails.push(`${at} kind 非法：${o.kind}`);
-      if (!Array.isArray(o.assertableAs) || o.assertableAs.length === 0) fails.push(`${at} assertableAs 必须非空`);
-      else for (const x of o.assertableAs) if (!ASSERTABLE.has(x)) fails.push(`${at} assertableAs 含未知取值：${x}`);
-      if (typeof o.wired !== 'boolean') fails.push(`${at} 缺 wired 布尔`);
-      if (o.wired === false && (typeof o.reason !== 'string' || !o.reason.trim())) {
-        fails.push(`${at} 标了 wired=false 却没写 reason（不接的理由不许留空）`);
-      }
-      if (o.wired === true && doc.disposition && doc.disposition.state !== 'wired') {
-        fails.push(`${at} 标了 wired=true，但整个工具的 disposition 是 ${doc.disposition.state}（自相矛盾）`);
-      }
-    }
-
-    const anyWiredObs = doc.observables.some((o) => o && o.wired === true);
-    const d = doc.disposition || {};
-    if (d.state === 'wired') {
-      wiredBricks++;
-      if (!anyWiredObs) fails.push(`${a.tool}: disposition=wired 但没有任何 wired 观测`);
-      // 一个工具可能替多条判据作证（如 codegraph 同时管环与影响面），所以 obligation 允许字符串或数组
-      const obRefs = Array.isArray(d.obligation) ? d.obligation : (typeof d.obligation === 'string' ? [d.obligation] : []);
-      if (obRefs.length === 0) fails.push(`${a.tool}: disposition=wired 缺 obligation`);
-      const regRefs = Array.isArray(a.checkedBy) ? a.checkedBy : [a.checkedBy];
-      for (const ref of obRefs) {
-        if (typeof ref !== 'string' || !ref.trim()) { fails.push(`${a.tool}: obligation 含非法条目 ${JSON.stringify(ref)}`); continue; }
-        if (!regRefs.includes(ref)) fails.push(`${a.tool}: 清单 obligation ${ref} 与注册表 checkedBy 不一致`);
-        if (contracts) {
-          const [cid, oid] = ref.split('/');
-          const obs = contracts.get(cid);
-          if (!obs) fails.push(`${a.tool}: obligation ${ref} 指向的契约不存在：${cid}`);
-          else if (!obs.has(oid)) fails.push(`${a.tool}: 契约 ${cid} 里没有判据 ${oid}`);
-        } else {
-          fails.push(`${a.tool}: 本仓没有 contracts/，无法确认 obligation 真实存在`);
-        }
-      }
-      for (const ref of regRefs) {
-        if (!obRefs.includes(ref)) fails.push(`${a.tool}: 注册表 checkedBy 里的 ${ref} 没写进能力清单`);
-      }
-    } else if (d.state === 'advisory') {
-      advisoryBricks++;
-      if (anyWiredObs) fails.push(`${a.tool}: disposition=advisory 但有 wired 观测（自相矛盾）`);
-      if (typeof d.reason !== 'string' || !d.reason.trim()) fails.push(`${a.tool}: disposition=advisory 缺 reason`);
-      if (!advisoryIds.has(a.id)) fails.push(`${a.tool}: disposition=advisory 但不在 wiring-baseline.advisory 里（两处必须同源）`);
-    } else {
-      fails.push(`${a.tool}: disposition.state 必须是 wired 或 advisory，实际 ${JSON.stringify(d.state)}`);
-    }
+    const kind = capAuditSingleAdapter(a, bricksDir, contracts, advisoryIds, fails);
+    if (kind === 'wired') wiredBricks++;
+    else if (kind === 'advisory') advisoryBricks++;
   }
 
   const exitCode = fails.length ? 1 : 0;

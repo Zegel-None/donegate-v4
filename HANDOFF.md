@@ -18,7 +18,7 @@ Upstream: GitHub 双仓唯一同步主线（私有母仓 `Zegel-None/donegate-v4
 2. 补齐了本仓八个契约（共 28 条判据，全部保持 `provisional: true` 待业主签字）的 `正常/边界/异常` 三类输入覆盖、`spansContracts` 与 `breakPatch`，并在 `decisions/` 新增记录写入当前 `INTENT.md` 与 `CONSTRAINTS.md` 哈希；
 3. 修正了 `ledger.json` 中 11 块未接线 `advisory` 工具的 `actionsChanged: 0` 淘汰记账，补齐了 18 套适配器负样本夹具的「退出码 + `stderr` 原因」双重断言，新增 `skill/check-ai-habits.mjs` 六项硬门禁与 `skill/verify-install.mjs` 裸机安装验真回执门禁并入自检（现共 30 项全绿）。
 
-**注意（净仓读数口径）**：因 `.donegate/` 运行痕迹不入版本库，任何刚克隆或刚清理过的干净仓库在重跑采证前，`donegate status` 现算读数必然是 **「本轮 28 项：通过 0、未通过 0、未验证 28、过期 0、无法判断 0、不稳定 0」**，`donegate gaps` 为 **36 条**（28 条 `unverified` + 8 条 `orphan-contract`）。
+**注意（净仓读数口径）**：因 `.donegate/` 运行痕迹不入版本库，任何刚克隆或刚清理过的干净仓库在重跑采证前，`donegate status` 现算读数必然是 **「本轮 33 项：通过 0、未通过 0、未验证 33、过期 0、无法判断 0、不稳定 0」**，`donegate gaps` 为 **46 条**（33 条 `unverified` + 13 条 `orphan-contract`）。
 
 ## Decisions made (with rationale)
 
@@ -37,7 +37,7 @@ Upstream: GitHub 双仓唯一同步主线（私有母仓 `Zegel-None/donegate-v4
 | 项 | 数值 |
 |---|---|
 | 技能目录 | 3 个（`donegate`、`donegate-judge`、`donegate-forge`） |
-| 本仓契约 | 8 个、共 28 条判据（全部 `provisional: true` 未冻结，三类输入与 `breakPatch` 已备齐） |
+| 本仓契约 | 13 个、共 33 条判据（六层单向无环金字塔，全部 `provisional: true` 未冻结，三类输入与 `breakPatch` 已备齐） |
 | 外部工具 | 26 块（硬底线判据接线 7 块 + 预置十阶段开发流与即时派生实跑接线 9 块、advisory 10 块） |
 | 门禁脚本 | 24 个 `skill/check-*.mjs` + 1 个 `skill/verify-install.mjs` + 3 个 `tools/*.mjs` |
 | 提交前自检 | **30 项**（`node skill/check-escapes.mjs --self-check` 全绿） |
@@ -66,12 +66,12 @@ node skill/check-escapes.mjs --self-check --project .         # 期望 PASS，�
 node runner/self-test.mjs                                     # 期望 11/11 符合预期
 node runner/donegate-fixtures.mjs                             # 期望十二条命令端到端 PASS
 node skill/check-declarations.mjs --verify-adapters --offline # 期望 26 套离线必红夹具与 run-stage 反例全过
-node runner/donegate.mjs status                               # 净仓期望「本轮 28 项：通过 0、未通过 0、未验证 28」
-node runner/donegate.mjs gaps                                 # 净仓期望「共 36 条」（28 条未验证 + 8 条孤儿契约）
+node runner/donegate.mjs status                               # 净仓期望「本轮 33 项：通过 0、未通过 0、未验证 33」
+node runner/donegate.mjs gaps                                 # 净仓期望「共 46 条」（33 条未验证 + 13 条孤儿契约）
 node skill/gen-feature-overview.mjs --check                   # 期望 RESULT: PASS
 ```
 
-Expected: 上面每条命令退出码均为 `0`，且净仓 `status`（28 项未验证）与 `gaps`（36 条）读数完全一致。
+Expected: 上面每条命令退出码均为 `0`，且净仓 `status`（33 项未验证）与 `gaps`（46 条）读数完全一致。
 
 ## Next steps
 

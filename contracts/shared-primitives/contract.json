@@ -1,0 +1,72 @@
+{
+  "id": "shared-primitives",
+  "title": "L0 零依赖基础原语、静态度量与即时微门禁底座",
+  "why": "全仓所有上层模块（判定核、依赖池、工作台、编排与自检）共享的零上游依赖纯叶原语；独立成 L0 底座卡后彻底消除 gate-tooling 与 verdict-core / atlas / dsh 之间的反向循环依赖。",
+  "scope": [
+    "runner/shared/",
+    "skill/io.mjs",
+    "skill/hash.mjs",
+    "skill/fs-walk.mjs",
+    "skill/assert.mjs",
+    "skill/schema-lite.mjs",
+    "skill/cognitive-complexity.mjs",
+    "skill/commit-hygiene-metrics.mjs",
+    "skill/check-declarations.mjs",
+    "skill/check-stage.mjs",
+    "skill/install-hooks.mjs",
+    "skill/check-terminology.mjs",
+    "skill/check-decisions.mjs",
+    "skill/lint-edit.mjs",
+    "skill/preflight-subagent.mjs"
+  ],
+  "owner": "业主",
+  "provisional": true,
+  "dependsOn": [],
+  "skipReason": "全仓 L0 纯叶底座（零上游依赖），优先校验",
+  "obligations": [
+    {
+      "id": "primitives-lint-edit-red",
+      "kind": "command",
+      "command": "node skill/lint-edit.mjs --red-self-test",
+      "expect": {
+        "exitCode": 0
+      },
+      "required": true,
+      "claim": "单文件编辑即时护栏在语法、复杂度、压行、术语与跨文件接线正负样本上精准裁决",
+      "observable": "退出码 0，正负样本全绿",
+      "scope": "覆盖 L0 复杂度度量、术语归一化与单文件微门禁核心原语",
+      "inputClasses": [
+        "正常",
+        "异常"
+      ],
+      "servesSuccessCriterion": "每批改动收尾时，全套自检能从零跑通并把读数贴出来。",
+      "breakPatch": {
+        "file": "skill/lint-edit.mjs",
+        "from": "return bad === 0 ? 0 : 1;",
+        "to": "return 1;"
+      }
+    },
+    {
+      "id": "primitives-preflight-red",
+      "kind": "command",
+      "command": "node skill/preflight-subagent.mjs --red-self-test",
+      "expect": {
+        "exitCode": 0
+      },
+      "required": true,
+      "claim": "子代理工作树健康探针在健康树放行、失效目录与越界分支退 78 熔断",
+      "observable": "退出码 0，stdout 含全部探针断言通过",
+      "scope": "覆盖工作树租约与失联熔断边界",
+      "inputClasses": [
+        "边界",
+        "异常"
+      ],
+      "servesSuccessCriterion": "每批改动收尾时，全套自检能从零跑通并把读数贴出来。",
+      "breakPatch": {
+        "file": "skill/preflight-subagent.mjs",
+        "from": "export const EXIT_WORKTREE_EXPIRED = 78;",
+        "to": "export const EXIT_WORKTREE_EXPIRED = 0;"
+      }
+    }
+  ]
+}

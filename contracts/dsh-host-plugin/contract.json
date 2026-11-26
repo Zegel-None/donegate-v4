@@ -1,0 +1,55 @@
+{
+  "id": "dsh-host-plugin",
+  "title": "L5 DSH Web 宿主路由、本地控制面鉴权与插件包装配",
+  "why": "作为 DeepSeek Harness 宿主机插件壳层，对外提供控制面安全守卫、HTTP 子路由聚合、客户端脚本注入与插件包构建安装；严格位于 L5 顶层，零被下层反向引用。",
+  "scope": [
+    "runner/dsh/host/",
+    "runner/dsh/index.mjs",
+    "runner/dsh/contract.mjs",
+    "runner/dsh-fixtures.mjs",
+    "runner/dsh/fixtures-autopilot-sandbox.mjs",
+    "runner/dsh/fixtures-campaign-jit.mjs"
+  ],
+  "owner": "业主",
+  "provisional": true,
+  "dependsOn": [
+    "shared-primitives",
+    "verdict-core",
+    "shared-deps-pool",
+    "uiboard-studio",
+    "governance-autopilot",
+    "atlas-workbench"
+  ],
+  "skipReason": "L5 DSH 宿主插件壳层，支持离线路由与插件包端到端验真",
+  "obligations": [
+    {
+      "id": "dsh-host-plugin-e2e",
+      "kind": "command",
+      "command": "node runner/dsh-fixtures.mjs",
+      "expect": {
+        "exitCode": 0
+      },
+      "required": true,
+      "claim": "DSH 宿主插件包装配、子路由鉴权、客户端插槽与全链路夹具端到端全绿",
+      "observable": "退出码 0，stdout 含「RESULT: PASS DSH Web 插件与 Windows 跨平台全套 10 项端到端断言通过」",
+      "scope": "覆盖 DSH 宿主路由与插件包构建，不依赖外网下载",
+      "inputClasses": [
+        "正常",
+        "边界",
+        "异常"
+      ],
+      "spansContracts": [
+        "dsh-host-plugin",
+        "governance-autopilot",
+        "atlas-workbench",
+        "verdict-core"
+      ],
+      "servesSuccessCriterion": "判定核能用一条命令从盘上材料现算这一轮的结论。",
+      "breakPatch": {
+        "file": "runner/dsh/host/host-routes.mjs",
+        "from": "export function createDoneGateWebRouteHandler(",
+        "to": "export function createDoneGateWebRouteHandler_broken("
+      }
+    }
+  ]
+}

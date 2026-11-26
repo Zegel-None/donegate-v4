@@ -10,15 +10,7 @@ import {
   mutateUiLayoutBlocks, provisionUiBoardDeps, readUiToolchainStatus,
   renderPrototypeHtml, runUiAgentSelfPlayCheck
 } from './ui-board-engine.mjs';
-
-function sendJson(res, status, payload) {
-  res.writeHead(status, {
-    'Content-Type': 'application/json; charset=utf-8',
-    'Cache-Control': 'no-store',
-    'X-Content-Type-Options': 'nosniff'
-  });
-  res.end(JSON.stringify(payload));
-}
+import { sendJson } from './http-utils.mjs';
 
 function injectBridgeIntoHtml(rawHtml) {
   const tag = '<script src="/donegate/api/uiboard/bridge.js"></script>';

@@ -64,6 +64,7 @@ export const PUBLIC_PAYLOAD = [
   ['tests/stage4-preflight-protocol.test.mjs', '子代理工作树失联 1 秒熔断守卫与派工协议对齐单测'],
   ['tests/stage5-doc-budgets-remediation.test.mjs', '文档词数预算、Slop Checklist 与 lint-edit 修复配方单测'],
   ['tests/stage6-heldout-confession.test.mjs', 'Base-Branch Held-Out 判据防篡改、ConfessionReport 自首单与 --compact 输出单测'],
+  ['tests/stage7-control-plane-routing.test.mjs', '本地控制面会话令牌/Host鉴权、环境变量清洗与自适应执行路由/2轮自愈熔断单测'],
   ['tests/decisions-five-sections.test.mjs', '运行期 ADR 决策记录 INV-13 只增不改与 §2.5 五段结构门禁单测'],
   ['tests/cockpit-zoom-blindfold.test.mjs', '主控零魔法数字三级按需变焦驾驶舱 (brief / zoom) 与 1-Hop 单测推导测试'],
   ['tests/preset-real-tools-e2e.mjs', '云端缓存真实外部工具链与 PostgreSQL 16 端到端演练运行器'],

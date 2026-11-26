@@ -75,6 +75,7 @@ export const PUBLIC_PAYLOAD = [
   ['tests/stage12-dsh-auth-and-install.test.mjs', 'DSH 插件多工作区共享 Token、Puck 嵌套鉴权、安全 workspace bundle 安装与治理面板 SSE 接线单测'],
   ['tests/stage13-python-first-class.test.mjs', 'Python 一等公民：杜绝 0 文件假 PASS、ast-stub 类型注解与 __init__.py、Python 导入红线、默认治理流自动激活与 init 探测单测'],
   ['tests/stage14-explore-track-promote.test.mjs', 'OpenSpec 双轨探索态（track=explore）、TTL 过期检测、交付隔离与 contract promote 晋升冻结闭环单测'],
+  ['tests/stage15-exclusive-resource-scheduling.test.mjs', 'Bazel/CTest/OpenHTF 契约执行画像、envPassthrough、preFlightPlug 与混合 Worktree/宿主机串行挂机调度单测'],
   ['tests/decisions-five-sections.test.mjs', '运行期 ADR 决策记录 INV-13 只增不改与 §2.5 五段结构门禁单测'],
   ['tests/cockpit-zoom-blindfold.test.mjs', '主控零魔法数字三级按需变焦驾驶舱 (brief / zoom) 与 1-Hop 单测推导测试'],
   ['tests/preset-real-tools-e2e.mjs', '云端缓存真实外部工具链与 PostgreSQL 16 端到端演练运行器'],

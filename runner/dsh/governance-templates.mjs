@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { readJsonStrict } from '../../skill/io.mjs';
-import { GOVERNANCE_OVERRIDES_REL } from '../core/governance-disclosure.mjs';
+import { GOVERNANCE_OVERRIDES_REL } from '../core/contract.mjs';
 import { wfcAssertHumanAuthority, wfcSaveProjectOverlay } from './workflow-compiler.mjs';
 
 export function gtResolveTemplatesDir(opts = {}) {

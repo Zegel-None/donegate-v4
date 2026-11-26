@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readJsonStrict } from '../../skill/io.mjs';
-import { gdCollectDisabledIntegrityRules, gdFormatIntegrityBannerMarkdown } from '../core/governance-disclosure.mjs';
+import { gdCollectDisabledIntegrityRules, gdFormatIntegrityBannerMarkdown } from '../core/contract.mjs';
 
 export const AUTOPILOT_STATES = Object.freeze({
   IDLE: 'IDLE',

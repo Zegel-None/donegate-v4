@@ -7,7 +7,7 @@ import { readJsonStrict } from '../../skill/io.mjs';
 import {
   GOVERNANCE_OVERRIDES_REL,
   gdFormatIntegrityBannerText
-} from '../core/governance-disclosure.mjs';
+} from '../core/contract.mjs';
 import { uleResolvePlaywrightModule } from './ui-live-evaluator.mjs';
 import { aosProbeOsSandbox } from './autopilot-os-sandbox.mjs';
 

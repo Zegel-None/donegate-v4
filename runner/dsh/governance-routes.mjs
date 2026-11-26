@@ -4,7 +4,7 @@ import { sendJson } from './http-utils.mjs';
 import {
   gdCollectDisabledIntegrityRules,
   gdFormatIntegrityBannerText
-} from '../core/governance-disclosure.mjs';
+} from '../core/contract.mjs';
 import {
   GOVERNANCE_SEAM_CATALOG,
   wfcCompileWorkflow,

@@ -18,7 +18,7 @@ const BOOLEAN_FLAGS = new Set([
   'tree', 'flow', 'signoff', 'allow-dirty', 'human-pass',
   'open', 'serve', 'skip-gates', 'force-batch', 'legacy', 'json', 'help', 'h',
   'router', 'router-only', 'freeze-stub', 'allow-stub-change', 'allow-cross-scope', 'skip-scope-check', 'receipt', 'node', 'stamp-lease',
-  'stubs', 'decisions', 'full', 'source', 'trace'
+  'stubs', 'decisions', 'full', 'source', 'trace', 'compact', 'fast-sample'
 ]);
 
 const HELP_TEXT = [
@@ -165,12 +165,17 @@ function dgCmdCheckOrTeeth(cmd, root, pos, flags) {
       contextWindow: flags['context-window'],
       utilization: flags.utilization,
       receipt: Boolean(flags.receipt),
+      heldOutDir: typeof flags['heldout-dir'] === 'string' ? flags['heldout-dir'] : undefined,
+      confession: typeof flags.confession === 'string' ? flags.confession : undefined,
       json: Boolean(flags.json)
     });
   }
   if (cmd === 'check') {
     return cmdCheck(root, {
       id: pos[1], criterion: flags.criterion,
+      base: typeof flags.base === 'string' ? flags.base : undefined,
+      heldOutDir: typeof flags['heldout-dir'] === 'string' ? flags['heldout-dir'] : undefined,
+      compact: Boolean(flags.compact), fastSample: Boolean(flags['fast-sample']),
       allowDirty: Boolean(flags['allow-dirty']), humanPass: Boolean(flags['human-pass']),
       skipGates: Boolean(flags['skip-gates'])
     });

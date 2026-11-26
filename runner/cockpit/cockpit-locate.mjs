@@ -1,11 +1,10 @@
 // 任务描述直达定位命令（FTS 种子 + 个性化 PageRank + token 预算打包，<= 350 行）
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  discoverHermeticGraph, estimateTokens, explainRank, isSharedGovernanceFile,
-  loadRankGraph, openCbmGraphHandle, personalizedPageRank, queryCbmFileExports, scoreSeeds
+  buildFileSkeleton, discoverHermeticGraph, estimateTokens, explainRank, isSharedGovernanceFile,
+  loadRankGraph, openCbmGraphHandle, personalizedPageRank, scoreSeeds
 } from '../core/index.mjs';
-import { extractFullHeaderComment } from './cockpit-index.mjs';
 import { resolveFileContractOwners } from './cockpit-source.mjs';
 
 const LOCATE_CONTRACT_CACHE = new Map();
@@ -53,25 +52,19 @@ function clResolveContractInfo(nodes, file) {
   return { ownerIds, contract };
 }
 
-function clReadHeaderSummary(rootDir, file) {
-  try {
-    const raw = readFileSync(join(rootDir, file), 'utf8');
-    const text = extractFullHeaderComment(raw).replace(/\s+/g, ' ').trim();
-    if (!text) return '源码模块';
-    return text.length > 80 ? `${text.slice(0, 79)}…` : text;
-  } catch (err) {
-    void err;
-    return '源码模块';
-  }
+function clResolveSkeletonBudget(budget) {
+  return budget <= 300 ? 50 : 80;
 }
 
-function clReadExportSummary(projectRoot, file) {
-  const syms = queryCbmFileExports(projectRoot, file).slice(0, 3);
-  if (syms.length === 0) return '无顶层导出函数';
-  return syms.map((s) => {
-    const full = `${s.name}${s.signature || '()'}`;
-    return full.length > 48 ? `${full.slice(0, 47)}…` : full;
-  }).join(' · ');
+function clFormatSkeletonLine(line) {
+  const m = line.match(/^… \(已省略 (\d+) 行\)$/);
+  return m ? `   … (+${m[1]} 骨架行)` : `   ${line}`;
+}
+
+function clReadSkeletonSummary(projectRoot, file, skelMaxTok) {
+  const skel = buildFileSkeleton(projectRoot, file, { maxTokens: skelMaxTok });
+  if (!skel || !skel.text) return ['   源码模块'];
+  return skel.text.split('\n').map(clFormatSkeletonLine);
 }
 
 function clFormatReason(graph, seeds, file) {
@@ -81,15 +74,14 @@ function clFormatReason(graph, seeds, file) {
   return '图谱关联传播';
 }
 
-function clBuildCandidate(projectRoot, rootDir, graph, seeds, nodes, item) {
+function clBuildCandidate(projectRoot, graph, seeds, nodes, item, skelMaxTok) {
   const { ownerIds, contract } = clResolveContractInfo(nodes, item.file);
   return {
     file: item.file,
     score: item.score,
     ownerIds,
     contract,
-    header: clReadHeaderSummary(rootDir, item.file),
-    exportsText: clReadExportSummary(projectRoot, item.file),
+    skeletonLines: clReadSkeletonSummary(projectRoot, item.file, skelMaxTok),
     reason: clFormatReason(graph, seeds, item.file)
   };
 }
@@ -97,8 +89,7 @@ function clBuildCandidate(projectRoot, rootDir, graph, seeds, nodes, item) {
 function clFormatCandidateBlock(rankNum, cand) {
   return [
     `${rankNum}. ${cand.file} [${cand.score.toFixed(4)} | ${cand.contract}]`,
-    `   摘要: ${cand.header}`,
-    `   导出: ${cand.exportsText}`,
+    ...cand.skeletonLines,
     `   依据: ${cand.reason}`
   ].join('\n');
 }
@@ -139,11 +130,18 @@ function clBuildHeader(safeQuery, seedsCount, candCount, totalRanked, budget) {
   return `locate "${safeQuery}" · 种子 ${seedsCount} 文件 · 候选 ${candCount}/${totalRanked} (预算 ${budget} tok)`;
 }
 
-function clCalcMinBudget(candidates, safeQuery, seedsCount, totalRanked, footerLines, initialEst) {
+function clCalcMinBudget(candidates, safeQuery, seedsCount, totalRanked, footerLines, initialEst, projectRoot, skelMaxTok) {
   let est = Math.max(1, initialEst);
-  for (let step = 0; step < 3; step++) {
+  let cand0 = candidates[0];
+  let curSkelTok = skelMaxTok;
+  for (let step = 0; step < 4; step++) {
+    const targetSkelTok = clResolveSkeletonBudget(est);
+    if (targetSkelTok !== curSkelTok) {
+      curSkelTok = targetSkelTok;
+      cand0 = { ...cand0, skeletonLines: clReadSkeletonSummary(projectRoot, cand0.file, curSkelTok) };
+    }
     const header = clBuildHeader(safeQuery, seedsCount, candidates.length, totalRanked, est);
-    const block0 = clFormatCandidateBlock(1, candidates[0]);
+    const block0 = clFormatCandidateBlock(1, cand0);
     const text = clRenderLocateText(header, [block0], candidates.length - 1, safeQuery, est, footerLines);
     const next = estimateTokens(text);
     if (next <= est) break;
@@ -208,14 +206,15 @@ export function cmdLocate(projectRoot, opts = {}) {
   const h = openCbmGraphHandle(projectRoot);
   const rootDir = h?.root || projectRoot;
   const nodes = clLoadContractNodes(rootDir, h ? `${h.root}|${h.fp}` : rootDir);
-  const candidates = ranked.topSlice.map((item) => clBuildCandidate(projectRoot, rootDir, graph, seeds, nodes, item));
+  const skelMaxTok = clResolveSkeletonBudget(budgetOpt.value);
+  const candidates = ranked.topSlice.map((item) => clBuildCandidate(projectRoot, graph, seeds, nodes, item, skelMaxTok));
   const singleLineQuery = query.replace(/[\r\n\t]+/g, ' ').trim();
   const safeQuery = singleLineQuery.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
   const header = clBuildHeader(safeQuery, seeds.size, candidates.length, ranked.total, budgetOpt.value);
   const footerLines = clBuildFooterLines(candidates[0]);
   const packed = clPackCandidates(candidates, header, safeQuery, budgetOpt.value, footerLines);
   if (packed.kept.length === 0) {
-    const minNeeded = clCalcMinBudget(candidates, safeQuery, seeds.size, ranked.total, footerLines, packed.minNeeded);
+    const minNeeded = clCalcMinBudget(candidates, safeQuery, seeds.size, ranked.total, footerLines, packed.minNeeded, projectRoot, skelMaxTok);
     return {
       exitCode: 3,
       stderr: `参数错误：--budget ${budgetOpt.value} 过小，当前检索结果至少需要约 ${minNeeded} tok 以容纳 1 个候选。`

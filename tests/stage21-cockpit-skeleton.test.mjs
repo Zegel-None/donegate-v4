@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, relative, resolve, sep } from 'node:path';
 import { buildFileSkeleton, estimateTokens, resolveCbmBinary } from '../runner/core/index.mjs';
 import { readExportTruth } from '../runner/core/cbm-export-truth.mjs';
+import { cmdLocate } from '../runner/cockpit/cockpit-locate.mjs';
 import { dispatchCommand } from '../runner/donegate.mjs';
 
 const REPO_ROOT = resolve(import.meta.dirname, '..');
@@ -281,5 +282,22 @@ describe('Stage 21 · Agentless 式文件骨架视图 (zoom --skeleton)', () => 
     expect(hijackSkel).not.toBeNull();
     expect(hijackSkel.text).toContain('imports: ./real-mod.mjs');
     expect(hijackSkel.text).not.toContain('evil_comment');
+  });
+
+  it('⑥ donegate locate 候选摘要集成真实 buildFileSkeleton（含 imports/行号声明，无旧摘要/导出占位）', () => {
+    if (!resolveCbmBinary(REPO_ROOT)) return;
+
+    const res = cmdLocate(REPO_ROOT, { query: '承重接口 Kneedle', budget: 800 });
+    expect(res.exitCode).toBe(0);
+    expect(res.stdout).toMatch(/^\s+imports:\s+/m);
+    expect(res.stdout).toMatch(/^\s+L\d+:\s+/m);
+    expect(res.stdout).toMatch(/^\s+依据:\s+/m);
+    expect(res.stdout).not.toContain('   摘要: ');
+    expect(res.stdout).not.toContain('   导出: ');
+
+    const res200 = cmdLocate(REPO_ROOT, { query: '承重接口 Kneedle', budget: 200 });
+    expect(res200.exitCode).toBe(0);
+    expect(estimateTokens(res200.stdout)).toBeLessThanOrEqual(200);
+    expect(res200.stdout).toMatch(/^\s+imports:\s+/m);
   });
 });

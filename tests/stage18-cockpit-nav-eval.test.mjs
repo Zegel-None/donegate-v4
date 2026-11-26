@@ -70,7 +70,11 @@ describe('Stage 18 · 驾驶舱导航评测基准 (cockpit-nav-eval)', () => {
       expect(ftsTop5).toContain('runner/core/cbm-export-truth.mjs');
     }
 
-    expect(retrieveLocate(REPO_ROOT, 'kneedleElbowCount', 5)).toEqual([]);
+    if (resolveCbmBinary(REPO_ROOT)) {
+      const locateTop5 = retrieveLocate(REPO_ROOT, 'kneedleElbowCount', 5);
+      expect(locateTop5.length).toBeGreaterThan(0);
+      expect(locateTop5).toContain('runner/core/cbm-export-truth.mjs');
+    }
   });
 
   it('hidden-deps.json 至少 12 题且所有答案文件在 HEAD 存在', () => {

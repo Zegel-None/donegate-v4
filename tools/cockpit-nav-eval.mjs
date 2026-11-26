@@ -6,6 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CK_SKIP_DIRS, openCbmGraphHandle } from '../runner/core/index.mjs';
+import { cmdLocate } from '../runner/cockpit/cockpit-locate.mjs';
 import { walk } from '../skill/fs-walk.mjs';
 
 const CNE_PROD_RE = /^(?:runner|skill|tools)\/.*\.mjs$/i;
@@ -154,9 +155,20 @@ export function retrieveFts(root, query, k = 10, meta = null) {
 }
 
 export function retrieveLocate(root, query, k = 10, meta = null) {
-  void [root, query, k];
-  if (meta) meta.outputChars = 0;
-  return [];
+  const res = cmdLocate(root, { query, k, json: true });
+  if (!res?.stdout) {
+    if (meta) meta.outputChars = 0;
+    return [];
+  }
+  try {
+    const parsed = JSON.parse(res.stdout);
+    if (meta) meta.outputChars = Math.max(0, Number(parsed.tokens || 0) * 3);
+    return Array.isArray(parsed.results) ? parsed.results.map((r) => r.file).slice(0, k) : [];
+  } catch (err) {
+    void err;
+    if (meta) meta.outputChars = 0;
+    return [];
+  }
 }
 
 function cnePickGold(item, gold, idx) {

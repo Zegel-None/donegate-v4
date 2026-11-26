@@ -15,6 +15,7 @@ import { cmdInit, cmdContractNew, cmdContractFreeze, cmdContractPromote, cmdChec
 import { cmdCatch } from './core/index.mjs';
 import { cmdStatus, cmdGraph, cmdGaps, cmdHandover, cmdVerifyPack, cmdVerifyApply, cmdSlice, cmdCheckNode, cmdImpact } from './core/index.mjs';
 import { cmdBrief, cmdZoom } from './cockpit/cockpit-commands.mjs';
+import { cmdLocate } from './cockpit/cockpit-locate.mjs';
 import { cmdLintEdit } from '../skill/lint-edit.mjs';
 import { cmdPreflight } from '../skill/preflight-subagent.mjs';
 
@@ -26,7 +27,7 @@ const BOOLEAN_FLAGS = new Set([
 ]);
 
 const HELP_TEXT = [
-  'DoneGate V4 CLI（十二条命令 + 七个驾驶舱与微门禁快捷入口，四值退出码：0=通过 1=判否 2=事故 3=无法判断）',
+  'DoneGate V4 CLI（十二条命令 + 八个驾驶舱与微门禁快捷入口，四值退出码：0=通过 1=判否 2=事故 3=无法判断）',
   '',
   '用法：node runner/donegate.mjs <命令> [参数] [--root <项目根>]',
   '  init [dir]                                      初始化项目骨架（已存在退 3）',
@@ -46,6 +47,7 @@ const HELP_TEXT = [
   '',
   '主控三级变焦驾驶舱、开源图谱追踪、密封契约切片与子代理微门禁快捷入口（默认 1M 窗口 × 40% = 400k Tokens 五段配额）：',
   '· brief [--json] [--out <path>]                 生成主控 Zoom-0 全局根视口（画布双生域 + Kneedle 承重接口 + CBM 图谱统计）',
+  '· locate "<任务描述>" [--budget <n>] [--k <n>] [--json]   按任务语义从 CBM 图谱排序定位相关文件与骨架摘要',
   '· zoom <域|契约|文件[:起-止]|符号名|rules|tests|gaps|all> [--stubs] [--decisions] [--full [词]] [--source]   图谱下钻、双向调用链与末步源码直读',
   '· slice [nodeId] [--focus <f1,f2|@subpack>] [--lexical <t1,t2>] [--router-only] [--freeze-stub] [--context-window <n>] [--utilization <r>] [--max-tokens <n>] [--json] [--out <path>]',
   '· check-node <nodeId> [--criterion <oid>] [--base <ref>] [--allow-dirty] [--allow-stub-change] [--allow-cross-scope] [--receipt] [--json]',
@@ -113,6 +115,14 @@ function dgCmdContract(root, sub, pos, flags) {
 
 function dgCmdSubagentTools(cmd, root, pos, flags) {
   if (cmd === 'brief') return cmdBrief(root, { json: Boolean(flags.json), out: flags.out });
+  if (cmd === 'locate') {
+    return cmdLocate(root, {
+      query: pos.slice(1).join(' '),
+      budget: flags.budget,
+      k: flags.k,
+      json: Boolean(flags.json)
+    });
+  }
   if (cmd === 'zoom') {
     return cmdZoom(root, {
       targets: pos.slice(1), stubs: Boolean(flags.stubs),

@@ -1,9 +1,12 @@
 // CBM 文件级加权图谱与个性化 PageRank 排序内核（L1 无头内核，<= 350 行）
-import { isPhantomHubTarget } from './cbm-export-truth.mjs';
+import { applyExportTruthToSymbols, isPhantomHubTarget, readExportTruth } from './cbm-export-truth.mjs';
 import { openCbmGraphHandle } from './cockpit-cbm.mjs';
 import { estimateTokens, getSeedMatchedTerms, isRankSourceFile, scoreSeeds } from './cbm-rank-terms.mjs';
 
 export { estimateTokens, scoreSeeds };
+
+const RANK_GRAPH_CACHE = new Map();
+const RANK_GRAPH_CACHE_MAX = 8;
 
 const RANK_EDGE_WEIGHTS = {
   IMPORTS: 1.0,
@@ -57,9 +60,7 @@ function collectEdgeWeight(root, row) {
   return base;
 }
 
-export function loadRankGraph(projectRoot) {
-  const h = openCbmGraphHandle(projectRoot);
-  if (!h) return null;
+function buildRankGraphFromHandle(h) {
   const fileRows = h.db.prepare(
     "SELECT DISTINCT file_path FROM nodes WHERE project = ? AND label = 'File' AND file_path != '' ORDER BY file_path ASC"
   ).all(h.project);
@@ -85,19 +86,36 @@ export function loadRankGraph(projectRoot) {
   return { files, idx, out: buildNormalizedAdjacency(rawOut), viaSources };
 }
 
+export function loadRankGraph(projectRoot) {
+  const h = openCbmGraphHandle(projectRoot);
+  if (!h) return null;
+  const cacheKey = `${h.root}|${h.fp}`;
+  const cached = RANK_GRAPH_CACHE.get(cacheKey);
+  if (cached) return cached;
+
+  const graph = buildRankGraphFromHandle(h);
+  if (RANK_GRAPH_CACHE.size >= RANK_GRAPH_CACHE_MAX) {
+    const oldest = RANK_GRAPH_CACHE.keys().next().value;
+    if (oldest !== undefined) RANK_GRAPH_CACHE.delete(oldest);
+  }
+  RANK_GRAPH_CACHE.set(cacheKey, graph);
+  return graph;
+}
+
 function populateSeedVec(s, idx, seeds) {
   if (seeds instanceof Float64Array || Array.isArray(seeds)) {
     const len = Math.min(s.length, seeds.length);
     for (let i = 0; i < len; i++) {
-      if (seeds[i] > 0) s[i] = seeds[i];
+      if (Number.isFinite(seeds[i]) && seeds[i] > 0) s[i] = seeds[i];
     }
     return;
   }
   const entries = seeds instanceof Map ? seeds.entries() : Object.entries(seeds);
   for (const [file, val] of entries) {
-    const i = idx.get(file);
+    const norm = String(file || '').replace(/\\/g, '/').replace(/^\.\//, '');
+    const i = idx.get(norm);
     const num = Number(val);
-    if (i !== undefined && num > 0) s[i] += num;
+    if (i !== undefined && Number.isFinite(num) && num > 0) s[i] += num;
   }
 }
 
@@ -168,6 +186,18 @@ export function personalizedPageRank(graph, seeds, { alpha = 0.15, iters = 40, t
   return r;
 }
 
+function normalizeSeedLookup(seeds) {
+  if (!seeds || seeds instanceof Float64Array || Array.isArray(seeds) || typeof seeds !== 'object') return seeds;
+  const normMap = new Map();
+  const entries = seeds instanceof Map ? seeds.entries() : Object.entries(seeds);
+  for (const [k, v] of entries) {
+    const norm = String(k || '').replace(/\\/g, '/').replace(/^\.\//, '');
+    const num = Number(v);
+    if (norm && Number.isFinite(num) && num > 0) normMap.set(norm, (normMap.get(norm) || 0) + num);
+  }
+  return normMap;
+}
+
 function getSeedWeight(seeds, file, fileIdx) {
   if (!seeds) return 0;
   if (seeds instanceof Map) return Number(seeds.get(file) || 0);
@@ -177,13 +207,15 @@ function getSeedWeight(seeds, file, fileIdx) {
 }
 
 function collectExplainCandidates(graph, seeds, targetIdx) {
+  const normSeeds = normalizeSeedLookup(seeds);
   const out = graph.out || [];
   const srcMap = graph.viaSources?.get(targetIdx);
   const list = [];
   if (srcMap) {
     for (const [u, info] of srcMap) {
       const from = graph.files[u];
-      const score = (getSeedWeight(seeds, from, u) > 0 ? getSeedWeight(seeds, from, u) * 100 : 0) + (out[u]?.get(targetIdx) || 0);
+      const sw = getSeedWeight(normSeeds, from, u);
+      const score = (sw > 0 ? sw * 100 : 0) + (out[u]?.get(targetIdx) || 0);
       list.push({ from, type: info.type, score });
     }
     return list;
@@ -192,15 +224,16 @@ function collectExplainCandidates(graph, seeds, targetIdx) {
     const transW = out[u]?.get(targetIdx) || 0;
     if (u === targetIdx || transW <= 0) continue;
     const from = graph.files[u];
-    const sw = getSeedWeight(seeds, from, u);
+    const sw = getSeedWeight(normSeeds, from, u);
     list.push({ from, type: 'EDGE', score: (sw > 0 ? sw * 100 : 0) + transW });
   }
   return list;
 }
 
 export function explainRank(graph, seeds, file) {
-  const seedTerms = getSeedMatchedTerms(seeds, file);
-  const targetIdx = graph?.idx?.get(file);
+  const norm = String(file || '').replace(/\\/g, '/').replace(/^\.\//, '');
+  const seedTerms = getSeedMatchedTerms(seeds, norm);
+  const targetIdx = graph?.idx?.get(norm);
   if (targetIdx === undefined) return { seedTerms, via: [] };
   const candidates = collectExplainCandidates(graph, seeds, targetIdx);
   candidates.sort((a, b) => b.score - a.score || a.from.localeCompare(b.from));
@@ -208,4 +241,29 @@ export function explainRank(graph, seeds, file) {
     seedTerms,
     via: candidates.slice(0, 3).map(({ from, type }) => ({ from, type }))
   };
+}
+
+function parseRankProps(raw) {
+  if (!raw || raw === '{}') return {};
+  try { return JSON.parse(raw); } catch (err) { void err; return {}; }
+}
+
+export function queryCbmFileExports(projectRoot, relFile) {
+  const h = openCbmGraphHandle(projectRoot);
+  const norm = String(relFile || '').replace(/\\/g, '/').replace(/^\.\//, '');
+  if (!h || !norm) return [];
+  const rows = h.db.prepare(
+    "SELECT name, label, start_line, end_line, properties FROM nodes WHERE project = ? AND file_path = ? AND label IN ('Function', 'Method', 'Class') ORDER BY start_line ASC, id ASC"
+  ).all(h.project, norm);
+  const rawSyms = rows.map((r) => {
+    const p = parseRankProps(r.properties);
+    return {
+      name: r.name, label: r.label,
+      startLine: Number(r.start_line || 0), endLine: Number(r.end_line || 0),
+      isExported: Boolean(p.is_exported), signature: p.signature || ''
+    };
+  });
+  return applyExportTruthToSymbols(rawSyms, readExportTruth(h.root, norm))
+    .filter((s) => s.isExported && !s.nested)
+    .map(({ name, label, signature, startLine, endLine }) => ({ name, label, signature, startLine, endLine }));
 }

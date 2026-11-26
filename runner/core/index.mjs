@@ -18,5 +18,5 @@ export {
   getCbmGraphSummary, kneedleElbowCount, openCbmGraphHandle, queryCbmContractHubs,
   queryCbmFileGraph, queryCbmImpactGraph, queryCbmSymbolTrace, resolveCbmBinary
 } from './cockpit-cbm.mjs';
-export { estimateTokens, explainRank, loadRankGraph, personalizedPageRank, scoreSeeds } from './cbm-rank.mjs';
+export { estimateTokens, explainRank, loadRankGraph, personalizedPageRank, queryCbmFileExports, scoreSeeds } from './cbm-rank.mjs';
 export { invokeDashboardExporter, registerDashboardExporter } from './dashboard-hook.mjs';

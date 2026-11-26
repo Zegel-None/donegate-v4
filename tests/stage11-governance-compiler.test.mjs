@@ -1,8 +1,11 @@
 // Stage 11：声明式治理工作流编译器（Base+Overlay 继承 / 升级保定制 / 客户主权关闭防伪底线红字披露 / AI 提案确认）单测
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { dispatchCommand } from '../runner/donegate.mjs';
+import { cmdGovernanceFlow } from '../runner/dsh/governance-flow-cli.mjs';
 import {
   gdCollectDisabledIntegrityRules,
   gdFormatIntegrityBannerMarkdown,
@@ -12,11 +15,14 @@ import {
   wfcCompileWorkflow,
   wfcConfirmProposal,
   wfcCreateProposal,
+  wfcListDefaultWorkflows,
   wfcListPendingProposals,
   wfcResetProjectOverlay,
   wfcSaveProjectOverlay
 } from '../runner/dsh/workflow-compiler.mjs';
 import { executeBrickGateNode } from '../runner/dsh/brick-exec.mjs';
+
+const REPO_ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 
 function makeSampleDefaultFlow(extraNodes = []) {
   return {
@@ -137,6 +143,41 @@ describe('stage11: governance workflow compiler, human sovereignty disclosure & 
       expect(skipRes.skipped).toBe(true);
     } finally {
       rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('ships 5 official default governance workflows runnable via donegate flow list/inspect/run in both repo and bare workspaces', () => {
+    const defaults = wfcListDefaultWorkflows(REPO_ROOT);
+    expect(defaults.map((w) => w.id).sort()).toEqual([
+      'dg-deep-verify',
+      'dg-on-check',
+      'dg-on-edit',
+      'dg-overnight-ops',
+      'dg-pre-commit'
+    ]);
+
+    const listRes = dispatchCommand(['flow', 'list', '--json'], REPO_ROOT);
+    expect(listRes.exitCode).toBe(0);
+    const parsedList = JSON.parse(listRes.stdout);
+    expect(parsedList.flows).toHaveLength(5);
+
+    const runEdit = cmdGovernanceFlow(REPO_ROOT, ['run', 'dg-on-edit', '--json']);
+    expect(runEdit.exitCode).toBe(0);
+    expect(runEdit.ok).toBe(true);
+
+    // Bare external user workspace (no contracts/decisions/symbols baseline) still compiles & runs cleanly
+    const bare = mkdtempSync(join(tmpdir(), 'dg-s11-bare-'));
+    try {
+      const bareList = cmdGovernanceFlow(bare, ['list', '--json']);
+      expect(bareList.exitCode).toBe(0);
+      expect(JSON.parse(bareList.stdout).flows).toHaveLength(5);
+
+      const bareCheck = cmdGovernanceFlow(bare, ['inspect', 'dg-pre-commit']);
+      expect(bareCheck.exitCode).toBe(0);
+      const comp = JSON.parse(bareCheck.stdout);
+      expect(comp.effectivePack.nodes.find((n) => n.id === 'pc-symbols-gate')?.envSkipped).toBe(true);
+    } finally {
+      rmSync(bare, { recursive: true, force: true });
     }
   });
 });

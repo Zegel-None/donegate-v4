@@ -16,6 +16,8 @@ import {
   wfcSaveProjectOverlay
 } from './workflow-compiler.mjs';
 import { cmdGovernanceFlow } from './governance-flow-cli.mjs';
+import { tlComputeRestrainedSuggestions, tlDismissSuggestion } from './trust-ladder.mjs';
+import { gtApplyPersonalTemplate, gtListPersonalTemplates, gtSavePersonalTemplate } from './governance-templates.mjs';
 
 function govrResolveActorRole(req, body) {
   const hdr = req.headers && (req.headers['x-donegate-role'] || req.headers['X-DoneGate-Role']);
@@ -85,6 +87,16 @@ function govrHandleGetRoutes(req, res, cleanPath, root) {
       return true;
     }
     sendJson(res, 200, { ...comp, seamCatalog: GOVERNANCE_SEAM_CATALOG });
+    return true;
+  }
+  if (cleanPath === '/governance/trust-suggestions' && req.method === 'GET') {
+    const u = new URL(req.url || '/', 'http://127.0.0.1');
+    const modelId = u.searchParams.get('modelId') || undefined;
+    sendJson(res, 200, tlComputeRestrainedSuggestions(root, { modelId }));
+    return true;
+  }
+  if (cleanPath === '/governance/templates' && req.method === 'GET') {
+    sendJson(res, 200, { ok: true, templates: gtListPersonalTemplates() });
     return true;
   }
   return false;
@@ -168,6 +180,31 @@ async function govrHandleMutationRoutes(req, res, cleanPath, root, hub, readJson
     const body = await readJsonBody(req);
     const runRes = cmdGovernanceFlow(root, ['run', String(body.flowId || ''), ...(body.staged ? ['--staged'] : []), '--json']);
     sendJson(res, 200, runRes);
+    return true;
+  }
+  if (cleanPath === '/governance/trust-dismiss' && req.method === 'POST') {
+    const body = await readJsonBody(req);
+    sendJson(res, 200, tlDismissSuggestion(root, body));
+    return true;
+  }
+  if (cleanPath === '/governance/templates/save' && req.method === 'POST') {
+    const body = await readJsonBody(req);
+    const saved = gtSavePersonalTemplate(root, body.name, { description: body.description, templatesDir: body.templatesDir });
+    sendJson(res, 200, saved);
+    return true;
+  }
+  if (cleanPath === '/governance/templates/apply' && req.method === 'POST') {
+    const body = await readJsonBody(req);
+    const resApp = gtApplyPersonalTemplate(root, body.name || body.templateId, {
+      actorRole: govrResolveActorRole(req, body),
+      confirmedByHuman: body.confirmedByHuman === true,
+      templatesDir: body.templatesDir
+    });
+    if (!resApp.ok) {
+      sendJson(res, resApp.exitCode === 2 ? 403 : 400, resApp);
+      return true;
+    }
+    sendJson(res, 200, { ...resApp, summary: buildGovernanceSummaryPayload(root) });
     return true;
   }
   return false;

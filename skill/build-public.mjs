@@ -70,6 +70,7 @@ export const PUBLIC_PAYLOAD = [
   ['tests/stage10-ui-live-eval.test.mjs', 'UI 四维美学 Rubric 评分、无头浏览器运行态报错/死按钮探针与 /uiboard/live-eval 路由单测'],
   ['tests/stage11-governance-compiler.test.mjs', '声明式默认治理流编译器、Base+Overlay 继承、AI 提案确认与防伪底线关闭红字披露单测'],
   ['tests/stage12-governance-ui-routes.test.mjs', '治理工作流同源 HTTP 接口、提案对比确认闭环与工作台极简开关/高级视图单测'],
+  ['tests/stage13-trust-ladder-templates.test.mjs', '零选档模型信任阶梯克制减负、安全带回系提醒与个人常用模板跨项目复用单测'],
   ['tests/decisions-five-sections.test.mjs', '运行期 ADR 决策记录 INV-13 只增不改与 §2.5 五段结构门禁单测'],
   ['tests/cockpit-zoom-blindfold.test.mjs', '主控零魔法数字三级按需变焦驾驶舱 (brief / zoom) 与 1-Hop 单测推导测试'],
   ['tests/preset-real-tools-e2e.mjs', '云端缓存真实外部工具链与 PostgreSQL 16 端到端演练运行器'],

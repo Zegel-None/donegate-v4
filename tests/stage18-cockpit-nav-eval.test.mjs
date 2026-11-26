@@ -10,6 +10,7 @@ import {
   retrieveFts,
   retrieveGrep,
   retrieveLocate,
+  runNavEval,
   scoreRun
 } from '../tools/cockpit-nav-eval.mjs';
 
@@ -107,4 +108,24 @@ describe('Stage 18 · 驾驶舱导航评测基准 (cockpit-nav-eval)', () => {
       rmSync(emptyDir, { recursive: true, force: true });
     }
   });
+
+  it('S8 棘轮：baseline.json 结构合法，且全集 locate Recall@5 不低于基线容差下限、平均输出 token 不高于 grep 基线', () => {
+    const basePath = join(REPO_ROOT, 'tests', 'cockpit-nav-eval', 'baseline.json');
+    expect(existsSync(basePath)).toBe(true);
+    const baseline = JSON.parse(readFileSync(basePath, 'utf8'));
+    const baseR5 = Number(baseline?.locate?.all?.recallAt5);
+    const tol = Number(baseline?.tolerance ?? 0.02);
+    const grepAvgTok = Number(baseline?.grep?.all?.avgTokens);
+    expect(Number.isFinite(baseR5) && baseR5 > 0 && baseR5 <= 1).toBe(true);
+    expect(Number.isFinite(tol) && tol >= 0 && tol <= 0.05).toBe(true);
+    expect(Number.isFinite(grepAvgTok) && grepAvgTok > 0).toBe(true);
+
+    if (!resolveCbmBinary(REPO_ROOT)) return;
+
+    const report = runNavEval(REPO_ROOT, { k: baseline.k || 10, only: ['locate'], saveDataset: false });
+    const actualR5 = report?.results?.locate?.all?.recallAt5 ?? 0;
+    const actualTok = report?.results?.locate?.all?.avgTokens ?? Infinity;
+    expect(actualR5).toBeGreaterThanOrEqual(baseR5 - tol);
+    expect(actualTok).toBeLessThanOrEqual(grepAvgTok);
+  }, 60000);
 });

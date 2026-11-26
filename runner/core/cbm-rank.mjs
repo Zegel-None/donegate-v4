@@ -31,12 +31,13 @@ function recordEdge(rawOut, viaSources, u, v, w, type) {
   }
 }
 
-function buildNormalizedAdjacency(rawOut) {
+function buildNormalizedAdjacency(rawOut, inDeg = null) {
   return rawOut.map((row) => {
     const outRow = new Map();
     let total = 0;
     for (const [v, sum] of row) {
-      const w = Math.log1p(sum);
+      const damp = inDeg && inDeg[v] > 1 ? (inDeg[v] ** 0.35) : 1;
+      const w = Math.log1p(sum) / damp;
       if (w > 0) {
         outRow.set(v, w);
         total += w;
@@ -74,6 +75,7 @@ function buildRankGraphFromHandle(h) {
   const files = fileRows.map((r) => String(r.file_path).replace(/\\/g, '/')).filter(isRankSourceFile);
   const idx = new Map(files.map((f, i) => [f, i]));
   const rawOut = files.map(() => new Map());
+  const inDeg = new Float64Array(files.length);
   const viaSources = new Map();
   if (files.length === 0) return { files, idx, out: rawOut, viaSources };
 
@@ -90,8 +92,10 @@ function buildRankGraphFromHandle(h) {
     if (w <= 0) continue;
     recordEdge(rawOut, viaSources, u, v, w, r.type);
     recordEdge(rawOut, viaSources, v, u, w * 0.5, r.type);
+    inDeg[v] += 1;
+    inDeg[u] += 0.5;
   }
-  return { files, idx, out: buildNormalizedAdjacency(rawOut), viaSources };
+  return { files, idx, out: buildNormalizedAdjacency(rawOut, inDeg), viaSources };
 }
 
 export function loadRankGraph(projectRoot) {

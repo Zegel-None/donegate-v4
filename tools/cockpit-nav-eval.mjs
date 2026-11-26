@@ -252,27 +252,43 @@ function cneFormatReport(report) {
   return lines.join('\n');
 }
 
-function main() {
-  const opts = cneParseCliArgs(process.argv.slice(2));
-  const cbm = openCbmGraphHandle(opts.root);
+export function runNavEval(root, { k = 10, only = ['grep', 'fts', 'locate'], saveDataset = false } = {}) {
+  const absRoot = resolve(root || process.cwd());
+  const cbm = openCbmGraphHandle(absRoot);
   if (!cbm) {
-    console.error('缺少 CBM 图谱索引，无法运行导航评测。');
-    process.exit(3);
+    return { error: 'no-cbm', exitCode: 3, k, datasets: { git: 0, hidden: 0, all: 0 }, results: {} };
   }
-  const gitItems = buildGitDataset(opts.root, { maxCommits: 400, maxQuestions: 150, save: true });
-  const hiddenPath = join(opts.root, 'tests', 'cockpit-nav-eval', 'hidden-deps.json');
+  const gitItems = buildGitDataset(absRoot, { maxCommits: 400, maxQuestions: 150, save: Boolean(saveDataset) });
+  const hiddenPath = join(absRoot, 'tests', 'cockpit-nav-eval', 'hidden-deps.json');
   const hiddenItems = existsSync(hiddenPath) ? JSON.parse(readFileSync(hiddenPath, 'utf8')) : [];
   const allItems = [...gitItems, ...hiddenItems];
   if (allItems.length === 0) {
+    return { error: 'empty-dataset', exitCode: 3, k, datasets: { git: 0, hidden: 0, all: 0 }, results: {} };
+  }
+  const activeOnly = Array.isArray(only) ? only.filter((s) => Object.hasOwn(CNE_RETRIEVERS, s)) : ['grep', 'fts', 'locate'];
+  const results = {};
+  for (const name of activeOnly) {
+    const fn = CNE_RETRIEVERS[name];
+    results[name] = {
+      git: cneEvalDataset(absRoot, gitItems, fn, k),
+      hidden: cneEvalDataset(absRoot, hiddenItems, fn, k),
+      all: cneEvalDataset(absRoot, allItems, fn, k)
+    };
+  }
+  return { generatedAt: new Date().toISOString(), k, datasets: { git: gitItems.length, hidden: hiddenItems.length, all: allItems.length }, results };
+}
+
+function main() {
+  const opts = cneParseCliArgs(process.argv.slice(2));
+  const report = runNavEval(opts.root, { k: opts.k, only: opts.only, saveDataset: true });
+  if (report.error === 'no-cbm') {
+    console.error('缺少 CBM 图谱索引，无法运行导航评测。');
+    process.exit(3);
+  }
+  if (report.error === 'empty-dataset') {
     console.error('评测数据集为空。');
     process.exit(3);
   }
-  const results = {};
-  for (const name of opts.only) {
-    const fn = CNE_RETRIEVERS[name];
-    results[name] = { git: cneEvalDataset(opts.root, gitItems, fn, opts.k), hidden: cneEvalDataset(opts.root, hiddenItems, fn, opts.k), all: cneEvalDataset(opts.root, allItems, fn, opts.k) };
-  }
-  const report = { generatedAt: new Date().toISOString(), k: opts.k, datasets: { git: gitItems.length, hidden: hiddenItems.length, all: allItems.length }, results };
   const text = opts.json ? JSON.stringify(report, null, 2) : cneFormatReport(report);
   if (opts.out) {
     const outAbs = resolve(opts.root, opts.out);

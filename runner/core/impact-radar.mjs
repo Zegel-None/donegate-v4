@@ -5,7 +5,7 @@ import { walk } from '../../skill/fs-walk.mjs';
 import { extractFileInterfaceStub } from './ast-stub.mjs';
 import { queryCbmImpactGraph } from './cockpit-cbm.mjs';
 import { discoverHermeticGraph, fileBelongsToScopes } from './context-router.mjs';
-import { finalizeCliTextView, parseBudgetOption } from './cbm-rank-terms.mjs';
+import { finalizeCliTextView, parseBudgetOption } from './view-budget.mjs';
 import { formatMultiHopSectionLines, IR_TEST_RE, irInferMultiHopTests } from './impact-multihop.mjs';
 
 const IR_SCAN_DIRS = ['runner', 'skill', 'tests', 'workflows', 'bricks'];

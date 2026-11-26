@@ -22,7 +22,7 @@ export {
 export { buildCallEdgeTrustContext, classifyCallEdge, pickBestCallEdgeTrust } from './cbm-edge-trust.mjs';
 export {
   appendViewCostFooter, applyBudget, finalizeCliTextView, formatViewWithBudget, parseBudgetOption
-} from './cbm-rank-terms.mjs';
+} from './view-budget.mjs';
 export { estimateTokens, explainRank, loadRankGraph, personalizedPageRank, queryCbmFileExports, scoreSeeds } from './cbm-rank.mjs';
 export { buildFileSkeleton } from './cbm-skeleton.mjs';
 export { invokeDashboardExporter, registerDashboardExporter } from './dashboard-hook.mjs';

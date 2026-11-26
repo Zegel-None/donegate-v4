@@ -1,0 +1,35 @@
+{
+  "stage": "S8",
+  "measuredAt": "2026-11-27",
+  "k": 10,
+  "datasets": {
+    "git": 125,
+    "hidden": 17,
+    "all": 142
+  },
+  "tolerance": 0.02,
+  "locate": {
+    "all": {
+      "recallAt1": 0.5,
+      "recallAt5": 0.775,
+      "recallAt10": 0.838,
+      "mrr": 0.618,
+      "avgTokens": 1015.4
+    },
+    "hidden": {
+      "recallAt5": 0.647
+    }
+  },
+  "grep": {
+    "all": {
+      "recallAt5": 0.592,
+      "avgTokens": 1560.4
+    }
+  },
+  "fts": {
+    "all": {
+      "recallAt5": 0.57,
+      "avgTokens": 542.3
+    }
+  }
+}

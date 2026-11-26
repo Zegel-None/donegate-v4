@@ -65,6 +65,7 @@ export const PUBLIC_PAYLOAD = [
   ['tests/stage5-doc-budgets-remediation.test.mjs', '文档词数预算、Slop Checklist 与 lint-edit 修复配方单测'],
   ['tests/stage6-heldout-confession.test.mjs', 'Base-Branch Held-Out 判据防篡改、ConfessionReport 自首单与 --compact 输出单测'],
   ['tests/stage7-control-plane-routing.test.mjs', '本地控制面会话令牌/Host鉴权、环境变量清洗与自适应执行路由/2轮自愈熔断单测'],
+  ['tests/stage8-os-sandbox-gc.test.mjs', '可选 OS 级沙箱策略/软降级、Worktree Held-Out 只读镜像、可逆操作分级与 Autopilot GC 巡检单测'],
   ['tests/stage9-ach-jittest-judge.test.mjs', 'ACH 语义变异、JiT 捕获测试 RubFake 过滤与门 5 多模型共识投票/半形式化推理单测'],
   ['tests/stage10-ui-live-eval.test.mjs', 'UI 四维美学 Rubric 评分、无头浏览器运行态报错/死按钮探针与 /uiboard/live-eval 路由单测'],
   ['tests/decisions-five-sections.test.mjs', '运行期 ADR 决策记录 INV-13 只增不改与 §2.5 五段结构门禁单测'],

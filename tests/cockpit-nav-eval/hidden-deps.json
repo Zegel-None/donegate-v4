@@ -1,0 +1,139 @@
+[
+  {
+    "query": "brief 首页的契约卡容量条",
+    "gold": [
+      "runner/cockpit/cockpit-commands.mjs",
+      "runner/core/context-router.mjs",
+      "runner/core/ast-stub.mjs"
+    ],
+    "note": "cockpit-commands.mjs 渲染容量进度条读取 n.stub?.sourceTokens，经 context-router.mjs 聚合，源算式在 ast-stub.mjs；下游两文件不含「首页/契约卡/容量条」字面词。"
+  },
+  {
+    "query": "首页统计跨卡被调最多的对外签名时怎样对照源码踢掉假冒目标",
+    "gold": [
+      "runner/core/cockpit-cbm.mjs",
+      "runner/core/cbm-export-truth.mjs"
+    ],
+    "note": "cockpit-cbm.mjs 的 queryCbmContractHubs 经 IMPORTS/CALLS 调用 cbm-export-truth.mjs 的 readExportTruth/isPhantomHubTarget 用源码真导出过滤假目标；避开 exports/phantom/hub 等字面词。"
+  },
+  {
+    "query": "生成只暴露对外签名的契约接口摘要时怎样穿透入口转发文件找到真实函数参数",
+    "gold": [
+      "runner/core/ast-stub.mjs",
+      "runner/core/barrel-stub-enrich.mjs"
+    ],
+    "note": "ast-stub.mjs 在 barrel 模式下经 IMPORTS/CALLS 调用 barrel-stub-enrich.mjs 解引用 export ... from；查询避开 barrel/facade/stub/桶 等字面词。"
+  },
+  {
+    "query": "提取对外导出列表前如何先遮蔽注释与引号里的干扰文字以免误判",
+    "gold": [
+      "runner/core/ast-stub.mjs",
+      "runner/core/js-mask-lexer.mjs"
+    ],
+    "note": "ast-stub.mjs 经 IMPORTS/CALLS 调用 js-mask-lexer.mjs 的 maskCommentsAndStrings 抹除字符串与注释再扫描导出；后者使用「词法掩码/模板字符串」而非「遮蔽/干扰文字」。"
+  },
+  {
+    "query": "前端多文件拼装成单页后按钮动作与全局属性挂钩关系是如何自动闭包的",
+    "gold": [
+      "runner/core/hermetic-capsule.mjs",
+      "runner/core/dom-wiring-graph.mjs"
+    ],
+    "note": "hermetic-capsule.mjs 经 IMPORTS/CALLS 调用 dom-wiring-graph.mjs 解析 wb.*/data-action/DOM ID 隐式耦合；查询避开 dom/wb/capsule/slice/data-action。"
+  },
+  {
+    "query": "单个工作包代码量快撑爆上下文上限时按图聚类的切分建议是在哪里算出来的",
+    "gold": [
+      "runner/core/hermetic-capsule.mjs",
+      "runner/core/capsule-shard-advisor.mjs"
+    ],
+    "note": "hermetic-capsule.mjs 经 IMPORTS/CALLS 调用 capsule-shard-advisor.mjs 在高水位时做 Louvain 模块度聚类；查询避开 Louvain/shard/capsule/分片/模块度。"
+  },
+  {
+    "query": "阻止外部网页通过本地端口偷偷向后台发变更请求的安全拦截逻辑",
+    "gold": [
+      "runner/dsh/host/host-auth-guard.mjs",
+      "runner/dsh/host/serve-atlas.mjs"
+    ],
+    "note": "serve-atlas.mjs 经 CALLS 调用 host-auth-guard.mjs 校验 Loopback Host/Origin 与会话令牌；查询避开 loopback/token/guard/auth/控制面。"
+  },
+  {
+    "query": "把多段前端脚本总装成单包发送给插件端时如何锁定助手对话框为只读防止误操作",
+    "gold": [
+      "runner/dsh/host/client-bundle-gen.mjs",
+      "runner/dsh/host/subagent-isolation.mjs"
+    ],
+    "note": "client-bundle-gen.mjs 经 IMPORTS/CALLS 调用 subagent-isolation.mjs 接管前端只读槽位；后者使用 composer/isolation 而非「助手对话框/总装」。"
+  },
+  {
+    "query": "后台长跑改代码触发异常停机后怎样回退临时分支并保持原目录干净",
+    "gold": [
+      "runner/dsh/autopilot/autopilot-worktree.mjs",
+      "runner/dsh/autopilot/workflow-runner.mjs"
+    ],
+    "note": "workflow-runner.mjs 经 IMPORTS/CALLS 调用 autopilot-worktree.mjs 管理 Git worktree 隔离与回退；查询避开 worktree/autopilot/sandbox/熔断。"
+  },
+  {
+    "query": "根据历史跑批表现自动决定是否给大模型减少强制检查并在出错复发后收紧",
+    "gold": [
+      "runner/dsh/autopilot/trust-ladder.mjs",
+      "runner/dsh/autopilot/workflow-runner.mjs"
+    ],
+    "note": "workflow-runner.mjs 经 IMPORTS/CALLS 调用 trust-ladder.mjs 记录结果并生成信任阶梯建议；查询避开 trust/ladder/枷锁/安全带。"
+  },
+  {
+    "query": "下载依赖压缩包半途断网后怎么从断点接着拉取并顺便清掉卡死的仓库锁",
+    "gold": [
+      "runner/dsh/deps/shared-pool-net.mjs",
+      "runner/dsh/deps/shared-pool-installer.mjs"
+    ],
+    "note": "shared-pool-installer.mjs 经 IMPORTS/CALLS 调用 shared-pool-net.mjs 做 HTTP 206 Range 续传与清理 index.lock；查询避开 Range/index.lock/shared-pool。"
+  },
+  {
+    "query": "提交校验里怎么量化代码分支嵌套负担并识别故意删换行把逻辑挤在同一行的作弊",
+    "gold": [
+      "skill/check-commit-hygiene.mjs",
+      "skill/cognitive-complexity.mjs"
+    ],
+    "note": "check-commit-hygiene.mjs 经 IMPORTS/CALLS 调用 cognitive-complexity.mjs 计算认知复杂度并防压行；查询避开 cognitive/complexity/认知复杂度/压行。"
+  },
+  {
+    "query": "怎么抓出那种只靠模拟桩应付了事根本没碰这次实际修改文件的假回归测试",
+    "gold": [
+      "runner/core/teeth-ach.mjs",
+      "runner/core/cmd-teeth.mjs"
+    ],
+    "note": "cmd-teeth.mjs 经 IMPORTS/CALLS 调用 teeth-ach.mjs 拦截 mock-only 与未覆盖变更文件的假阳性测试；查询避开 teeth/ACH/mock/diff/mutant。"
+  },
+  {
+    "query": "把项目拓扑图里零散节点按耦合度聚成层级超节点并精简冗余跨层箭头",
+    "gold": [
+      "runner/atlas/modularity-hierarchy.mjs",
+      "runner/atlas/hydrate-workbench.mjs"
+    ],
+    "note": "hydrate-workbench.mjs 经 IMPORTS/CALLS 调用 modularity-hierarchy.mjs 做 Louvain 社团折叠与传递约简；查询避开 Louvain/Serrano/传递约简/modularity。"
+  },
+  {
+    "query": "汇总多轮独立评审结论时怎样校验推导步骤完整且防止偏离既定评分准则",
+    "gold": [
+      "runner/core/cmd-handover-verify.mjs",
+      "runner/core/verify-consensus.mjs"
+    ],
+    "note": "cmd-handover-verify.mjs 经 IMPORTS/CALLS 调用 verify-consensus.mjs 校验半形式化推理与 3 轮共识投票；查询避开 consensus/semi-formal/vote/盲审。"
+  },
+  {
+    "query": "单卡快检提交前如何比对基线分支防止受保护的验收条件被暗中篡改",
+    "gold": [
+      "runner/core/node-micro-gate.mjs",
+      "runner/core/heldout-verifier.mjs"
+    ],
+    "note": "node-micro-gate.mjs 经 IMPORTS/CALLS 调用 heldout-verifier.mjs 从 Git 基线读取只读 Held-Out 契约防篡改；查询避开 heldout/confession/check-node/微门禁。"
+  },
+  {
+    "query": "自动打开预览页面逐个点一遍按钮看看哪些点了没反应或者控制台抛异常",
+    "gold": [
+      "runner/dsh/uiboard/ui-live-evaluator.mjs",
+      "runner/dsh/host/ui-board-routes.mjs"
+    ],
+    "note": "ui-board-routes.mjs 经 CALLS 调用 ui-live-evaluator.mjs 运行 Playwright 探查死按钮与控制台报错；查询避开 Playwright/uiboard/死按钮/console。"
+  }
+]

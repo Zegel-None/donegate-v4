@@ -18,9 +18,10 @@ export function cmdCheck(projectRoot, opts) {
   if (!res.ok) return { exitCode: res.error === 'parse' ? 2 : 3, stderr: '读取契约失败：' + cPath };
   const contract = res.value;
 
+  const isExploreTrack = contract.track === 'explore';
   const anchor = gitAnchorInfo(projectRoot);
   const isDirtyRun = Boolean(anchor.isGit && (anchor.isDirty || !anchor.head));
-  if (!opts.allowDirty && isDirtyRun) {
+  if (!isExploreTrack && !opts.allowDirty && isDirtyRun) {
     return {
       exitCode: 3,
       stderr: '拒绝执行：工作区存在未提交改动或尚无提交（§8.2.2 脏树退 3，开发期调试可传 --allow-dirty）\n\n' +
@@ -32,7 +33,7 @@ export function cmdCheck(projectRoot, opts) {
         })
     };
   }
-  const debugDirtyRun = Boolean(opts.allowDirty && isDirtyRun);
+  const debugDirtyRun = Boolean((opts.allowDirty || isExploreTrack) && isDirtyRun);
 
   // §四：执行隔离声明与门 4 双探针验证（虚假隔离声称退 2）
   const isoRes = runIsolationProbes(projectRoot);
@@ -72,8 +73,8 @@ export function cmdCheck(projectRoot, opts) {
     }
   }
 
-  // 门 0 → 门 1 → 门 2 → §8.2.2 冻结绑定串联校验（可通过 --skip-gates 显式跳过）
-  if (!opts.skipGates) {
+  // 门 0 → 门 1 → 门 2 → §8.2.2 冻结绑定串联校验（探索态 track=explore 或 --skip-gates 免签字试跑，永不计入交付算数）
+  if (!opts.skipGates && !isExploreTrack) {
     const gapsList = collectOrderedIncompleteContractGaps(projectRoot);
     const g0 = evaluateGate0(projectRoot, id, gapsList);
     if (!g0.ok) {
@@ -132,7 +133,8 @@ export function cmdCheck(projectRoot, opts) {
   const materials = collectMaterialList(projectRoot, contract);
   const lines = [
     `隔离声明：${isoRes.isolationNotice}`,
-    ...(debugDirtyRun ? ['⚠ 调试运行（--allow-dirty）：工作区未干净提交，本次证据禁进门 4/复核包/通过数'] : [])
+    ...(isExploreTrack ? ['🔬 探索态试跑（track=explore · 允许高频演化 Schema/快照，永不计入交付通过；收敛后请执行 contract promote）'] : []),
+    ...(debugDirtyRun && !isExploreTrack ? ['⚠ 调试运行（--allow-dirty）：工作区未干净提交，本次证据禁进门 4/复核包/通过数'] : [])
   ];
   let bad = 0, unknown = 0;
   const compactErrors = [];
@@ -151,7 +153,8 @@ export function cmdCheck(projectRoot, opts) {
       worktreeHash: anchor.worktreeHash,
       isDirty: anchor.isDirty,
       debugDirtyRun,
-      gate4Eligible: !isDirtyRun,
+      track: isExploreTrack ? 'explore' : 'delivery',
+      gate4Eligible: !isDirtyRun && !isExploreTrack,
       isolation: isoRes.cfg.isolation,
       isolationNotice: isoRes.isolationNotice,
       startedAt: new Date().toISOString(),
@@ -197,7 +200,8 @@ export function cmdCheck(projectRoot, opts) {
       timedOut,
       isDirty: anchor.isDirty,
       debugDirtyRun,
-      gate4Eligible: !isDirtyRun,
+      track: isExploreTrack ? 'explore' : 'delivery',
+      gate4Eligible: !isDirtyRun && !isExploreTrack,
       isolationNotice: isoRes.isolationNotice,
       hashStart: sha256(startRaw)
     };

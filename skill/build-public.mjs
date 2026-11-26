@@ -72,6 +72,7 @@ export const PUBLIC_PAYLOAD = [
   ['tests/stage12-governance-ui-routes.test.mjs', '治理工作流同源 HTTP 接口、提案对比确认闭环与工作台极简开关/高级视图单测'],
   ['tests/stage13-trust-ladder-templates.test.mjs', '零选档模型信任阶梯克制减负、安全带回系提醒与个人常用模板跨项目复用单测'],
   ['tests/stage14-ssot-disclosure-hooks.test.mjs', '防伪底线关闭红字全端披露（进度卡/交接包/早间简报）、钩子 SSOT 联动与挂机信任回写单测'],
+  ['tests/stage12-dsh-auth-and-install.test.mjs', 'DSH 插件多工作区共享 Token、Puck 嵌套鉴权、安全 workspace bundle 安装与治理面板 SSE 接线单测'],
   ['tests/decisions-five-sections.test.mjs', '运行期 ADR 决策记录 INV-13 只增不改与 §2.5 五段结构门禁单测'],
   ['tests/cockpit-zoom-blindfold.test.mjs', '主控零魔法数字三级按需变焦驾驶舱 (brief / zoom) 与 1-Hop 单测推导测试'],
   ['tests/preset-real-tools-e2e.mjs', '云端缓存真实外部工具链与 PostgreSQL 16 端到端演练运行器'],

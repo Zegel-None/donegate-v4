@@ -4,21 +4,22 @@
 
 ## 0. 三步聚焦寻路 · 子代理密封胶囊闭环
 
-### A. 主控代理三步聚焦（CBM MIT 图谱缩圈 → 契约/ADR 挂载 → 末步直读源码）
-1. **图谱缩圈（单条命令并列传多目标）**：
+### A. 主控代理三步聚焦（`locate` 任务定位 → `zoom --skeleton` 骨架下钻 → `zoom --source` 末步验真）
+1. **任务定位与图谱缩圈（`locate` 优先，禁盲翻全仓；可配 `brief` / `zoom` / `impact` / `--decisions`）**：
    ```bash
-   node runner/donegate.mjs brief
+   node runner/donegate.mjs locate "<任务描述>" [--budget 4000] [--k 15]
+   node runner/donegate.mjs brief [--budget 4000]
    node runner/donegate.mjs zoom 01 02 03 04 05
    node runner/donegate.mjs zoom rules tests gaps
-   node runner/donegate.mjs zoom <路径或符号1> [更多目标...]
-   node runner/donegate.mjs impact <文件|符号|路由|DOM-ID|目录>
-   ```
-2. **契约与 ADR 路径挂载**：
-   ```bash
-   node runner/donegate.mjs zoom <契约ID> [--stubs]
    node runner/donegate.mjs zoom <域|契约|路径|all> --decisions [--full <编号>]
+   node runner/donegate.mjs impact <文件|符号|路由|DOM-ID|目录> [--budget 4000]
    ```
-3. **末步按行直读真实源码（锁准 2~5 目标后必验真源）**：
+2. **骨架视图下钻与契约挂载（Agentless 骨架压缩约 85%，支持多目标并列传入）**：
+   ```bash
+   node runner/donegate.mjs zoom <文件|符号1> [更多目标...] --skeleton [--budget 4000]
+   node runner/donegate.mjs zoom <契约ID> [--stubs]
+   ```
+3. **末步按行直读真实源码（锁准 2~5 目标后必验真源；MCP 宿主可用 `node runner/donegate.mjs mcp`）**：
    ```bash
    node runner/donegate.mjs zoom <文件[:起-止]|符号名> --source
    ```

@@ -97,13 +97,16 @@ export function cmdInit(projectRoot) {
   mkdirSync(join(projectRoot, 'decisions'), { recursive: true });
   mkdirSync(join(projectRoot, '.donegate', 'scratch'), { recursive: true });
 
+  const isPythonRepo = ['pyproject.toml', 'requirements.txt', 'setup.py'].some((f) => existsSync(join(projectRoot, f)));
+  const defaultSmokeCmd = isPythonRepo ? 'pytest --collect-only -q' : 'node -e "process.exit(0)"';
+
   writeFileSync(join(projectRoot, 'INTENT.md'), [
     '# 项目意图', '',
     '## 为什么做', '（请填写一句话说明为什么做）', '',
     '## 服务谁', '（请填写具体的人或角色，不写「用户」）', '',
     '## 什么算成功', '- （请填写至少一条可外部观察的成功判据）', '',
     '## 明确不做什么', '- （请填写至少一条明确不做的边界）', '',
-    '冒烟命令：node -e "process.exit(0)"', ''
+    `冒烟命令：${defaultSmokeCmd}`, ''
   ].join('\n'));
   writeFileSync(join(projectRoot, 'CONSTRAINTS.md'), [
     '# 约束', '',

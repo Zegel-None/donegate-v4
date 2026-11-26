@@ -23,6 +23,7 @@ export const AUTOPILOT_BREAKER_CODES = Object.freeze({
 });
 
 export const AUTOPILOT_DEFAULT_MAX_ENV_FAULTS = 2;
+export const AUTOPILOT_DEFAULT_MAX_SELF_HEAL_ROUNDS = 2;
 
 export function isHumanGateNode(node) {
   if (!node || typeof node !== 'object') return false;

@@ -12,6 +12,13 @@ import {
   hagIsLoopbackHost,
   hagSanitizeSubagentEnv
 } from '../runner/dsh/host-auth-guard.mjs';
+import {
+  AUTOPILOT_DEFAULT_MAX_SELF_HEAL_ROUNDS,
+  AUTOPILOT_MAX_SUBAGENT_TOOLS,
+  crPruneSubagentToolList,
+  planCampaignExecutionStrategy
+} from '../runner/dsh/campaign-routing.mjs';
+import { executeDeterministicWorkflowRun } from '../runner/dsh/workflow-runner.mjs';
 
 async function invokeRoute(handler, { method = 'GET', subPath = '/ping', headers = {}, body = null } = {}) {
   let status = 200;
@@ -133,5 +140,68 @@ describe('stage7: control-plane host/token auth guard & env sanitization', () =>
     expect(cleaned.DONEGATE_CONTROL_PLANE_TOKEN).toBeUndefined();
     expect(cleaned.DSH_SESSION_TOKEN).toBeUndefined();
     expect(cleaned.X_DONEGATE_SESSION_TOKEN).toBeUndefined();
+  });
+});
+
+describe('stage7: scaling-law campaign routing, tool pruning & 2-round self-heal cap', () => {
+  it('routes sequential chains or overlapping scopes to single-agent-sequential and disjoint waves to parallel-worktree', () => {
+    const seqPlan = planCampaignExecutionStrategy(
+      [
+        { id: 'n1', scopePaths: ['src/a/'] },
+        { id: 'n2', scopePaths: ['src/b/'] }
+      ],
+      [{ fromNode: 'n1', toNode: 'n2' }]
+    );
+    expect(seqPlan.mode).toBe('single-agent-sequential');
+    expect(seqPlan.maxConcurrency).toBe(1);
+    expect(seqPlan.maxSelfHealRounds).toBe(AUTOPILOT_DEFAULT_MAX_SELF_HEAL_ROUNDS);
+
+    const conflictPlan = planCampaignExecutionStrategy(
+      [
+        { id: 'n1', scopePaths: ['src/shared/'] },
+        { id: 'n2', scopePaths: ['src/shared/utils.mjs'] }
+      ],
+      []
+    );
+    expect(conflictPlan.mode).toBe('single-agent-sequential');
+    expect(conflictPlan.waves[0].hasScopeConflict).toBe(true);
+
+    const parallelPlan = planCampaignExecutionStrategy(
+      [
+        { id: 'n1', scopePaths: ['src/auth/'] },
+        { id: 'n2', scopePaths: ['src/billing/'] },
+        { id: 'n3', scopePaths: ['src/ui/'] }
+      ],
+      [],
+      { tools: Array.from({ length: 14 }, (_, i) => `tool_${i + 1}`) }
+    );
+    expect(parallelPlan.mode).toBe('parallel-worktree');
+    expect(parallelPlan.maxConcurrency).toBe(3);
+    expect(parallelPlan.toolBudget.tools.length).toBe(AUTOPILOT_MAX_SUBAGENT_TOOLS);
+    expect(parallelPlan.toolBudget.droppedCount).toBe(4);
+
+    const pruned = crPruneSubagentToolList(['a', 'b', 'a', 'c', 'd'], 3);
+    expect(pruned.tools).toEqual(['a', 'b', 'c']);
+    expect(pruned.pruned).toBe(true);
+    expect(pruned.droppedCount).toBe(1);
+  });
+
+  it('caps self-heal retries at 2 rounds even when a workflow link specifies maxLoops > 2', async () => {
+    const tmp = mkdtempSync(join(tmpdir(), 'dg-stage7-cap-'));
+    try {
+      const pack = {
+        id: 'pack-cap-2',
+        name: '两轮自愈熔断上限验证流',
+        nodes: [{ id: 'g1', title: '恒败节点', exec: { kind: 'adapter_gate', nodeArgs: ['-e', 'process.exit(1)'] } }],
+        links: [{ id: 'lk-self', fromNode: 'g1', fromSlot: 'out', toNode: 'g1', toSlot: 'in', maxLoops: 5 }]
+      };
+      const out = await executeDeterministicWorkflowRun(tmp, { ticketId: 'cap-01' }, pack);
+      expect(out.ok).toBe(false);
+      expect(out.code).toBe('MAX_LOOPS_EXCEEDED');
+      expect(out.checkpoint.loopCounts['lk-self']).toBe(2);
+      expect(out.breaker.reason).toContain('(2 次)');
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
   });
 });

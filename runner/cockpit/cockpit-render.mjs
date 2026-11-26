@@ -26,11 +26,11 @@ function ckrAppendCbmCallEdges(L, cbmGraph) {
     L.push(`CBM 依赖导入 IMPORTS (共 ${cbmGraph.imports.length} 条): ${cbmGraph.imports.join(', ')}`);
   }
   if (cbmGraph.inboundCallers?.length > 0) {
-    const ins = cbmGraph.inboundCallers.map((c) => `${c.file}#${c.symbol}${c.line ? `@L${c.line}` : ''}`);
+    const ins = cbmGraph.inboundCallers.map((c) => `${c.trust === 'inferred' ? '≈' : ''}${c.file}#${c.symbol}${c.line ? `@L${c.line}` : ''}`);
     L.push(`CBM 跨文件上游调用方 Callers (← 共 ${ins.length} 处): ${ins.join(', ')}`);
   }
   if (cbmGraph.outboundCallees?.length > 0) {
-    const outs = cbmGraph.outboundCallees.map((c) => `${c.file}#${c.symbol}${c.targetLine ? `[L${c.targetLine}]` : ''}`);
+    const outs = cbmGraph.outboundCallees.map((c) => `${c.trust === 'inferred' ? '≈' : ''}${c.file}#${c.symbol}${c.targetLine ? `[L${c.targetLine}]` : ''}`);
     L.push(`CBM 跨文件下游被调方 Callees (→ 共 ${outs.length} 处): ${outs.join(', ')}`);
   }
 }

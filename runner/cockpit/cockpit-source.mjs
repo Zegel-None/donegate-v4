@@ -168,7 +168,7 @@ function csAppendSymbolDefinitions(out, idx, definitions, hasContracts, tagOwner
 function csAppendHopList(out, title, arrow, list, tagOwners) {
   if (list.length === 0) return;
   out.push(`${title} (1~2 Hop, 共 ${list.length} 处):`);
-  for (const c of list) out.push(`  · [${c.hop}-Hop ${arrow}] ${c.name} @ ${c.file}:L${c.startLine}-L${c.endLine}${tagOwners(c.file)}`);
+  for (const c of list) out.push(`  · [${c.hop}-Hop ${arrow}] ${c.trust === 'inferred' ? '≈' : ''}${c.name} @ ${c.file}:L${c.startLine}-L${c.endLine}${tagOwners(c.file)}`);
 }
 
 function csComputeCompressionPct(rawTokens, skelTokens) {

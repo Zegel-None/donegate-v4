@@ -6,7 +6,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { dispatchCommand } from '../runner/donegate.mjs';
 import { applyBudget, estimateTokens } from '../runner/cockpit/cockpit-budget.mjs';
-import { kneedleElbowCount, resolveCbmBinary } from '../runner/core/index.mjs';
+import { kneedleElbowCount, queryCbmContractHubs, queryCbmFileGraph, queryCbmSymbolTrace, resolveCbmBinary } from '../runner/core/index.mjs';
 import { applyExportTruthToSymbols, isPhantomHubTarget, kneedleElbowCount as rawKneedle, readExportTruth } from '../runner/core/cbm-export-truth.mjs';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -379,5 +379,46 @@ describe('S5 全视图 token 预算与成本自报（brief / zoom / impact）', 
     const tinyNotice = applyBudget(multiSec, 5, 'node runner/donegate.mjs brief');
     expect(tinyNotice).toContain('已省略：');
     expect(tinyNotice).toContain('展开命令：node runner/donegate.mjs brief');
+  });
+});
+
+describe('S7 调用边置信度：符号与文件视图 ≈ 标注、桶转发与承重接口过滤', () => {
+  it('walk 同名碰撞标为 inferred 并渲染 ≈，readJsonStrict 与桶转发调用判为 proven', () => {
+    if (!resolveCbmBinary(REPO_ROOT)) return;
+    const walkTrace = queryCbmSymbolTrace(REPO_ROOT, 'walk');
+    expect(walkTrace).not.toBeNull();
+    expect(walkTrace.callers.some((c) => c.file.startsWith('归档/pilots/') && c.trust === 'inferred')).toBe(true);
+    expect(walkTrace.callers.some((c) => c.file === 'runner/core/cockpit-cache.mjs' && c.trust === 'proven')).toBe(true);
+
+    const walkZoom = dispatchCommand(['zoom', 'walk'], REPO_ROOT);
+    expect(walkZoom.exitCode).toBe(0);
+    expect(walkZoom.stdout).toContain('≈');
+
+    const aiHabitsGraph = queryCbmFileGraph(REPO_ROOT, 'skill/check-ai-habits.mjs');
+    expect(aiHabitsGraph.inboundCallers.some((c) => c.file.startsWith('归档/pilots/') && c.trust === 'inferred')).toBe(true);
+    const aiHabitsZoom = dispatchCommand(['zoom', 'skill/check-ai-habits.mjs'], REPO_ROOT);
+    expect(aiHabitsZoom.exitCode).toBe(0);
+    expect(aiHabitsZoom.stdout).toContain('≈');
+
+    const rjTrace = queryCbmSymbolTrace(REPO_ROOT, 'readJsonStrict');
+    expect(rjTrace.callers.some((c) => c.file === 'runner/core/gate-checks.mjs' && c.trust === 'proven')).toBe(true);
+    expect(rjTrace.callers.some((c) => c.file === 'runner/core/cockpit-cbm.mjs' && c.trust === 'proven')).toBe(true);
+
+    const estTrace = queryCbmSymbolTrace(REPO_ROOT, 'estimateTokens');
+    expect(estTrace.callers.some((c) => c.file === 'runner/cockpit/cockpit-locate.mjs' && c.trust === 'proven')).toBe(true);
+
+    const impTrace = queryCbmSymbolTrace(REPO_ROOT, 'cmdImpact');
+    expect(impTrace.callers.some((c) => c.file === 'runner/donegate.mjs' && c.trust === 'proven')).toBe(true);
+  });
+
+  it('queryCbmContractHubs 排除 inferred 调用边并保留 proven 跨文件调用统计', () => {
+    if (!resolveCbmBinary(REPO_ROOT)) return;
+    const ownerMap = new Map([
+      ['skill/check-ai-habits.mjs', ['gate-tooling']],
+      ['skill/fs-walk.mjs', ['shared-primitives']]
+    ]);
+    const hubs = queryCbmContractHubs(REPO_ROOT, ownerMap, ['gate-tooling', 'shared-primitives'], false);
+    expect(hubs.hubsByContract['gate-tooling'].totalExported).toBe(0);
+    expect(hubs.hubsByContract['shared-primitives'].selectedIntra.some((s) => s.signature.startsWith('walk('))).toBe(true);
   });
 });

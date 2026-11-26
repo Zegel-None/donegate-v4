@@ -1,5 +1,6 @@
 // CBM 文件级加权图谱与个性化 PageRank 排序内核（L1 无头内核，<= 350 行）
 import { applyExportTruthToSymbols, isPhantomHubTarget, readExportTruth } from './cbm-export-truth.mjs';
+import { buildCallEdgeTrustContext, classifyCallEdge } from './cbm-edge-trust.mjs';
 import { openCbmGraphHandle } from './cockpit-cbm.mjs';
 import { estimateTokens, getSeedMatchedTerms, isRankSourceFile, scoreSeeds } from './cbm-rank-terms.mjs';
 
@@ -48,11 +49,17 @@ function buildNormalizedAdjacency(rawOut) {
   });
 }
 
-function collectEdgeWeight(root, row) {
+function collectEdgeWeight(root, row, trustCtx) {
   const base = RANK_EDGE_WEIGHTS[row.type];
   if (!base) return 0;
-  if (row.type === 'CALLS' || row.type === 'USAGE') {
-    const tf = String(row.tf || '').replace(/\\/g, '/');
+  const sf = String(row.sf || '').replace(/\\/g, '/');
+  const tf = String(row.tf || '').replace(/\\/g, '/');
+  if (row.type === 'CALLS') {
+    if (isPhantomHubTarget(root, { label: row.tLabel, file: tf, symbol: row.tName })
+      || classifyCallEdge(sf, tf, row.tName, trustCtx) === 'inferred') {
+      return base * 0.2;
+    }
+  } else if (row.type === 'USAGE') {
     if (isPhantomHubTarget(root, { label: row.tLabel, file: tf, symbol: row.tName })) {
       return base * 0.2;
     }
@@ -74,11 +81,12 @@ function buildRankGraphFromHandle(h) {
     "SELECT s.file_path AS sf, t.file_path AS tf, e.type AS type, t.label AS tLabel, t.name AS tName FROM edges e JOIN nodes s ON s.id = e.source_id JOIN nodes t ON t.id = e.target_id WHERE e.project = ? AND s.project = ? AND t.project = ? AND s.file_path != '' AND t.file_path != '' AND s.file_path != t.file_path AND e.type IN ('IMPORTS', 'CALLS', 'USAGE', 'FILE_CHANGES_WITH', 'SIMILAR_TO', 'SEMANTICALLY_RELATED')"
   ).all(h.project, h.project, h.project);
 
+  const trustCtx = buildCallEdgeTrustContext(h.root, { handle: h });
   for (const r of edgeRows) {
     const u = idx.get(String(r.sf || '').replace(/\\/g, '/'));
     const v = idx.get(String(r.tf || '').replace(/\\/g, '/'));
     if (u === undefined || v === undefined) continue;
-    const w = collectEdgeWeight(h.root, r);
+    const w = collectEdgeWeight(h.root, r, trustCtx);
     if (w <= 0) continue;
     recordEdge(rawOut, viaSources, u, v, w, r.type);
     recordEdge(rawOut, viaSources, v, u, w * 0.5, r.type);
@@ -201,7 +209,10 @@ function normalizeSeedLookup(seeds) {
 function getSeedWeight(seeds, file, fileIdx) {
   if (!seeds) return 0;
   if (seeds instanceof Map) return Number(seeds.get(file) || 0);
-  if (seeds instanceof Float64Array || Array.isArray(seeds)) return Number(seeds[fileIdx] || 0);
+  if (seeds instanceof Float64Array || Array.isArray(seeds)) {
+    const w = Number(seeds[fileIdx]);
+    return Number.isFinite(w) && w > 0 ? w : 0;
+  }
   if (typeof seeds === 'object') return Number(seeds[file] || 0);
   return 0;
 }

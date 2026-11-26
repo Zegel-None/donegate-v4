@@ -19,6 +19,7 @@ export {
   getCbmGraphSummary, kneedleElbowCount, openCbmGraphHandle, queryCbmContractHubs,
   queryCbmFileGraph, queryCbmImpactGraph, queryCbmSymbolTrace, resolveCbmBinary
 } from './cockpit-cbm.mjs';
+export { buildCallEdgeTrustContext, classifyCallEdge, pickBestCallEdgeTrust } from './cbm-edge-trust.mjs';
 export {
   appendViewCostFooter, applyBudget, finalizeCliTextView, formatViewWithBudget, parseBudgetOption
 } from './cbm-rank-terms.mjs';

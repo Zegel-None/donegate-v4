@@ -7,6 +7,7 @@ import { delimiter, join, resolve } from 'node:path';
 import { sha256 } from '../../skill/hash.mjs';
 import { readJsonStrict } from '../../skill/io.mjs';
 import { applyExportTruthToSymbols, isPhantomHubTarget, kneedleElbowCount, readExportTruth } from './cbm-export-truth.mjs';
+import { buildCallEdgeTrustContext, classifyCallEdge, pickBestCallEdgeTrust } from './cbm-edge-trust.mjs';
 import { computeQuickRepoFingerprint, tryAcquireExclusiveLock } from './cockpit-cache.mjs';
 
 export { kneedleElbowCount } from './cbm-export-truth.mjs';
@@ -153,6 +154,7 @@ export function queryCbmFileGraph(projectRoot, relFile) {
   const h = openCbmGraphHandle(projectRoot);
   const norm = String(relFile || '').replace(/\\/g, '/');
   if (!h || !norm) return null;
+  const trustCtx = buildCallEdgeTrustContext(h.root, { handle: h });
   const symRows = h.db.prepare(
     "SELECT name, label, start_line, end_line, properties FROM nodes WHERE file_path = ? AND label IN ('Function', 'Method', 'Class', 'Variable') ORDER BY start_line ASC, id ASC"
   ).all(norm);
@@ -167,7 +169,7 @@ export function queryCbmFileGraph(projectRoot, relFile) {
     "SELECT DISTINCT t.file_path AS file, t.name AS name FROM edges e JOIN nodes s ON e.source_id = s.id JOIN nodes t ON e.target_id = t.id WHERE e.type = 'IMPORTS' AND s.file_path = ? AND t.file_path != '' ORDER BY t.file_path"
   ).all(norm);
   const inRows = h.db.prepare(
-    "SELECT s.file_path AS file, s.name AS symbol, MIN(CAST(coalesce(json_extract(e.properties,'$.line'), 0) AS INTEGER)) AS line FROM edges e JOIN nodes s ON e.source_id = s.id JOIN nodes t ON e.target_id = t.id WHERE e.type = 'CALLS' AND t.file_path = ? AND s.file_path != '' AND s.file_path != ? GROUP BY s.file_path, s.name ORDER BY s.file_path, s.name"
+    "SELECT s.file_path AS file, s.name AS symbol, GROUP_CONCAT(DISTINCT t.name) AS targetSyms, MIN(CAST(coalesce(json_extract(e.properties,'$.line'), 0) AS INTEGER)) AS line FROM edges e JOIN nodes s ON e.source_id = s.id JOIN nodes t ON e.target_id = t.id WHERE e.type = 'CALLS' AND t.file_path = ? AND s.file_path != '' AND s.file_path != ? GROUP BY s.file_path, s.name ORDER BY s.file_path, s.name"
   ).all(norm, norm);
   const outRows = h.db.prepare(
     "SELECT DISTINCT t.file_path AS file, t.name AS symbol, t.start_line AS targetLine FROM edges e JOIN nodes s ON e.source_id = s.id JOIN nodes t ON e.target_id = t.id WHERE e.type = 'CALLS' AND s.file_path = ? AND t.file_path != '' AND t.file_path != ? ORDER BY t.file_path, t.name"
@@ -184,30 +186,33 @@ export function queryCbmFileGraph(projectRoot, relFile) {
   return {
     symbols,
     imports: impRows.map((r) => r.file || r.name).filter(Boolean),
-    inboundCallers: inRows.map((r) => ({ file: r.file, symbol: r.symbol, line: Number(r.line || 0) })),
-    outboundCallees: outRows.map((r) => ({ file: r.file, symbol: r.symbol, targetLine: Number(r.targetLine || 0) })),
+    inboundCallers: inRows.map((r) => ({ file: r.file, symbol: r.symbol, line: Number(r.line || 0), trust: pickBestCallEdgeTrust(r.file, norm, String(r.targetSyms || '').split(',').filter(Boolean), trustCtx) })),
+    outboundCallees: outRows.map((r) => ({ file: r.file, symbol: r.symbol, targetLine: Number(r.targetLine || 0), trust: classifyCallEdge(norm, r.file, r.symbol, trustCtx) })),
     spawns: spawnRows.map((r) => ({ program: r.program, line: Number(r.line || 0) })),
     httpRoutes: httpRows.map((r) => r.route).filter(Boolean),
     docMentions: docRows.map((r) => ({ docFile: r.docFile, docLabel: r.docLabel, title: r.title }))
   };
 }
 
-function collectTwoHopCalls(db, seedIds, direction) {
-  if (seedIds.length === 0) return [];
+function collectTwoHopCalls(db, seedNodes, direction, trustCtx) {
+  if (seedNodes.length === 0) return [];
   const sql = direction === 'in'
     ? "SELECT s.id, s.name, s.file_path, s.start_line, s.end_line FROM edges e JOIN nodes s ON e.source_id = s.id WHERE e.type = 'CALLS' AND e.target_id = ? AND s.file_path != ''"
     : "SELECT t.id, t.name, t.file_path, t.start_line, t.end_line FROM edges e JOIN nodes t ON e.target_id = t.id WHERE e.type = 'CALLS' AND e.source_id = ? AND t.file_path != ''";
   const stmt = db.prepare(sql);
-  const visited = new Set(seedIds), out = [];
-  let frontier = [...seedIds];
+  const visited = new Set(seedNodes.map((d) => d.id)), out = [];
+  let frontier = seedNodes.map((d) => ({ id: d.id, file: d.file_path, name: d.name }));
   for (let hop = 1; hop <= 2; hop++) {
     const next = [];
-    for (const nid of frontier) {
-      for (const r of stmt.all(nid)) {
+    for (const cur of frontier) {
+      for (const r of stmt.all(cur.id)) {
         if (visited.has(r.id)) continue;
         visited.add(r.id);
-        next.push(r.id);
-        out.push({ hop, name: r.name, file: r.file_path, startLine: Number(r.start_line || 0), endLine: Number(r.end_line || 0) });
+        next.push({ id: r.id, file: r.file_path, name: r.name });
+        const trust = direction === 'in'
+          ? classifyCallEdge(r.file_path, cur.file, cur.name, trustCtx)
+          : classifyCallEdge(cur.file, r.file_path, r.name, trustCtx);
+        out.push({ hop, name: r.name, file: r.file_path, startLine: Number(r.start_line || 0), endLine: Number(r.end_line || 0), trust });
       }
     }
     frontier = next;
@@ -251,7 +256,8 @@ export function queryCbmSymbolTrace(projectRoot, queryTerm) {
     defs = queryCbmFtsFallback(h.db, term);
   }
   if (defs.length === 0) return null;
-  const fnIds = defs.filter((d) => d.label === 'Function').map((d) => d.id);
+  const fnDefs = defs.filter((d) => d.label === 'Function');
+  const trustCtx = buildCallEdgeTrustContext(h.root, { handle: h });
   return {
     matchTier,
     definitions: defs.map((d) => ({
@@ -259,8 +265,8 @@ export function queryCbmSymbolTrace(projectRoot, queryTerm) {
       startLine: Number(d.start_line || 0), endLine: Number(d.end_line || 0),
       signature: parseJsonProps(d.properties).signature || ''
     })),
-    callers: collectTwoHopCalls(h.db, fnIds, 'in'),
-    callees: collectTwoHopCalls(h.db, fnIds, 'out')
+    callers: collectTwoHopCalls(h.db, fnDefs, 'in', trustCtx),
+    callees: collectTwoHopCalls(h.db, fnDefs, 'out', trustCtx)
   };
 }
 
@@ -283,6 +289,7 @@ function cbmSelectGroupHubs(byFn, gid) {
 export function queryCbmContractHubs(projectRoot, ownerMap, groupIds, isZeroContract) {
   const h = openCbmGraphHandle(projectRoot);
   if (!h) return { uniqueSymbolCount: 0, hubsByContract: {}, hubsByDomain: {} };
+  const trustCtx = buildCallEdgeTrustContext(h.root, { handle: h, ownerMap });
   const rows = h.db.prepare(
     "SELECT t.id, t.label AS label, t.file_path AS file, t.name AS symbol, t.properties AS props, s.file_path AS callerFile FROM edges e JOIN nodes s ON e.source_id = s.id JOIN nodes t ON e.target_id = t.id WHERE e.type = 'CALLS' AND t.label IN ('Function', 'Method', 'Class') AND t.file_path != '' AND s.file_path != '' AND s.file_path != t.file_path"
   ).all();
@@ -290,6 +297,7 @@ export function queryCbmContractHubs(projectRoot, ownerMap, groupIds, isZeroCont
   for (const r of rows) {
     const owners = ownerMap.get(r.file) || [];
     if (owners.length === 0 || isPhantomHubTarget(projectRoot, r)) continue;
+    if (classifyCallEdge(r.callerFile, r.file, r.symbol, trustCtx) === 'inferred') continue;
     let rec = byFn.get(r.id);
     if (!rec) {
       const sig = parseJsonProps(r.props).signature || '()';

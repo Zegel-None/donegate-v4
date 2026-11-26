@@ -1,7 +1,7 @@
 // 极薄契约与决策路径关联器及末步按行源码直读切片器（对接开源图谱坐标与本仓治理边界，<= 350 行）
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
-import { fileBelongsToScopes, isSharedGovernanceFile, queryCbmSymbolTrace } from '../core/index.mjs';
+import { buildFileSkeleton, fileBelongsToScopes, isSharedGovernanceFile, queryCbmFileGraph, queryCbmSymbolTrace } from '../core/index.mjs';
 
 export function resolveFileContractOwners(graphNodes, relFile) {
   return (graphNodes || []).filter((n) => fileBelongsToScopes(relFile, n.scope || [])).map((n) => n.id);
@@ -171,9 +171,91 @@ function csAppendHopList(out, title, arrow, list, tagOwners) {
   for (const c of list) out.push(`  · [${c.hop}-Hop ${arrow}] ${c.name} @ ${c.file}:L${c.startLine}-L${c.endLine}${tagOwners(c.file)}`);
 }
 
-export function renderCbmSymbolZoom(idx, rawTarget, hasContracts) {
+function csComputeCompressionPct(rawTokens, skelTokens) {
+  return rawTokens > 0 ? Math.round((1 - skelTokens / rawTokens) * 100) : 0;
+}
+
+function csBuildFileSkeletonBlock(idx, fileInfo, hasContracts, highlightLines, headerTitle, notes) {
+  const skel = buildFileSkeleton(idx.root, fileInfo.file, { highlightLines });
+  const title = headerTitle || fileInfo.file;
+  const header = `=== [Zoom-2 文件骨架视图] ${title} (共 ${fileInfo.totalLines} 行) ===`;
+  const gov = formatPathGovernanceLines(idx, fileInfo.file, hasContracts, true);
+  const srcHint = `末步直读源码: node runner/donegate.mjs zoom ${fileInfo.file}:1-${fileInfo.totalLines} --source`;
+  if (!skel) {
+    return {
+      text: [header, ...gov, ...(notes || []), '--- 骨架摘要 ---', '（当前未检测到 CBM 图谱，无法提取符号骨架）', srcHint].join('\n'),
+      rawTokens: 0,
+      skeletonTokens: 0,
+      hasSkeleton: false
+    };
+  }
+  const lines = [header, ...gov, ...(notes || []), '--- 骨架摘要 ---', skel.text, srcHint];
+  return { text: lines.join('\n'), rawTokens: skel.rawTokens, skeletonTokens: skel.skeletonTokens, hasSkeleton: true };
+}
+
+export function renderFileSkeletonZoom(idx, fileInfo, hasContracts, highlightLines = null, headerTitle = null, notes = []) {
+  const block = csBuildFileSkeletonBlock(idx, fileInfo, hasContracts, highlightLines, headerTitle, notes);
+  if (!block.hasSkeleton) return block.text;
+  const pct = csComputeCompressionPct(block.rawTokens, block.skeletonTokens);
+  return `${block.text}\n骨架约 ${block.skeletonTokens} tok / 原文约 ${block.rawTokens} tok（压缩 ${pct}%）`;
+}
+
+function csFindEnclosingTopSymbol(symbols, defItem) {
+  const containers = (symbols || []).filter((s) => (
+    !s.nested && (s.label === 'Function' || s.label === 'Method' || s.label === 'Class')
+    && s.startLine > 0 && s.endLine >= defItem.endLine
+    && (s.startLine < defItem.startLine || (s.startLine === defItem.startLine && defItem.endLine < s.endLine))
+  ));
+  return containers.sort((a, b) => a.startLine - b.startLine)[0] || null;
+}
+
+function csBuildOneSymbolFileBlock(idx, file, defs, hasContracts) {
+  const abs = resolve(idx.root, file);
+  if (!existsSync(abs)) return null;
+  const totalLines = readFileSync(abs, 'utf8').split(/\r?\n/).length;
+  const syms = queryCbmFileGraph(idx.root, file)?.symbols || [];
+  const highlightLines = new Set();
+  const notes = [];
+  for (const d of defs) {
+    if (d.startLine <= 0) continue;
+    const enc = csFindEnclosingTopSymbol(syms, d);
+    highlightLines.add(enc ? enc.startLine : d.startLine);
+    if (enc) notes.push(`↳ 命中嵌套符号 ${d.name} @ L${d.startLine}-L${d.endLine}`);
+  }
+  return csBuildFileSkeletonBlock(idx, { file, totalLines }, hasContracts, highlightLines, null, notes);
+}
+
+function csRenderSymbolSkeletonZoom(idx, hasContracts, trace) {
+  const byFile = new Map();
+  for (const d of trace.definitions || []) {
+    if (!d.file) continue;
+    if (!byFile.has(d.file)) byFile.set(d.file, []);
+    byFile.get(d.file).push(d);
+  }
+  if (byFile.size === 0) return null;
+  const blocks = [...byFile.entries()].slice(0, 3)
+    .map(([file, defs]) => csBuildOneSymbolFileBlock(idx, file, defs, hasContracts))
+    .filter(Boolean);
+  if (blocks.length === 0) return null;
+  const out = [];
+  if (trace.matchTier && trace.matchTier !== 'exact') out.push('（未精确命中符号名，以下为模糊候选）');
+  out.push(blocks.map((b) => b.text).join('\n\n'));
+  if (byFile.size > 3) out.push(`（另有 ${byFile.size - 3} 个候选文件未展开）`);
+  const totalRaw = blocks.reduce((s, b) => s + b.rawTokens, 0);
+  const totalSkel = blocks.reduce((s, b) => s + b.skeletonTokens, 0);
+  if (blocks.some((b) => b.hasSkeleton)) {
+    out.push(`骨架约 ${totalSkel} tok / 原文约 ${totalRaw} tok（压缩 ${csComputeCompressionPct(totalRaw, totalSkel)}%）`);
+  }
+  return out.join('\n');
+}
+
+export function renderCbmSymbolZoom(idx, rawTarget, hasContracts, opts = {}) {
   const trace = queryCbmSymbolTrace(idx.root, rawTarget);
   if (!trace) return null;
+  if (opts?.skeleton) {
+    const skelOut = csRenderSymbolSkeletonZoom(idx, hasContracts, trace);
+    if (skelOut !== null) return skelOut;
+  }
   const nodes = idx.graph?.nodes || [];
   const tagOwners = (rel) => {
     const ow = rel ? resolveFileContractOwners(nodes, rel) : [];

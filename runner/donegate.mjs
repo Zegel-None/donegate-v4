@@ -23,7 +23,7 @@ const BOOLEAN_FLAGS = new Set([
   'tree', 'flow', 'signoff', 'allow-dirty', 'human-pass', 'explore',
   'open', 'serve', 'skip-gates', 'force-batch', 'legacy', 'json', 'help', 'h',
   'router', 'router-only', 'freeze-stub', 'allow-stub-change', 'allow-cross-scope', 'skip-scope-check', 'receipt', 'node', 'stamp-lease',
-  'stubs', 'decisions', 'full', 'source', 'trace', 'compact', 'fast-sample', 'escapes-regression', 'staged', 'confirm-human'
+  'stubs', 'decisions', 'full', 'skeleton', 'source', 'trace', 'compact', 'fast-sample', 'escapes-regression', 'staged', 'confirm-human'
 ]);
 
 const HELP_TEXT = [
@@ -48,7 +48,7 @@ const HELP_TEXT = [
   '主控三级变焦驾驶舱、开源图谱追踪、密封契约切片与子代理微门禁快捷入口（默认 1M 窗口 × 40% = 400k Tokens 五段配额）：',
   '· brief [--json] [--out <path>]                 生成主控 Zoom-0 全局根视口（画布双生域 + Kneedle 承重接口 + CBM 图谱统计）',
   '· locate "<任务描述>" [--budget <n>] [--k <n>] [--json]   按任务语义从 CBM 图谱排序定位相关文件与骨架摘要',
-  '· zoom <域|契约|文件[:起-止]|符号名|rules|tests|gaps|all> [--stubs] [--decisions] [--full [词]] [--source]   图谱下钻、双向调用链与末步源码直读',
+  '· zoom <域|契约|文件[:起-止]|符号名|rules|tests|gaps|all> [--stubs] [--decisions] [--full [词]] [--skeleton] [--source]   图谱下钻、骨架摘要、双向调用链与末步源码直读',
   '· slice [nodeId] [--focus <f1,f2|@subpack>] [--lexical <t1,t2>] [--router-only] [--freeze-stub] [--context-window <n>] [--utilization <r>] [--max-tokens <n>] [--json] [--out <path>]',
   '· check-node <nodeId> [--criterion <oid>] [--base <ref>] [--allow-dirty] [--allow-stub-change] [--allow-cross-scope] [--receipt] [--json]',
   '· lint-edit <file1> [file2...] [--json]         单文件编辑即时护栏（100ms 级校验语法、复杂度、C4g、术语与内联脚本漏挂）',
@@ -127,7 +127,8 @@ function dgCmdSubagentTools(cmd, root, pos, flags) {
     return cmdZoom(root, {
       targets: pos.slice(1), stubs: Boolean(flags.stubs),
       decisions: Boolean(flags.decisions), full: Boolean(flags.full),
-      source: Boolean(flags.source), trace: Boolean(flags.trace), json: Boolean(flags.json)
+      skeleton: Boolean(flags.skeleton), source: Boolean(flags.source),
+      trace: Boolean(flags.trace), json: Boolean(flags.json)
     });
   }
   if (cmd === 'lint-edit') return cmdLintEdit(root, { files: pos.slice(1), json: Boolean(flags.json) });

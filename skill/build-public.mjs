@@ -84,6 +84,7 @@ export const PUBLIC_PAYLOAD = [
   ['tests/cockpit-zoom-blindfold.test.mjs', '主控零魔法数字三级按需变焦驾驶舱 (brief / zoom) 与 1-Hop 单测推导测试'],
   ['tests/stage19-cbm-rank.test.mjs', 'CBM 文件级加权图与个性化 PageRank 排序内核单测'],
   ['tests/stage20-cockpit-locate.test.mjs', '任务描述直达定位命令 (donegate locate) 单测'],
+  ['tests/stage21-cockpit-skeleton.test.mjs', 'Agentless 式文件骨架视图 (zoom --skeleton) 单测'],
   ['tests/preset-real-tools-e2e.mjs', '云端缓存真实外部工具链与 PostgreSQL 16 端到端演练运行器'],
   ['skill/assert.mjs', '基础断言库'],
   ['skill/fs-walk.mjs', '文件遍历库'],

@@ -6,7 +6,7 @@ import {
 } from '../core/index.mjs';
 import { buildCockpitGraphIndex, extractFullHeaderComment } from './cockpit-index.mjs';
 import { renderBuiltinZoomTopic, renderDecisionsZoom, renderDomainOrContract, renderSingleFileZoom } from './cockpit-render.mjs';
-import { formatPathGovernanceLines, renderBoundedSourceSlice, renderCbmSymbolZoom } from './cockpit-source.mjs';
+import { formatPathGovernanceLines, renderBoundedSourceSlice, renderCbmSymbolZoom, renderFileSkeletonZoom } from './cockpit-source.mjs';
 
 const BUILTIN_TOPICS = new Set(['rules', 'tests', 'gaps', 'all']);
 
@@ -255,11 +255,12 @@ function ckcResolveAllTarget(idx, stubsFlag, hasContracts) {
   return idx.domains.map((d) => renderDomainOrContract(d, null, false, hasContracts, true)).join('\n\n');
 }
 
-function ckcTryTopicOrFileZoom(idx, target, arg1, hasContracts) {
+function ckcTryTopicOrFileZoom(idx, target, arg1, hasContracts, opts = {}) {
   const builtinOut = renderBuiltinZoomTopic(idx, target, arg1);
   if (builtinOut !== null) return builtinOut;
   const fileInfo = ckcLookupFileInfo(idx, target);
   if (!fileInfo) return null;
+  if (opts?.skeleton) return renderFileSkeletonZoom(idx, fileInfo, hasContracts);
   const adrLines = formatPathGovernanceLines(idx, fileInfo.file, hasContracts, true).slice(1);
   return renderSingleFileZoom(fileInfo, hasContracts, { adrLines, cbmGraph: queryCbmFileGraph(idx.root, fileInfo.file) });
 }
@@ -270,13 +271,13 @@ function ckcResolveSingleTarget(idx, target, arg1, opts, batchCtx = null) {
   if (opts.decisions) return renderDecisionsZoom(idx, target, Boolean(opts.full), arg1 || '');
   if (target === 'all') return ckcResolveAllTarget(idx, Boolean(opts.stubs), hasContracts);
   if (!opts.stubs && !opts.trace) {
-    const tf = ckcTryTopicOrFileZoom(idx, target, arg1, hasContracts);
+    const tf = ckcTryTopicOrFileZoom(idx, target, arg1, hasContracts, opts);
     if (tf !== null) return tf;
   }
   const dom = idx.domains.find((d) => d.step === target || d.id === target);
   const con = (idx.graph.nodes || []).find((c) => c.id === target);
   if (dom || con) return renderDomainOrContract(dom, con, Boolean(opts.stubs), hasContracts, Boolean(batchCtx?.multiDomain));
-  return (!opts.stubs && !ckcLooksLikeExplicitFilePath(target)) ? renderCbmSymbolZoom(idx, target, hasContracts) : null;
+  return (!opts.stubs && !ckcLooksLikeExplicitFilePath(target)) ? renderCbmSymbolZoom(idx, target, hasContracts, opts) : null;
 }
 
 function ckcFormatMissingZoomError(idx, target) {
@@ -308,7 +309,7 @@ function ckcRunZoomTargetLoop(idx, targets, opts) {
 export function cmdZoom(projectRoot, opts = {}) {
   const targets = Array.isArray(opts.targets) ? opts.targets : [];
   if (targets.length === 0) {
-    return { exitCode: 3, stderr: '用法：donegate zoom <域编号|契约ID|文件路径[:起-止]|符号名|rules|tests|gaps|all> [更多目标...] [--stubs] [--decisions] [--full [关键词]] [--source]' };
+    return { exitCode: 3, stderr: '用法：donegate zoom <域编号|契约ID|文件路径[:起-止]|符号名|rules|tests|gaps|all> [更多目标...] [--stubs] [--decisions] [--full [关键词]] [--skeleton] [--source]' };
   }
   if (targets[0] === 'impact') return cmdImpact(projectRoot, { targets: targets.slice(1), json: opts.json });
   const idx = buildCockpitGraphIndex(projectRoot);

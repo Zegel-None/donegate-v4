@@ -19,4 +19,5 @@ export {
   queryCbmFileGraph, queryCbmImpactGraph, queryCbmSymbolTrace, resolveCbmBinary
 } from './cockpit-cbm.mjs';
 export { estimateTokens, explainRank, loadRankGraph, personalizedPageRank, queryCbmFileExports, scoreSeeds } from './cbm-rank.mjs';
+export { buildFileSkeleton } from './cbm-skeleton.mjs';
 export { invokeDashboardExporter, registerDashboardExporter } from './dashboard-hook.mjs';

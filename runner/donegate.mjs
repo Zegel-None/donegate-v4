@@ -46,13 +46,13 @@ const HELP_TEXT = [
   '  retire <id> --reason <理由>                      退役契约（理由为空退 1）',
   '',
   '主控三级变焦驾驶舱、开源图谱追踪、密封契约切片与子代理微门禁快捷入口（默认 1M 窗口 × 40% = 400k Tokens 五段配额）：',
-  '· brief [--json] [--out <path>]                 生成主控 Zoom-0 全局根视口（画布双生域 + Kneedle 承重接口 + CBM 图谱统计）',
+  '· brief [--budget <n>] [--json] [--out <path>]   生成主控 Zoom-0 全局根视口（画布双生域 + Kneedle 承重接口 + CBM 图谱统计）',
   '· locate "<任务描述>" [--budget <n>] [--k <n>] [--json]   按任务语义从 CBM 图谱排序定位相关文件与骨架摘要',
-  '· zoom <域|契约|文件[:起-止]|符号名|rules|tests|gaps|all> [--stubs] [--decisions] [--full [词]] [--skeleton] [--source]   图谱下钻、骨架摘要、双向调用链与末步源码直读',
+  '· zoom <域|契约|文件[:起-止]|符号名|rules|tests|gaps|all> [--stubs] [--decisions] [--full [词]] [--skeleton] [--source] [--budget <n>]   图谱下钻、骨架摘要、双向调用链与末步源码直读',
   '· slice [nodeId] [--focus <f1,f2|@subpack>] [--lexical <t1,t2>] [--router-only] [--freeze-stub] [--context-window <n>] [--utilization <r>] [--max-tokens <n>] [--json] [--out <path>]',
   '· check-node <nodeId> [--criterion <oid>] [--base <ref>] [--allow-dirty] [--allow-stub-change] [--allow-cross-scope] [--receipt] [--json]',
   '· lint-edit <file1> [file2...] [--json]         单文件编辑即时护栏（100ms 级校验语法、复杂度、C4g、术语与内联脚本漏挂）',
-  '· impact <file-or-anchor...> [--json]           跨文件 UI 锚点/路由/CBM 调用边波及面雷达（无截断 1-Hop 单测与 ADR 预警）',
+  '· impact <file-or-anchor...> [--budget <n>] [--json]   跨文件 UI 锚点/路由/CBM 调用边波及面雷达（无截断 1-Hop 单测与 ADR 预警）',
   '· preflight [--stamp-lease] [--expect-branch <b>] [--node <id> | --target-node <id>] [--json]   子代理工作树健康探针（失联即刻退 78 熔断）'
 ].join('\n');
 
@@ -114,7 +114,7 @@ function dgCmdContract(root, sub, pos, flags) {
 }
 
 function dgCmdSubagentTools(cmd, root, pos, flags) {
-  if (cmd === 'brief') return cmdBrief(root, { json: Boolean(flags.json), out: flags.out });
+  if (cmd === 'brief') return cmdBrief(root, { json: Boolean(flags.json), out: flags.out, budget: flags.budget });
   if (cmd === 'locate') {
     return cmdLocate(root, {
       query: pos.slice(1).join(' '),
@@ -128,11 +128,11 @@ function dgCmdSubagentTools(cmd, root, pos, flags) {
       targets: pos.slice(1), stubs: Boolean(flags.stubs),
       decisions: Boolean(flags.decisions), full: Boolean(flags.full),
       skeleton: Boolean(flags.skeleton), source: Boolean(flags.source),
-      trace: Boolean(flags.trace), json: Boolean(flags.json)
+      trace: Boolean(flags.trace), json: Boolean(flags.json), budget: flags.budget
     });
   }
   if (cmd === 'lint-edit') return cmdLintEdit(root, { files: pos.slice(1), json: Boolean(flags.json) });
-  if (cmd === 'impact') return cmdImpact(root, { targets: pos.slice(1), json: Boolean(flags.json) });
+  if (cmd === 'impact') return cmdImpact(root, { targets: pos.slice(1), json: Boolean(flags.json), budget: flags.budget });
   if (cmd === 'preflight') {
     return cmdPreflight(root, {
       stampLease: Boolean(flags['stamp-lease']),

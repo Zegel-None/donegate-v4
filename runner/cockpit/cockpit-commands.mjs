@@ -1,10 +1,10 @@
 // 主控三级按需变焦命令实现（单一 MIT 开源图谱底座 + 极薄契约/ADR 挂载 + 末步直读源码，<= 350 行）
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
-import {
-  cmdImpact, fileBelongsToScopes, getCbmGraphSummary, isSharedGovernanceFile, queryCbmFileGraph, SHARED_GOVERNANCE_GLOBS
-} from '../core/index.mjs';
+import { cmdImpact, fileBelongsToScopes, getCbmGraphSummary,
+  isSharedGovernanceFile, queryCbmFileGraph, SHARED_GOVERNANCE_GLOBS } from '../core/index.mjs';
 import { buildCockpitGraphIndex, extractFullHeaderComment } from './cockpit-index.mjs';
+import { finalizeCliTextView, finalizeZoomCliResult, parseBudgetOption } from './cockpit-budget.mjs';
 import { renderBuiltinZoomTopic, renderDecisionsZoom, renderDomainOrContract, renderSingleFileZoom } from './cockpit-render.mjs';
 import { formatPathGovernanceLines, renderBoundedSourceSlice, renderCbmSymbolZoom, renderFileSkeletonZoom } from './cockpit-source.mjs';
 
@@ -194,6 +194,8 @@ function ckcBuildZoomZeroMarkdown(idx) {
 }
 
 export function cmdBrief(projectRoot, opts = {}) {
+  const budgetOpt = parseBudgetOption(opts.budget);
+  if (!budgetOpt.ok) return { exitCode: 3, stderr: budgetOpt.stderr };
   const idx = buildCockpitGraphIndex(projectRoot);
   const cbm = getCbmGraphSummary(idx.root);
   if (opts.json) {
@@ -204,12 +206,14 @@ export function cmdBrief(projectRoot, opts = {}) {
     return { exitCode: 0, stdout: out };
   }
   const md = ckcBuildZoomZeroMarkdown(idx);
+  const view = finalizeCliTextView(md.trimEnd(), budgetOpt.value, 'node runner/donegate.mjs brief');
+  if (!view.ok) return { exitCode: view.exitCode, stderr: view.stderr };
   if (typeof opts.out === 'string' && opts.out.trim()) {
     const absOut = resolve(projectRoot, opts.out.trim());
     mkdirSync(dirname(absOut), { recursive: true });
-    writeFileSync(absOut, md, 'utf8');
+    writeFileSync(absOut, `${view.stdout}\n`, 'utf8');
   }
-  return { exitCode: 0, stdout: md.trimEnd() };
+  return { exitCode: 0, stdout: view.stdout };
 }
 
 function ckcLookupFileInfo(idx, target) {
@@ -307,23 +311,23 @@ function ckcRunZoomTargetLoop(idx, targets, opts) {
 }
 
 export function cmdZoom(projectRoot, opts = {}) {
+  const budgetOpt = parseBudgetOption(opts.budget);
+  if (!budgetOpt.ok) return { exitCode: 3, stderr: budgetOpt.stderr };
   const targets = Array.isArray(opts.targets) ? opts.targets : [];
   if (targets.length === 0) {
-    return { exitCode: 3, stderr: '用法：donegate zoom <域编号|契约ID|文件路径[:起-止]|符号名|rules|tests|gaps|all> [更多目标...] [--stubs] [--decisions] [--full [关键词]] [--skeleton] [--source]' };
+    return { exitCode: 3, stderr: '用法：donegate zoom <域编号|契约ID|文件路径[:起-止]|符号名|rules|tests|gaps|all> [更多目标...] [--stubs] [--decisions] [--full [关键词]] [--skeleton] [--source] [--budget <n>]' };
   }
-  if (targets[0] === 'impact') return cmdImpact(projectRoot, { targets: targets.slice(1), json: opts.json });
+  if (targets[0] === 'impact') return cmdImpact(projectRoot, { targets: targets.slice(1), json: opts.json, budget: opts.budget });
   const idx = buildCockpitGraphIndex(projectRoot);
   if (opts.decisions) {
     const first = targets[0].replace(/^\.\//, '');
     const out = ckcResolveSingleTarget(idx, first, targets[1] || '', opts);
-    return out !== null ? { exitCode: 0, stdout: out } : { exitCode: 1, stderr: ckcFormatMissingZoomError(idx, first) };
+    if (out === null) return { exitCode: 1, stderr: ckcFormatMissingZoomError(idx, first) };
+    return finalizeZoomCliResult(out, 0, null, targets, opts, budgetOpt.value);
   }
   const { chunks, errors } = ckcRunZoomTargetLoop(idx, targets, opts);
-  if (errors.length === 0) return { exitCode: 0, stdout: chunks.join('\n\n') };
+  if (errors.length === 0) return finalizeZoomCliResult(chunks.join('\n\n'), 0, null, targets, opts, budgetOpt.value);
   if (chunks.length === 0) return { exitCode: 1, stderr: errors.join('\n') };
-  return {
-    exitCode: 1,
-    stdout: [...chunks, `=== [部分目标未命中告警 (${errors.length} 项)] ===\n${errors.map((e) => `  ✗ ${e}`).join('\n')}`].join('\n\n'),
-    stderr: errors.join('\n')
-  };
+  const partial = [...chunks, `=== [部分目标未命中告警 (${errors.length} 项)] ===\n${errors.map((e) => `  ✗ ${e}`).join('\n')}`].join('\n\n');
+  return finalizeZoomCliResult(partial, 1, errors.join('\n'), targets, opts, budgetOpt.value);
 }

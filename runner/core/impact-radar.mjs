@@ -5,6 +5,7 @@ import { walk } from '../../skill/fs-walk.mjs';
 import { extractFileInterfaceStub } from './ast-stub.mjs';
 import { queryCbmImpactGraph } from './cockpit-cbm.mjs';
 import { discoverHermeticGraph, fileBelongsToScopes } from './context-router.mjs';
+import { finalizeCliTextView, parseBudgetOption } from './cbm-rank-terms.mjs';
 
 const IR_SCAN_DIRS = ['runner', 'skill', 'tests', 'workflows', 'bricks'];
 const IR_SKIP_DIRS = ['node_modules', '.git', '.donegate', '.dsh', '.deps', 'dist', '_dist', 'coverage', 'reports'];
@@ -233,6 +234,8 @@ export function analyzeImpactRadar(projectRoot, rawTargets = []) {
 }
 
 export function cmdImpact(projectRoot, opts = {}) {
+  const budgetOpt = parseBudgetOption(opts.budget);
+  if (!budgetOpt.ok) return { exitCode: 3, stderr: budgetOpt.stderr };
   const res = analyzeImpactRadar(projectRoot, Array.isArray(opts.targets) ? opts.targets : []);
   if (res.exitCode !== 0) return { exitCode: res.exitCode, stderr: res.error };
   if (opts.json) return { exitCode: 0, impact: res, stdout: JSON.stringify(res, null, 2) };
@@ -258,5 +261,8 @@ export function cmdImpact(projectRoot, opts = {}) {
   }
   if (res.suggestedVitestCommand) lines.push(`\n建议提交前联跑单测：${res.suggestedVitestCommand}`);
   for (const fc of res.suggestedFixtureCommands) lines.push(`建议提交前联跑夹具：${fc}`);
-  return { exitCode: 0, impact: res, stdout: lines.join('\n') };
+  const expandHint = `node runner/donegate.mjs impact ${(opts.targets || []).join(' ')}`.trim();
+  const view = finalizeCliTextView(lines.join('\n'), budgetOpt.value, expandHint);
+  if (!view.ok) return { exitCode: view.exitCode, stderr: view.stderr };
+  return { exitCode: 0, impact: res, stdout: view.stdout };
 }

@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { dispatchCommand } from '../runner/donegate.mjs';
+import { applyBudget, estimateTokens } from '../runner/cockpit/cockpit-budget.mjs';
 import { kneedleElbowCount, resolveCbmBinary } from '../runner/core/index.mjs';
 import { applyExportTruthToSymbols, isPhantomHubTarget, kneedleElbowCount as rawKneedle, readExportTruth } from '../runner/core/cbm-export-truth.mjs';
 
@@ -275,5 +276,108 @@ describe('变焦驾驶舱 CBM 源码真值校正（导出重判、嵌套函数�
     expect(layers.length).toBeGreaterThan(0);
     expect(layers.every((v, i) => i === 0 || v >= layers[i - 1])).toBe(true);
     if (md.includes('`brick-observations`')) expect(md).toMatch(/`brick-observations`.*孤立卡/);
+  });
+});
+
+function assertCostFooterMatches(stdout) {
+  const m = stdout.match(/\n— 本视图约 (\d+) tok —$/);
+  expect(m).not.toBeNull();
+  expect(Number(m[1])).toBe(estimateTokens(stdout));
+}
+
+describe('S5 全视图 token 预算与成本自报（brief / zoom / impact）', () => {
+  it('默认无 --budget 时 brief / zoom / impact 均在尾行自报精准视图 token 成本', () => {
+    for (const args of [
+      ['brief'],
+      ['zoom', '03'],
+      ['zoom', 'all'],
+      ['impact', 'runner/cockpit/cockpit-render.mjs']
+    ]) {
+      const res = dispatchCommand(args, REPO_ROOT);
+      expect(res.exitCode).toBe(0);
+      assertCostFooterMatches(res.stdout);
+    }
+  });
+
+  it('brief --budget 1500、zoom all --budget 1800 与 impact runner/core --budget 900 遵守预算并带显式省略提示', () => {
+    const brief1500 = dispatchCommand(['brief', '--budget', '1500'], REPO_ROOT);
+    expect(brief1500.exitCode).toBe(0);
+    expect(estimateTokens(brief1500.stdout)).toBeLessThanOrEqual(1500);
+    expect(estimateTokens(brief1500.stdout)).toBeLessThanOrEqual(1650);
+    expect(brief1500.stdout).toContain('已省略');
+    expect(brief1500.stdout).toContain('§');
+    expect(brief1500.stdout).toContain('展开命令：');
+    assertCostFooterMatches(brief1500.stdout);
+
+    const zoom1800 = dispatchCommand(['zoom', 'all', '--budget', '1800'], REPO_ROOT);
+    expect(zoom1800.exitCode).toBe(0);
+    expect(estimateTokens(zoom1800.stdout)).toBeLessThanOrEqual(1800);
+    expect(zoom1800.stdout).toContain('已省略');
+    expect(zoom1800.stdout).toContain('展开命令：');
+    assertCostFooterMatches(zoom1800.stdout);
+
+    const impact900 = dispatchCommand(['impact', 'runner/core', '--budget', '900'], REPO_ROOT);
+    expect(impact900.exitCode).toBe(0);
+    expect(estimateTokens(impact900.stdout)).toBeLessThanOrEqual(900);
+    expect(impact900.stdout).toContain('已省略');
+    expect(impact900.stdout).toContain('展开命令：');
+    assertCostFooterMatches(impact900.stdout);
+  });
+
+  it('--json 模式与单目标 zoom rules 保持纯 JSON 输出且不附加成本尾行', () => {
+    for (const args of [
+      ['brief', '--json', '--budget', '100'],
+      ['impact', 'runner/core', '--json', '--budget', '100'],
+      ['zoom', 'rules']
+    ]) {
+      const res = dispatchCommand(args, REPO_ROOT);
+      expect(res.exitCode).toBe(0);
+      expect(() => JSON.parse(res.stdout)).not.toThrow();
+      expect(res.stdout).not.toContain('— 本视图约');
+    }
+  });
+
+  it('非法 --budget（0 / 负数 / 非数字 / 无值布尔）与过小 --budget 5 在三命令均退 3', () => {
+    for (const bad of ['0', '-5', 'abc']) {
+      expect(dispatchCommand(['brief', '--budget', bad], REPO_ROOT).exitCode).toBe(3);
+      expect(dispatchCommand(['zoom', '03', '--budget', bad], REPO_ROOT).exitCode).toBe(3);
+      expect(dispatchCommand(['impact', 'runner/core', '--budget', bad], REPO_ROOT).exitCode).toBe(3);
+    }
+    expect(dispatchCommand(['brief', '--budget'], REPO_ROOT).exitCode).toBe(3);
+    expect(dispatchCommand(['zoom', '03', '--budget'], REPO_ROOT).exitCode).toBe(3);
+    expect(dispatchCommand(['impact', 'runner/core', '--budget'], REPO_ROOT).exitCode).toBe(3);
+
+    expect(dispatchCommand(['brief', '--budget', '5'], REPO_ROOT).exitCode).toBe(3);
+    expect(dispatchCommand(['zoom', '03', '--budget', '5'], REPO_ROOT).exitCode).toBe(3);
+    expect(dispatchCommand(['impact', 'runner/core', '--budget', '5'], REPO_ROOT).exitCode).toBe(3);
+  });
+
+  it('applyBudget 保持段落顺序、支持单段行级截断且极小预算非静默提示', () => {
+    const multiSec = [
+      '# 概览\n第一部分简短导言。',
+      `## 1. 第一节\n${'A'.repeat(180)}`,
+      `## 2. 第二节\n${'B'.repeat(400)}`,
+      `## 3. 第三节\n${'C'.repeat(400)}`
+    ].join('\n\n');
+    const clipped = applyBudget(multiSec, 130, 'node runner/donegate.mjs brief');
+    expect(clipped).toContain('# 概览');
+    expect(clipped).toContain('## 1. 第一节');
+    expect(clipped).not.toContain('## 2. 第二节');
+    expect(clipped.indexOf('# 概览')).toBeLessThan(clipped.indexOf('## 1. 第一节'));
+    expect(clipped).toContain('已省略：');
+    expect(clipped).toContain('展开命令：node runner/donegate.mjs brief');
+    expect(estimateTokens(clipped)).toBeLessThanOrEqual(130);
+
+    const singleSec = ['=== 单文件视图 ===', ...Array.from({ length: 40 }, (_, i) => `line-${i}: ${'x'.repeat(30)}`)].join('\n');
+    const singleClipped = applyBudget(singleSec, 120, 'node runner/donegate.mjs zoom foo');
+    expect(singleClipped).toContain('=== 单文件视图 ===');
+    expect(singleClipped).toContain('line-0:');
+    expect(singleClipped).toContain('余');
+    expect(singleClipped).toContain('展开命令：node runner/donegate.mjs zoom foo');
+    expect(estimateTokens(singleClipped)).toBeLessThanOrEqual(120);
+
+    const tinyNotice = applyBudget(multiSec, 5, 'node runner/donegate.mjs brief');
+    expect(tinyNotice).toContain('已省略：');
+    expect(tinyNotice).toContain('展开命令：node runner/donegate.mjs brief');
   });
 });

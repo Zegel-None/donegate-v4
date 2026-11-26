@@ -12,6 +12,7 @@ export {
 export { adviseCapsuleModularitySplit } from './capsule-shard-advisor.mjs';
 export { cmdSlice, diffAgainstFrozenStub, freezeNodeStubBaseline, parseFocusPatterns, parseLexicalTerms } from './hermetic-capsule.mjs';
 export { cmdCheckNode, collectGitNodeChanges } from './node-micro-gate.mjs';
+export { collectMultiHopTestsFromReverseAdj, irInferMultiHopTests } from './impact-multihop.mjs';
 export { analyzeImpactRadar, cmdImpact } from './impact-radar.mjs';
 export { CK_SKIP_DIRS, listRootRegularFiles, runWithSingleflightCache } from './cockpit-cache.mjs';
 export {

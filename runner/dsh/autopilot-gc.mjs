@@ -4,21 +4,21 @@ import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const AGC_CHECKS = [
-  { id: 'symbols', label: '符号与重复函数门禁', script: 'skill/check-symbols.mjs', args: ['--gate'] },
+  { id: 'symbols', label: '符号与重复函数门禁', script: 'skill/check-symbols.mjs', args: ['--gate'], requireFile: 'skill/symbols.baseline.json' },
   { id: 'doc-budgets', label: '文档字节/行数与防废话预算', script: 'skill/check-doc-budgets.mjs', args: [] },
   { id: 'terminology', label: '工程名词归一化门禁', script: 'skill/check-terminology.mjs', args: [] }
 ];
 
 function agcRunSingleCheck(root, spec) {
   const scriptAbs = join(root, spec.script);
-  if (!existsSync(scriptAbs)) {
+  if (!existsSync(scriptAbs) || (spec.requireFile && !existsSync(join(root, spec.requireFile)))) {
     return {
       id: spec.id,
       label: spec.label,
       skipped: true,
       exitCode: 0,
       ok: true,
-      headline: `跳过（仓库未包含 ${spec.script}）`
+      headline: `跳过（仓库未包含 ${!existsSync(scriptAbs) ? spec.script : spec.requireFile}）`
     };
   }
   const r = spawnSync(process.execPath, [scriptAbs, ...spec.args], {

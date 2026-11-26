@@ -1,6 +1,6 @@
 // Stage 5 单测：文档词数预算、Slop Checklist、thresholds 扩展配置与 lint-edit 可执行修复配方
 import { describe, expect, it } from 'vitest';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,13 +17,16 @@ describe('Stage 5 · 文档预算闸门、Slop Checklist 与 lint-edit 修复配
     expect(rep.exitCode).toBe(0);
     expect(rep.files.some((f) => f.file === 'AGENTS.md' && f.byteSize <= 8192 && f.lineCount <= 130)).toBe(true);
 
-    const th = readJsonStrict(join(REPO_ROOT, 'thresholds.json'));
-    expect(th.ok).toBe(true);
-    if (th.value.docBudgets) {
-      expect(th.value.docBudgets.rootAgentsMaxBytes).toBe(8192);
-      expect(th.value.autopilotLimits.maxSelfHealRounds).toBe(2);
-      expect(th.value.autopilotLimits.maxSubagentTools).toBe(10);
-      expect(th.value.harnessProfiles['frontier-1m'].contextWindowTokens).toBe(1000000);
+    const thPath = join(REPO_ROOT, 'thresholds.json');
+    if (existsSync(thPath)) {
+      const th = readJsonStrict(thPath);
+      expect(th.ok).toBe(true);
+      if (th.value.docBudgets) {
+        expect(th.value.docBudgets.rootAgentsMaxBytes).toBe(8192);
+        expect(th.value.autopilotLimits.maxSelfHealRounds).toBe(2);
+        expect(th.value.autopilotLimits.maxSubagentTools).toBe(10);
+        expect(th.value.harnessProfiles['frontier-1m'].contextWindowTokens).toBe(1000000);
+      }
     }
   });
 

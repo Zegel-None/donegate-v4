@@ -2,7 +2,7 @@
 // DoneGate V4 · 十二条命令统一零依赖入口（四值退出码规范）及主控三级变焦驾驶舱、开源图谱追踪、密封契约切片与微门禁快捷入口
 // 用法：node runner/donegate.mjs <command> [subcommand/args] [--root <dir>]
 // 命令：init / contract new / contract freeze / check / teeth / status / graph / gaps / handover / verify pack / verify apply / retire
-// 快捷入口转发映射：brief & zoom -> runner/cockpit/cockpit-commands.mjs | impact -> runner/core/impact-radar.mjs | slice & check-node -> runner/core/commands-b.mjs | lint-edit -> skill/lint-edit.mjs | preflight -> skill/preflight-subagent.mjs
+// 快捷入口转发映射：brief & zoom -> runner/cockpit/cockpit-commands.mjs | locate -> runner/cockpit/cockpit-locate.mjs | mcp -> runner/cockpit/cockpit-mcp.mjs | impact -> runner/core/impact-radar.mjs | slice -> runner/core/hermetic-capsule.mjs | check-node -> runner/core/node-micro-gate.mjs | lint-edit -> skill/lint-edit.mjs | preflight -> skill/preflight-subagent.mjs
 import Module from 'node:module';
 import { existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -12,9 +12,11 @@ import { fileURLToPath } from 'node:url';
 try { Module.enableCompileCache?.(); } catch (err) { void err; }
 
 import './atlas/dashboard.mjs';
-import { cmdInit, cmdContractNew, cmdContractFreeze, cmdContractPromote, cmdCheck, cmdTeeth, cmdRetire } from './core/index.mjs';
-import { cmdCatch } from './core/index.mjs';
-import { cmdStatus, cmdGraph, cmdGaps, cmdHandover, cmdVerifyPack, cmdVerifyApply, cmdSlice, cmdCheckNode, cmdImpact } from './core/index.mjs';
+import {
+  cmdCatch, cmdCheck, cmdCheckNode, cmdContractFreeze, cmdContractNew, cmdContractPromote,
+  cmdGaps, cmdGraph, cmdHandover, cmdImpact, cmdInit, cmdRetire, cmdSlice, cmdStatus,
+  cmdTeeth, cmdVerifyApply, cmdVerifyPack
+} from './core/index.mjs';
 import { cmdBrief, cmdZoom } from './cockpit/cockpit-commands.mjs';
 import { cmdLocate } from './cockpit/cockpit-locate.mjs';
 import { startCockpitMcp } from './cockpit/cockpit-mcp.mjs';
@@ -29,7 +31,7 @@ const BOOLEAN_FLAGS = new Set([
 ]);
 
 const HELP_TEXT = [
-  'DoneGate V4 CLI（十二条命令 + 八个驾驶舱与微门禁快捷入口，四值退出码：0=通过 1=判否 2=事故 3=无法判断）',
+  'DoneGate V4 CLI（十二条命令 + 九个驾驶舱与微门禁快捷入口，四值退出码：0=通过 1=判否 2=事故 3=无法判断）',
   '',
   '用法：node runner/donegate.mjs <命令> [参数] [--root <项目根>]',
   '  init [dir]                                      初始化项目骨架（已存在退 3）',
@@ -54,7 +56,7 @@ const HELP_TEXT = [
   '· slice [nodeId] [--focus <f1,f2|@subpack>] [--lexical <t1,t2>] [--router-only] [--freeze-stub] [--context-window <n>] [--utilization <r>] [--max-tokens <n>] [--json] [--out <path>]',
   '· check-node <nodeId> [--criterion <oid>] [--base <ref>] [--allow-dirty] [--allow-stub-change] [--allow-cross-scope] [--receipt] [--json]',
   '· lint-edit <file1> [file2...] [--json]         单文件编辑即时护栏（100ms 级校验语法、复杂度、C4g、术语与内联脚本漏挂）',
-  '· impact <file-or-anchor...> [--budget <n>] [--json]   跨文件 UI 锚点/路由/CBM 调用边波及面雷达（无截断 1-Hop 单测与 ADR 预警）',
+  '· impact <file-or-anchor...> [--budget <n>] [--json]   跨文件 UI 锚点/路由/CBM 调用边波及面雷达（无截断多跳单测与 ADR 预警）',
   '· mcp [--root <项目根>]   启动零依赖 stdio MCP 服务（暴露 dg_brief / dg_locate / dg_zoom / dg_impact）',
   '· preflight [--stamp-lease] [--expect-branch <b>] [--node <id> | --target-node <id>] [--json]   子代理工作树健康探针（失联即刻退 78 熔断）'
 ].join('\n');

@@ -99,29 +99,31 @@ function parseHeaderFrame(buf, isEof) {
   };
 }
 
-function consumeNdjsonFrame(buf, isEof) {
+function consumeNdjsonFrame(buf, isEof, mode = 'ndjson') {
   const nl = buf.indexOf(0x0a);
   if (nl === -1) {
-    return isEof ? { status: 'frame', mode: 'ndjson', rawText: buf.toString('utf8'), rest: Buffer.alloc(0) } : { status: 'need-more', rest: buf };
+    return isEof ? { status: 'frame', mode, rawText: buf.toString('utf8'), rest: Buffer.alloc(0) } : { status: 'need-more', rest: buf };
   }
   const end = (nl > 0 && buf[nl - 1] === 0x0d) ? nl - 1 : nl;
-  return { status: 'frame', mode: 'ndjson', rawText: buf.subarray(0, end).toString('utf8'), rest: buf.subarray(nl + 1) };
+  return { status: 'frame', mode, rawText: buf.subarray(0, end).toString('utf8'), rest: buf.subarray(nl + 1) };
 }
 
 function consumeNextFrame(rawBuf, isEof, fallbackMode) {
   const buf = trimLeadingWs(rawBuf);
   if (buf.length === 0) return { status: 'need-more', rest: buf };
-  if (buf[0] === 0x7b || buf[0] === 0x5b) return consumeNdjsonFrame(buf, isEof);
+  if (buf[0] === 0x7b || buf[0] === 0x5b) return consumeNdjsonFrame(buf, isEof, 'ndjson');
 
   const prefix = buf.subarray(0, Math.min(16, buf.length)).toString('ascii').toLowerCase();
   if (prefix.startsWith('content-length:') || prefix.startsWith('content-type:')) return parseHeaderFrame(buf, isEof);
   const nl = buf.indexOf(0x0a);
   if (nl === -1) {
-    const partialHdr = 'content-length:'.startsWith(prefix) || 'content-type:'.startsWith(prefix);
-    if (!isEof && partialHdr) return { status: 'need-more', rest: buf };
-    return isEof ? { status: 'error', mode: fallbackMode, rest: Buffer.alloc(0) } : { status: 'need-more', rest: buf };
+    return isEof ? consumeNdjsonFrame(buf, true, fallbackMode) : { status: 'need-more', rest: buf };
   }
-  return { status: 'error', mode: fallbackMode, rest: buf.subarray(nl + 1) };
+  return consumeNdjsonFrame(buf, isEof, fallbackMode);
+}
+
+function findUnknownArgKey(args, allowed) {
+  return Object.keys(args).find((k) => !allowed.includes(k)) || null;
 }
 
 function validatePosInt(val, name) {
@@ -132,6 +134,9 @@ function validatePosInt(val, name) {
 }
 
 function buildLocateOrBriefArgv(name, args) {
+  const allowed = name === 'dg_brief' ? ['budget'] : ['query', 'budget', 'k'];
+  const badKey = findUnknownArgKey(args, allowed);
+  if (badKey) return { rpcError: `Unknown argument for ${name}: ${badKey}` };
   const bCheck = validatePosInt(args.budget, 'budget');
   if (!bCheck.ok) return bCheck;
   if (name === 'dg_brief') return { ok: true, argv: ['brief', ...(bCheck.value ? ['--budget', String(bCheck.value)] : [])] };
@@ -161,6 +166,9 @@ function validateZoomAndTargets(name, args) {
 }
 
 function buildZoomOrImpactArgv(name, args) {
+  const allowed = name === 'dg_zoom' ? ['targets', 'skeleton', 'source', 'budget'] : ['targets', 'budget'];
+  const badKey = findUnknownArgKey(args, allowed);
+  if (badKey) return { rpcError: `Unknown argument for ${name}: ${badKey}` };
   const tCheck = validateZoomAndTargets(name, args);
   if (!tCheck.ok) return tCheck;
   const bCheck = validatePosInt(args.budget, 'budget');

@@ -181,6 +181,15 @@ describe('Stage 22 · 驾驶舱零依赖 stdio MCP 服务 (donegate mcp)', () =>
     const parseErr = await mcp.nextMessage('ndjson');
     expect(parseErr.error.code).toBe(-32700);
 
+    mcp.child.stdin.write('123\n');
+    const scalarInvalid = await mcp.nextMessage('ndjson');
+    expect(scalarInvalid.error.code).toBe(-32600);
+
+    send({ jsonrpc: '2.0', id: 101, method: 'tools/call', params: { name: 'dg_locate', arguments: { query: 'kneedle', extraBogus: true } } });
+    const unknownArgErr = await mcp.nextMessage('ndjson');
+    expect(unknownArgErr.error.code).toBe(-32602);
+    expect(unknownArgErr.error.message).toContain('extraBogus');
+
     send({ jsonrpc: '1.0', id: 11, method: 'ping' });
     const badVer = await mcp.nextMessage('ndjson');
     expect(badVer.error.code).toBe(-32600);

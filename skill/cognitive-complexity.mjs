@@ -467,7 +467,3 @@ export function auditRepository4DWithStats(projectRoot, budgets) {
   items.sort((a, b) => b.maxCognitive - a.maxCognitive);
   return { items, scannedJsFiles, detectedPyFiles, scannedRoots: dirs };
 }
-
-export function auditRepository4D(projectRoot, budgets) {
-  return auditRepository4DWithStats(projectRoot, budgets).items;
-}

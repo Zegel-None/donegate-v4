@@ -106,7 +106,7 @@
 | `donegate/` · `donegate-judge/` · `donegate-forge/` | 三套核心技能：写方立约施工、双盲独立冷酷裁判、外部开源工具扩展工坊 |
 | `runner/shared/` · `runner/core/` | L0 零依赖共享原语底座 + L1 纯无头防篡改判定核（12 令、密封切片、影响雷达与 CBM 图谱桥） |
 | `runner/atlas/` · `runner/dsh/{deps,uiboard,autopilot,host}/` | 无限画布工作台（项目看板 / 工作流 / UI 看板）、四域解耦 DSH Web 插件与 Git Worktree 过夜挂机引擎 |
-| `runner/donegate.mjs` · `runner/cockpit/` | L5 CLI 组合根与三级变焦驾驶舱（`brief` / `zoom` / `impact` / `lint-edit` / `slice`） |
+| `runner/donegate.mjs` · `runner/cockpit/` | L5 CLI 组合根、三级变焦驾驶舱与零依赖 MCP 服务（`brief` / `locate` / `zoom` / `impact` / `lint-edit` / `slice` / `mcp` / `flow`） |
 | `workflows/` · `bricks/` · `skill/adapters/` | 预置工作流清单、工具能力台账与 33 个外部确定性工具适配器 |
 
 若你想在本地随时重跑全套工程健康自检，在仓库根目录执行：
@@ -114,24 +114,28 @@
 ```powershell
 node skill/verify-install.mjs              # 复核本机安装状态与 6 道真机验真门禁
 node skill/check-escapes.mjs --self-check  # 跑全套代码完整性、名词规范与历史漏网回归门禁
+node runner/donegate-fixtures.mjs          # 跑十二条核心命令、密封胶囊 V2 与单卡微门禁夹具
 node runner/dsh-fixtures.mjs               # 跑 DSH 插件包、共享依赖池与过夜挂机端到端夹具
 node runner/atlas-fixtures.mjs             # 跑无限画布测绘、自适应模块度分层与 UI 看板夹具
 ```
 
 ### 面向开源协作者与 AI 代理的代码寻路入口
 
-如果你是来阅读源码、排查问题或提交 PR 的开发者 / AI 编码代理，**请先阅读根目录 `AGENTS.md`**，无需盲翻全仓源码模块，直接用内置零依赖三级按需变焦驾驶舱 `O(1)` 定位（多目标查询推荐在单条 `zoom` 命令中一次并列传入）：
+如果你是来阅读源码、排查问题或提交 PR 的开发者 / AI 编码代理，**请先阅读根目录 `AGENTS.md`**，无需盲翻全仓源码模块，直接用内置零依赖三级按需变焦驾驶舱定位（多目标查询推荐在单条 `zoom` 命令中一次并列传入）：
 
 ```bash
-node runner/donegate.mjs brief                       # Zoom-0：一屏看清五大业务域、实时模块/HTTP 路由规模、Kneedle 承重接口与四维红线
-node runner/donegate.mjs zoom <01..05|rules|tests>   # Zoom-1：支持一次并列展开多个业务域（如 zoom 01 02）、实时阈值字典或单测清单
-node runner/donegate.mjs zoom <文件1> [文件2...]      # Zoom-2：一次穿透多个文件的导出/内部/内联脚本函数签名、CLI 参数与跨脚本路径
-node runner/donegate.mjs impact <符号|路由|文件路径>   # 影响面雷达：自动反查跨文件调用点并推导 1-Hop 必跑回归单测
-node runner/donegate.mjs lint-edit <修改文件路径>      # 毫秒级微门禁：即时检查语法、认知复杂度（<=15 绿灯 / >25 硬拦）与反压行
+node runner/donegate.mjs locate "<任务描述>" [--budget 4000]        # 第一步：任务语义直达定位（CBM 入度阻尼 PPR 图排序 + 骨架摘要）
+node runner/donegate.mjs brief [--budget 4000]                     # Zoom-0：一屏看清五大业务域、实时模块/路由规模与四维红线
+node runner/donegate.mjs zoom <文件1> [文件2...] --skeleton         # 第二步：约 85% 压缩仅看导出签名与注释摘要，支持多目标并列传入
+node runner/donegate.mjs zoom <文件路径[:起始行-结束行]> --source    # 第三步：锁定目标后按行直读真实源码真源
+node runner/donegate.mjs impact <符号|路由|文件路径>                 # 影响面雷达：自动反查跨文件调用点并推导多跳（<=3 跳）回归单测
+node runner/donegate.mjs lint-edit <修改文件路径>                    # 毫秒级微门禁：即时检查语法、认知复杂度（<=15 绿灯 / >25 硬拦）、头注与反压行
+node runner/donegate.mjs flow list                                 # 默认治理流：查看与执行 dg-on-edit / dg-pre-commit 等声明式治理流
+node runner/donegate.mjs mcp                                       # MCP 服务：启动零依赖 stdio MCP 服务（暴露 dg_brief/locate/zoom/impact）
 ```
 
 > **关于「运行时零依赖」与开发期单测的说明**：完结门 CLI 与判定核运行时 **100% 零第三方 npm 依赖**（裸克隆直接 `node runner/donegate.mjs ...` 即可运行）；`tests/*.test.mjs` 单元测试使用可选开发依赖 `vitest`，裸克隆首次运行 `npm test` 前请先执行一次 `npm install`。提交代码须遵守四维预算（净增生产代码 `<= 250` 绿灯 / `> 450` 硬拦，生产文件 `<= 6` 个 / 含测试总文件 `<= 10` 个，单函数认知复杂度 `<= 25`）。
 
 ## 致谢
 
-感谢以下开源项目为完结门外部工具生态提供灵感与支持：[StrykerJS](https://github.com/stryker-mutator/stryker-js)、[CodeGraph](https://github.com/colbymchenry/codegraph)、[dependency-cruiser](https://github.com/sverweij/dependency-cruiser)、[Knip](https://knip.dev)、[Playwright](https://playwright.dev)、[Maestro](https://github.com/mobile-dev-inc/maestro)、[Schemathesis](https://github.com/schemathesis/schemathesis)、[Gitleaks](https://github.com/gitleaks/gitleaks)、[OSV-Scanner](https://google.github.io/osv-scanner/)、[Trivy](https://trivy.dev)、[OpenSpec](https://github.com/Fission-AI/OpenSpec)、[Beads](https://github.com/steveyegge/beads)、[Biome](https://biomejs.dev) 与 [ast-grep](https://ast-grep.github.io)。
+感谢以下开源项目为完结门外部工具生态提供灵感与支持：[codebase-memory-mcp](https://github.com/DeusData/codebase-memory-mcp)、[Oxc / oxlint](https://oxc.rs)、[ShellCheck](https://www.shellcheck.net)、[StrykerJS](https://github.com/stryker-mutator/stryker-js)、[CodeGraph](https://github.com/colbymchenry/codegraph)、[dependency-cruiser](https://github.com/sverweij/dependency-cruiser)、[Knip](https://knip.dev)、[Playwright](https://playwright.dev)、[Maestro](https://github.com/mobile-dev-inc/maestro)、[Schemathesis](https://github.com/schemathesis/schemathesis)、[Gitleaks](https://github.com/gitleaks/gitleaks)、[OSV-Scanner](https://google.github.io/osv-scanner/)、[Trivy](https://trivy.dev)、[OpenSpec](https://github.com/Fission-AI/OpenSpec)、[Beads](https://github.com/steveyegge/beads)、[Biome](https://biomejs.dev) 与 [ast-grep](https://ast-grep.github.io)。

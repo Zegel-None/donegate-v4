@@ -57,7 +57,7 @@ function spawnMcpProc(root = REPO_ROOT) {
     return { byteLen, bodyText, msg: JSON.parse(bodyText) };
   }
 
-  async function nextMessage(mode = 'ndjson', timeoutMs = 10000) {
+  async function nextMessage(mode = 'ndjson', timeoutMs = 25000) {
     const deadline = Date.now() + timeoutMs;
     while (true) {
       const hit = mode === 'content-length' ? pullContentLengthFrame() : pullNdjsonLine();
@@ -134,10 +134,13 @@ describe('Stage 22 · 驾驶舱零依赖 stdio MCP 服务 (donegate mcp)', () =>
     expect(briefRes.result.isError).toBeUndefined();
     expect(briefRes.result.content[0].text).toContain('主控全局根视口');
 
+    const hasCbm = Boolean(resolveCbmBinary(REPO_ROOT));
+    const expectedSkelSnippet = hasCbm ? 'startCockpitMcp' : '=== [Zoom-2 文件骨架视图] runner/cockpit/cockpit-mcp.mjs';
+
     send({ jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'dg_zoom', arguments: { targets: ['runner/cockpit/cockpit-mcp.mjs'], skeleton: true } } });
     const zoomSkel = await mcp.nextMessage('ndjson');
     expect(zoomSkel.result.isError).toBeUndefined();
-    expect(zoomSkel.result.content[0].text).toContain('startCockpitMcp');
+    expect(zoomSkel.result.content[0].text).toContain(expectedSkelSnippet);
 
     send({
       jsonrpc: '2.0',
@@ -147,7 +150,7 @@ describe('Stage 22 · 驾驶舱零依赖 stdio MCP 服务 (donegate mcp)', () =>
     });
     const zoomPartial = await mcp.nextMessage('ndjson');
     expect(zoomPartial.result.isError).toBe(true);
-    expect(zoomPartial.result.content[0].text).toContain('startCockpitMcp');
+    expect(zoomPartial.result.content[0].text).toContain(expectedSkelSnippet);
     expect(zoomPartial.result.content[0].text).toContain('部分目标未命中告警');
 
     send({

@@ -106,7 +106,7 @@
 | `donegate/` · `donegate-judge/` · `donegate-forge/` | 三套核心技能：写方立约施工、双盲独立冷酷裁判、外部开源工具扩展工坊 |
 | `runner/shared/` · `runner/core/` | L0 零依赖共享原语底座 + L1 纯无头防篡改判定核（12 令、密封切片、影响雷达与 CBM 图谱桥） |
 | `runner/atlas/` · `runner/dsh/{deps,uiboard,autopilot,host}/` | 无限画布工作台（项目看板 / 工作流 / UI 看板）、四域解耦 DSH Web 插件与 Git Worktree 过夜挂机引擎 |
-| `runner/donegate.mjs` · `runner/cockpit/` | L5 CLI 组合根与三级变焦驾驶舱（`brief` / `zoom` / `impact` / `lint-edit` / `slice`） |
+| `runner/donegate.mjs` · `runner/cockpit/` | L5 CLI 组合根、三级变焦驾驶舱与零依赖 MCP 服务（`brief` / `locate` / `zoom` / `impact` / `lint-edit` / `slice` / `mcp` / `flow`） |
 | `workflows/` · `bricks/` · `skill/adapters/` | 预置工作流清单、工具能力台账与 33 个外部确定性工具适配器 |
 | `设计/` · `参考/` · `归档/` | （母仓保留）早期规格推导、67 痛点与 225 解法调研台账，参见 [设计结论](设计/07-结论.md) 与 [五轮评审结论](归档/评审记录/00-五轮评审结论.md) |
 

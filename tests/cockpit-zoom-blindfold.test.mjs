@@ -299,15 +299,15 @@ describe('S5 全视图 token 预算与成本自报（brief / zoom / impact）', 
     }
   });
 
-  it('brief --budget 1500、zoom all --budget 1800 与 impact runner/core --budget 900 遵守预算并带显式省略提示', () => {
-    const brief1500 = dispatchCommand(['brief', '--budget', '1500'], REPO_ROOT);
-    expect(brief1500.exitCode).toBe(0);
-    expect(estimateTokens(brief1500.stdout)).toBeLessThanOrEqual(1500);
-    expect(estimateTokens(brief1500.stdout)).toBeLessThanOrEqual(1650);
-    expect(brief1500.stdout).toContain('已省略');
-    expect(brief1500.stdout).toContain('§');
-    expect(brief1500.stdout).toContain('展开命令：');
-    assertCostFooterMatches(brief1500.stdout);
+  it('brief --budget 900、zoom all --budget 1800 与 impact runner/core --budget 900 遵守预算并带显式省略提示', () => {
+    const brief900 = dispatchCommand(['brief', '--budget', '900'], REPO_ROOT);
+    expect(brief900.exitCode).toBe(0);
+    expect(estimateTokens(brief900.stdout)).toBeLessThanOrEqual(900);
+    expect(estimateTokens(brief900.stdout)).toBeLessThanOrEqual(990);
+    expect(brief900.stdout).toContain('已省略');
+    expect(brief900.stdout).toContain('§');
+    expect(brief900.stdout).toContain('展开命令：');
+    assertCostFooterMatches(brief900.stdout);
 
     const zoom1800 = dispatchCommand(['zoom', 'all', '--budget', '1800'], REPO_ROOT);
     expect(zoom1800.exitCode).toBe(0);

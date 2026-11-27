@@ -21,7 +21,7 @@
 - **变焦驾驶舱与全景工作台美学升级**：
   - `donegate brief` 新增严格无环 DAG 健康标、`[L0]–[L7]` 层级徽章与 10 格单卡容量水位条；`donegate graph` 自动输出按层 `subgraph` 分组的金字塔 Mermaid 拓扑图。
 - **Python 一等公民、OpenSpec 双轨探索态与混合独占资源调度**：
-  - 接入 `ruff` / `ty` / `complexipy` / `import-linter` / `pytest` 等 31 个外部确定性工具适配器与防 0 文件假 PASS 护栏；支持 Python `ast-stub` 类型注解与相对导入红线识别。
+  - 接入 `ruff` / `ty` / `complexipy` / `import-linter` / `pytest` / `oxlint` / `shellcheck` 等 33 个外部确定性工具适配器与防 0 文件假 PASS 护栏；支持 Python `ast-stub` 类型注解与相对导入红线识别。
   - 新增 OpenSpec 双轨探索态（`contract new --explore` / `contract promote`，TTL 过期检测与交付隔离）及 Bazel/CTest/OpenHTF 混合并行/独占资源串行挂机调度（`exclusiveResource` / `envPassthrough` / `preFlightPlug`）。
 - **全仓 36 项安全与可靠性深度加固**：
   - 加固本地控制面 256-bit 会话令牌、Loopback Host/Origin 校验、SSRF 代理防护、跨平台路径穿越拦截、多模型盲审共识（`verify apply --votes`）、Held-Out 防篡改验真与 143/143 全量单测回归。

@@ -38,7 +38,7 @@ Upstream: GitHub 双仓唯一同步主线（私有母仓 `Zegel-None/donegate-v4
 |---|---|
 | 技能目录 | 3 个（`donegate`、`donegate-judge`、`donegate-forge`） |
 | 本仓契约 | 13 个、共 33 条判据（`runner/` `L0–L5` 六层运行时 · 全仓 `L0–L7` 八层单向无环金字塔，全部 `provisional: true` 未冻结，三类输入与 `breakPatch` 已备齐） |
-| 外部工具 | 31 块（硬底线判据接线 7 块 + 预置工作流与默认治理流按需激活、advisory 24 块） |
+| 外部工具 | 33 块（硬底线判据接线 7 块 + 预置工作流与默认治理流按需激活、advisory 26 块） |
 | 门禁脚本 | 24 个 `skill/check-*.mjs` + 1 个 `skill/verify-install.mjs` + 4 个 `tools/*.mjs` |
 | 提交前自检 | **30 项**（`node skill/check-escapes.mjs --self-check` 全绿） |
 
@@ -65,7 +65,7 @@ node skill/check-escapes.mjs --self-check                     # 期望 30 项全
 node skill/check-escapes.mjs --self-check --project .         # 期望 PASS，并打印项目级漏网与 status 核查通过
 node runner/self-test.mjs                                     # 期望 11/11 符合预期
 node runner/donegate-fixtures.mjs                             # 期望十二条命令端到端 PASS
-node skill/check-declarations.mjs --verify-adapters --offline # 期望 31 套离线必红夹具与 run-stage 反例全过
+node skill/check-declarations.mjs --verify-adapters --offline # 期望 33 套离线必红夹具与 run-stage 反例全过
 node runner/donegate.mjs status                               # 净仓期望「本轮 33 项：通过 0、未通过 0、未验证 33」
 node runner/donegate.mjs gaps                                 # 净仓期望「共 46 条」（33 条未验证 + 13 条孤儿契约）
 node skill/gen-feature-overview.mjs --check                   # 期望 RESULT: PASS

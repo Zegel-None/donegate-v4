@@ -11,7 +11,7 @@
 1. **Stops False "Done" Claims**: Freezes verifiable acceptance criteria before coding, requires real command/test execution evidence (`0=pass / 1=fail / 2=incident / 3=unknown`), and supports mutation testing (`teeth`) plus independent blind review (`/donegate-judge`).
 2. **Prevents Architectural Decay**: Enforces a strictly acyclic layered pyramid (`L0 → L5` 6-layer runtime locked by 10 `dependency-cruiser` rules; `L0 → L7` 8-layer full-repo contract DAG with 0 cycles and 0 facade violations), 4D commit budgets, and full-repo cognitive complexity ≤ 25.
 3. **Visual Workbench & Zoom Cockpit**: Offers an offline infinite-canvas Kanban/Workflow/UI Board workbench (`runner/atlas/`) with Louvain adaptive clustering, plus a zero-dependency CLI & stdio MCP Zoom Cockpit (`donegate brief` / `locate` / `zoom --skeleton` / `impact` / `slice` / `lint-edit` / `mcp`).
-4. **Python First-Class, Explore Track & Safe Overnight Autopilot**: Ships 31 deterministic tool adapters (including `ruff`, `ty`, `complexipy`, `import-linter`, `pytest`), OpenSpec dual-track exploration (`contract new --explore` / `promote`), and hybrid Git Worktree parallel + exclusive-resource serial autopilot scheduling.
+4. **Python First-Class, Explore Track & Safe Overnight Autopilot**: Ships 33 deterministic tool adapters (including `oxlint`, `shellcheck`, `depcruise`, `ruff`, `ty`, `complexipy`, `import-linter`, `pytest`), OpenSpec dual-track exploration (`contract new --explore` / `promote`), and hybrid Git Worktree parallel + exclusive-resource serial autopilot scheduling.
 5. **Measured Graph Navigation (`donegate locate`)**: Combines in-degree-damped CBM weighted-graph Personalized PageRank, Agentless file skeletons (`zoom --skeleton`), and `--budget` caps—achieving `77.5%` Recall@5 across 142 benchmark queries (`+18.3 pp` over `grep` at `59.2%`; `64.7%` on zero-lexical-overlap hidden dependencies vs `5.9%` for `grep`) at `1015.4` avg tokens/query vs `1560.4` for `grep` (`node tools/cockpit-nav-eval.mjs --only grep,fts,locate --k 10`).
 
 ## 2. Quick Install & Verification
@@ -53,7 +53,7 @@ node runner/donegate.mjs mcp                         # Zero-dependency stdio MCP
 | `skill/check-*.mjs` · `tools/` | **L6** Self-audit hard gates, anti-lie checks & navigation benchmark |
 | `skill/build-*.mjs` · `skill/verify-install.mjs` | **L7** Public bundle compiler & 6-gate bare-metal installer verification |
 | `donegate/` · `donegate-judge/` · `donegate-forge/` | Three core AI skills: Builder, Blind Judge, and Adapter Forge |
-| `skill/adapters/` · `bricks/` · `workflows/` | 31 deterministic external tool adapters, capability manifests & preset workflows |
+| `skill/adapters/` · `bricks/` · `workflows/` | 33 deterministic external tool adapters, capability manifests & preset workflows |
 
 ## 5. Self-Check & Tests
 

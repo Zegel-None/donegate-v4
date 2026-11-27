@@ -123,6 +123,16 @@
       "id": "import-linter@stage4",
       "tool": "import-linter",
       "reason": "本仓无 Python 业务源码；供模块化 Python 项目以 grimp 校验架构分层与禁止跨层导入。"
+    },
+    {
+      "id": "oxlint@stage4",
+      "tool": "oxlint",
+      "reason": "作为默认治理流 dg-on-edit 的按需高速语义正确性护栏（与 Biome 组成互补覆盖族），保留判定核零外部 npm 依赖契约。"
+    },
+    {
+      "id": "shellcheck@stage4",
+      "tool": "shellcheck",
+      "reason": "供装有 shellcheck 的项目在 dg-pre-commit 默认流中检查 .githooks 与 .sh 脚本，不强制裸机预装外部二进制。"
     }
   ]
 }

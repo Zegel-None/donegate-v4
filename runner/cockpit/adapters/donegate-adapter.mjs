@@ -249,6 +249,7 @@ function dgaComputeFullIndex(root, cliPrefix) {
   return {
     adapterId: 'donegate',
     cliPrefix,
+    sharedGovLabel: 'SHARED_GOVERNANCE_GLOBS 公共治理白名单',
     root,
     atlas: { project: atlas.project || { name: 'project', moduleCount: 0 }, branches: atlas.branches || [] },
     graph: dgaSlimGraphProjection(graph),
@@ -276,6 +277,7 @@ export function createDoneGateCockpitAdapter(opts = {}) {
     mcpServerName: 'donegate-cockpit',
     mcpToolPrefix: 'dg_',
     brandName: 'DoneGate',
+    sharedGovLabel: 'SHARED_GOVERNANCE_GLOBS 公共治理白名单',
     buildIndex(projectRoot) {
       const root = resolve(projectRoot);
       return runWithSingleflightCache(root, '', () => dgaComputeFullIndex(root, cliPrefix));

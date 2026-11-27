@@ -63,9 +63,10 @@ function ckrFormatOwnerLine(fileInfo, hasContracts, extra) {
     const dir = fileInfo.file.includes('/') ? `${fileInfo.file.slice(0, fileInfo.file.indexOf('/'))}/` : '根目录';
     return `模块目录: ${dir}（通用代码仓库模式）`;
   }
+  const cli = extra?.cliPrefix || 'node runner/donegate.mjs';
   const fallbackOwner = !hasContracts
-    ? `零契约公开/轻量模式（改完单文件直接跑 node runner/donegate.mjs lint-edit ${fileInfo.file}）`
-    : (fileInfo.isSharedGov ? 'SHARED_GOVERNANCE_GLOBS 公共治理白名单' : '契约外根级/单测文件（tests/** 免计生产配额；根配置加 --allow-cross-scope）');
+    ? `零契约公开/轻量模式（改完单文件直接跑 ${cli} lint-edit ${fileInfo.file}）`
+    : (fileInfo.isSharedGov ? (extra?.sharedGovLabel || '公共治理白名单') : '契约外根级/单测文件（tests/** 免计生产配额；根配置加 --allow-cross-scope）');
   return `归属契约: ${fileInfo.owners.filter(Boolean).join(', ') || fallbackOwner}`;
 }
 

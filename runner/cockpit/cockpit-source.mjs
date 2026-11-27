@@ -45,7 +45,7 @@ function formatContractOwnerSummary(graphNodes, owners) {
   }).join('；');
 }
 
-function csFormatOwnershipLine(graphNodes, relFile, owners, hasContracts) {
+function csFormatOwnershipLine(graphNodes, relFile, owners, hasContracts, sharedGovLabel) {
   if (!hasContracts) {
     return `契约归属: 零契约公开/轻量模式（改完执行 node runner/donegate.mjs lint-edit ${relFile}）`;
   }
@@ -53,7 +53,7 @@ function csFormatOwnershipLine(graphNodes, relFile, owners, hasContracts) {
     return `契约归属: ${formatContractOwnerSummary(graphNodes, owners)}`;
   }
   if (isSharedGovernanceFile(relFile)) {
-    return '契约归属: SHARED_GOVERNANCE_GLOBS 公共治理白名单（提交单卡验收加 --allow-cross-scope）';
+    return `契约归属: ${sharedGovLabel || '公共治理白名单'}（提交单卡验收加 --allow-cross-scope）`;
   }
   return '契约归属: 契约外根级配置或单测文件（tests/** 免计生产行数配额）';
 }
@@ -107,7 +107,7 @@ export function formatPathGovernanceLines(idx, relFile, hasContracts, compactCon
   }
   const graphNodes = idx.graph?.nodes || [];
   const owners = resolveFileContractOwners(graphNodes, relFile);
-  const lines = [csFormatOwnershipLine(graphNodes, relFile, owners, hasContracts)];
+  const lines = [csFormatOwnershipLine(graphNodes, relFile, owners, hasContracts, idx?.sharedGovLabel)];
 
   if (!idx.hasDecisionsDir) return lines;
   const boundAdrs = matchPathBoundAdrs(idx.adrs, relFile, owners);

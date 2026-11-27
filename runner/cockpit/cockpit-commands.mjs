@@ -119,6 +119,7 @@ function ckcTryTopicOrFileZoom(idx, adapter, target, arg1, hasContracts, opts = 
   return renderSingleFileZoom(fileInfo, hasContracts, {
     adapterId: adapter.id,
     cliPrefix: adapter.cliPrefix,
+    sharedGovLabel: adapter.sharedGovLabel,
     adrLines,
     cbmGraph: queryCbmFileGraph(idx.root, fileInfo.file)
   });

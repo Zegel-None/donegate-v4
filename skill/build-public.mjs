@@ -91,6 +91,7 @@ export const PUBLIC_PAYLOAD = [
   ['tests/stage20-cockpit-locate.test.mjs', '任务描述直达定位命令 (donegate locate) 单测'],
   ['tests/stage21-cockpit-skeleton.test.mjs', 'Agentless 式文件骨架视图 (zoom --skeleton) 单测'],
   ['tests/stage22-cockpit-mcp.test.mjs', '驾驶舱零依赖 stdio MCP 服务 (donegate mcp) 子进程单测'],
+  ['tests/stage23-standalone-cockpit-adapter.test.mjs', '独立通用变焦驾驶舱、宿主治理适配层隔离与外部多语言仓库端到端单测'],
   ['tests/preset-real-tools-e2e.mjs', '云端缓存真实外部工具链与 PostgreSQL 16 端到端演练运行器'],
   ['skill/assert.mjs', '基础断言库'],
   ['skill/fs-walk.mjs', '文件遍历库'],

@@ -7,12 +7,26 @@ export function resolveFileContractOwners(graphNodes, relFile) {
   return (graphNodes || []).filter((n) => fileBelongsToScopes(relFile, n.scope || [])).map((n) => n.id);
 }
 
+const CS_GENERIC_BASENAMES = new Set([
+  'index.mjs', 'index.js', 'index.ts', 'contract.mjs', 'contract.json',
+  'verify.mjs', 'README.md', 'README.en.md', 'SKILL.md', 'AGENTS.md', 'package.json'
+]);
+
+function csBuildRelocatedBasenameRegex(normPath) {
+  const base = normPath.split('/').pop() || '';
+  if (!base || !base.includes('.') || CS_GENERIC_BASENAMES.has(base) || base.length < 7) return null;
+  const esc = base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(?<![A-Za-z0-9_-])${esc}(?![A-Za-z0-9_.-])`);
+}
+
 export function matchPathBoundAdrs(adrs, relFile, ownerIds = []) {
   const norm = String(relFile || '').replace(/\\/g, '/');
+  const baseRe = norm ? csBuildRelocatedBasenameRegex(norm) : null;
   const direct = [];
   const byContract = [];
   for (const a of adrs || []) {
-    if (norm && a.content && a.content.includes(norm)) {
+    const text = a.content || '';
+    if (norm && text && (text.includes(norm) || (baseRe && baseRe.test(text)))) {
       direct.push({ ...a, matchKind: '路径直连' });
     } else if (ownerIds.some((cid) => (a.contracts || []).includes(cid))) {
       byContract.push({ ...a, matchKind: '同卡约束' });

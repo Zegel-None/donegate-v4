@@ -12,6 +12,7 @@ import {
   fileBelongsToScopes, listRootRegularFiles, queryCbmContractHubs, runWithSingleflightCache
 } from '../../core/index.mjs';
 import { extractFullHeaderComment, inferTestRunCommand } from '../adapter-protocol.mjs';
+import { renderDoneGateBriefMarkdown, renderDoneGateRulesTopic } from './donegate-brief.mjs';
 
 const CK_ADR_KEYWORD_HINTS = [
   { test: (r) => r.includes('runner/shared') || r.includes('lint-edit') || r.includes('preflight'), dom: '01', cid: 'shared-primitives' },
@@ -278,7 +279,9 @@ export function createDoneGateCockpitAdapter(opts = {}) {
     buildIndex(projectRoot) {
       const root = resolve(projectRoot);
       return runWithSingleflightCache(root, '', () => dgaComputeFullIndex(root, cliPrefix));
-    }
+    },
+    renderBriefMarkdown: renderDoneGateBriefMarkdown,
+    renderRulesTopic: renderDoneGateRulesTopic
   };
 }
 

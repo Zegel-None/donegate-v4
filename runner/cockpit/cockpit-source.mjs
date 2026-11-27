@@ -101,6 +101,10 @@ function csAppendContractAdrLines(lines, boundAdrs, compactContractAdrs, seenAdr
 }
 
 export function formatPathGovernanceLines(idx, relFile, hasContracts, compactContractAdrs = false, seenAdrFiles = null) {
+  if (idx?.adapterId === 'generic') {
+    const dir = relFile.includes('/') ? `${relFile.slice(0, relFile.indexOf('/'))}/` : '根目录';
+    return [`模块目录: ${dir}（通用代码仓库模式）`];
+  }
   const graphNodes = idx.graph?.nodes || [];
   const owners = resolveFileContractOwners(graphNodes, relFile);
   const lines = [csFormatOwnershipLine(graphNodes, relFile, owners, hasContracts)];
@@ -165,13 +169,14 @@ export function renderBoundedSourceSlice(idx, rawTarget, hasContracts, seenAdrFi
 }
 
 function csAppendSymbolDefinitions(out, idx, definitions, hasContracts, tagOwners) {
+  const cli = idx?.cliPrefix || 'node runner/donegate.mjs';
   const seenGovFiles = new Set();
   for (const d of definitions) {
     const loc = d.file ? `${d.file}:L${d.startLine}-L${d.endLine}` : d.name;
     out.push(`  · [${d.label}] ${d.name}${d.signature || ''} @ ${loc}${tagOwners(d.file)}`);
     if (!d.file) continue;
     if (d.startLine > 0) {
-      out.push(`    末步直读源码: node runner/donegate.mjs zoom ${d.file}:${d.startLine}-${Math.max(d.startLine, d.endLine)} --source`);
+      out.push(`    末步直读源码: ${cli} zoom ${d.file}:${d.startLine}-${Math.max(d.startLine, d.endLine)} --source`);
     }
     if (seenGovFiles.has(d.file)) continue;
     seenGovFiles.add(d.file);
@@ -190,11 +195,12 @@ function csComputeCompressionPct(rawTokens, skelTokens) {
 }
 
 function csBuildFileSkeletonBlock(idx, fileInfo, hasContracts, highlightLines, headerTitle, notes) {
+  const cli = idx?.cliPrefix || 'node runner/donegate.mjs';
   const skel = buildFileSkeleton(idx.root, fileInfo.file, { highlightLines });
   const title = headerTitle || fileInfo.file;
   const header = `=== [Zoom-2 文件骨架视图] ${title} (共 ${fileInfo.totalLines} 行) ===`;
   const gov = formatPathGovernanceLines(idx, fileInfo.file, hasContracts, true);
-  const srcHint = `末步直读源码: node runner/donegate.mjs zoom ${fileInfo.file}:1-${fileInfo.totalLines} --source`;
+  const srcHint = `末步直读源码: ${cli} zoom ${fileInfo.file}:1-${fileInfo.totalLines} --source`;
   if (!skel) {
     return {
       text: [header, ...gov, ...(notes || []), '--- 骨架摘要 ---', '（当前未检测到 CBM 图谱，无法提取符号骨架）', srcHint].join('\n'),

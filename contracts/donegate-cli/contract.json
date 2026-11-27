@@ -4,7 +4,8 @@
   "why": "作为 DoneGate 命令行总入口与主控三级变焦驾驶舱（brief / zoom），单向组合 L0 基础原语、L1 无头判定核与 L4 全景工作台；独立成 L5 组合根卡后彻底斩断 verdict-core 与 atlas-workbench 之间的循环依赖。",
   "scope": [
     "runner/donegate.mjs",
-    "runner/cockpit/"
+    "runner/cockpit/",
+    "runner/harnesses/"
   ],
   "owner": "业主",
   "provisional": true,

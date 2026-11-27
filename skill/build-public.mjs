@@ -95,6 +95,7 @@ export const PUBLIC_PAYLOAD = [
   ['tests/stage23-standalone-cockpit-adapter.test.mjs', '独立通用变焦驾驶舱、宿主治理适配层隔离与外部多语言仓库端到端单测'],
   ['tests/stage24-cli-flow-discover-mcp.test.mjs', 'CLI 治理流快捷入口、存量仓库 init --discover 逆向建图与 MCP 治理护栏工具单测'],
   ['tests/stage25-harness-adapters-antigravity.test.mjs', '可插拔 AI Harness 宿主适配层、多工作区 MCP 治理模式与 Antigravity 原生插件/随身质检钩子单测'],
+  ['tests/stage26-industrial-verification-hardening.test.mjs', '工业级四刀验证加固：冻结测试基线重放、PreToolUse 防绕过/防代签、回合增量快照 3 次熔断与观察期采纳率单测'],
   ['tests/preset-real-tools-e2e.mjs', '云端缓存真实外部工具链与 PostgreSQL 16 端到端演练运行器'],
   ['skill/assert.mjs', '基础断言库'],
   ['skill/fs-walk.mjs', '文件遍历库'],

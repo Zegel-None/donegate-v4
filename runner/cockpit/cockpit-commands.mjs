@@ -123,11 +123,12 @@ function ckcBuildZoomZeroGovernanceSection(idx, hasContracts) {
 
 function ckcBuildCommandDictLines(idx, hasContracts) {
   const items = [
-    '**第一步 · 图谱域/契约缩圈（Zoom-1）**：`node runner/donegate.mjs zoom <域编号 01..05|all> [更多域...]`' + (hasContracts ? ' | 契约详情与存根：`zoom <契约ID> [--stubs]`' : ''),
+    '**第一步 · 任务语义直达定位（FTS5 种子 + 入度阻尼 PPR + 预算打包）**：`node runner/donegate.mjs locate "<任务描述>" [--budget 4000]`（MCP 宿主优先调 `dg_locate`）',
+    '**图谱域/契约缩圈（Zoom-1）**：`node runner/donegate.mjs zoom <域编号 01..05|all> [更多域...]`' + (hasContracts ? ' | 契约详情与存根：`zoom <契约ID> [--stubs]`' : ''),
     idx.hasDecisionsDir ? '**极薄契约/ADR 历史决策挂载**：`node runner/donegate.mjs zoom <域编号|契约ID|文件路径|all> --decisions [--full [编号关键词]]`' : null,
     '**真源规则、单测与缺口并列查询**：`node runner/donegate.mjs zoom rules tests gaps`（亦支持 `zoom tests <词>` 过滤）',
-    '**第二步 · 开源图谱文件/符号/FTS5 追踪（Zoom-2 + CBM 2-Hop 调用链）**：`node runner/donegate.mjs zoom <相对文件路径 | 符号名 | 关键词> [更多目标...]`',
-    '**跨文件波及面与无截断 1-Hop 单测反查**：`node runner/donegate.mjs impact <文件|符号|路由|DOM-ID|配置文件名>`',
+    '**第二步 · 骨架压缩与双向 2-Hop 调用链（Zoom-2 · 置信度标注）**：`node runner/donegate.mjs zoom <相对文件路径 | 符号名> [--skeleton]`',
+    '**跨文件波及面与无截断多跳（≤3 跳）单测反查**：`node runner/donegate.mjs impact <文件|符号|路由|DOM-ID|配置文件名>`',
     '**第三步 · 最后一步按行直读真实源码（锁准 2~5 个目标后必看真源）**：`node runner/donegate.mjs zoom <文件路径[:起-止] | 函数符号名> --source`'
   ].filter(Boolean);
   return items.map((txt, idxNum) => `> ${idxNum + 1}. ${txt}`);

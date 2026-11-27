@@ -1,4 +1,4 @@
-// lint-edit 可执行修复配方表（伴生子模块，自动继承 gate-tooling 归属）
+// lint-edit 可执行修复配方表（伴生子模块，自动继承 shared-primitives 归属）
 const LER_REMEDIATION_RULES = [
   {
     match: /C4g/,

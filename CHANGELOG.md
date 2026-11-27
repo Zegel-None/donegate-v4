@@ -8,11 +8,11 @@
 
 本包把「这一轮做完没有」从人回忆换成一份冻结的判据加一次真实运行；判据＝一条可执行的命令，或一条明确的人工判断标准。
 
-## 1.0.0 — 2026-11-27（六层无环架构重塑、全仓复杂度清零与工程底座里程碑）
+## 1.0.0 — 2026-11-27（单向无环分层重塑、全仓复杂度清零与工程底座里程碑）
 
 **`v1.0.0` 标志着 DoneGate 从早期单机门禁脚本正式跃迁为架构严整、生产可信、零循环零复杂度超标的完整工程治理底座：**
 
-- **六层严格单向无环金字塔（13 张均衡契约卡 · 0 环 · 100% 生产覆盖）**：
+- **单向无环分层金字塔（`runner/` `L0–L5` 六层运行时 · 全仓 `L0–L7` 八层 13 张均衡契约卡 · 0 环 · 100% 生产覆盖）**：
   - 剥离 L0 纯叶底座 `shared-primitives`（`runner/shared/` + 零依赖原语与即时微门禁），用控制反转钩子（`runner/core/dashboard-hook.mjs`）彻底纯化 L1 无头判定核 `verdict-core`，将 CLI 总入口与变焦驾驶舱独立为 L5 `donegate-cli`（`runner/cockpit/` + `runner/donegate.mjs`）。
   - 将原 98% 超载的 `dsh-orchestrator` 按四域拆为 `shared-deps-pool`（`runner/dsh/deps/`）、`uiboard-studio`（`runner/dsh/uiboard/`）、`governance-autopilot`（`runner/dsh/autopilot/`）与 `dsh-host-plugin`（`runner/dsh/host/`，含 L5 宿主机服务 `serve-atlas.mjs`），全跨卡严格经 `index.mjs` / `contract.mjs` 公共门面交互（`facadeViolations = 0`）。
   - 归档 18 个历史试点旧稿至 `归档/pilots/`，在 `.dependency-cruiser.cjs` 写死 10 条分层单向铁律并落地永久回归守护 `tests/stage17-architecture-elegance.test.mjs`。

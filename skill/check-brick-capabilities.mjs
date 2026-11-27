@@ -12,7 +12,7 @@
 //   1. 只校验「清单 ↔ 注册表 ↔ 契约 ↔ 基线」的一致性与字段完整性，**不判断清单里少列了哪些观测**
 //      （少列是认识问题，机器判不了；只能靠加砖时人对照上游输出补）。
 //   2. 不校验 assertableAs 的取值是否真是该观测能接受的断言方式——那是语义，交门 5 复核。
-import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';

@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { readJsonStrict } from './io.mjs';
 import { validateDecisionFiveSections } from './check-decisions.mjs';
-import { analyzeCodeComplexityAndGolfing, auditRepository4D, auditRepository4DWithStats } from './cognitive-complexity.mjs';
+import { analyzeCodeComplexityAndGolfing, auditRepository4DWithStats } from './cognitive-complexity.mjs';
 import { DEFAULT_HYGIENE_BUDGETS, computeRelocatedCodeLines, countEffectiveCodeLines, loadHygieneBudgets } from './commit-hygiene-metrics.mjs';
 
 export { DEFAULT_HYGIENE_BUDGETS, computeRelocatedCodeLines, countEffectiveCodeLines };

@@ -166,7 +166,7 @@ describe('Stage 22 · 驾驶舱零依赖 stdio MCP 服务 (donegate mcp)', () =>
     send({ jsonrpc: '2.0', id: 8, method: 'tools/call', params: { name: 'dg_impact', arguments: { targets: ['runner/cockpit/cockpit-mcp.mjs'] } } });
     const impactRes = await mcp.nextMessage('ndjson');
     expect(impactRes.result.isError).toBeUndefined();
-    expect(impactRes.result.content[0].text).toContain('cockpit-mcp.mjs');
+    expect(impactRes.result.content[0].text).toContain('stage22-cockpit-mcp.test.mjs');
 
     if (resolveCbmBinary(REPO_ROOT)) {
       send({ jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name: 'dg_locate', arguments: { query: '承重接口 Kneedle', k: 5 } } });

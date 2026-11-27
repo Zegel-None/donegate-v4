@@ -41,6 +41,11 @@
         "file": "runner/dsh/autopilot/workflow-jit.mjs",
         "from": "export function assignComponentWorkflow(",
         "to": "export function assignComponentWorkflow_broken("
+      },
+      "teeth": {
+        "at": "2026-11-27",
+        "tier": "A",
+        "result": "killed"
       }
     }
   ]

@@ -32,8 +32,13 @@
       "servesSuccessCriterion": "判定核能用一条命令从盘上材料现算这一轮的结论。",
       "breakPatch": {
         "file": "runner/dsh/uiboard/ui-aesthetics.mjs",
-        "from": "export function recommendAestheticProposals(",
-        "to": "export function recommendAestheticProposals_broken("
+        "from": "export function evaluateUiAestheticsRubric(",
+        "to": "export function evaluateUiAestheticsRubric_broken("
+      },
+      "teeth": {
+        "at": "2026-11-27",
+        "tier": "A",
+        "result": "killed"
       }
     }
   ]

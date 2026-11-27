@@ -44,6 +44,11 @@
         "file": "skill/lint-edit.mjs",
         "from": "return bad === 0 ? 0 : 1;",
         "to": "return 1;"
+      },
+      "teeth": {
+        "at": "2026-11-27",
+        "tier": "A",
+        "result": "killed"
       }
     },
     {
@@ -66,6 +71,11 @@
         "file": "skill/preflight-subagent.mjs",
         "from": "export const EXIT_WORKTREE_EXPIRED = 78;",
         "to": "export const EXIT_WORKTREE_EXPIRED = 0;"
+      },
+      "teeth": {
+        "at": "2026-11-27",
+        "tier": "A",
+        "result": "killed"
       }
     }
   ]

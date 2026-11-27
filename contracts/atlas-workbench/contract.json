@@ -62,6 +62,11 @@
         "file": "runner/atlas/render-html.mjs",
         "from": "export function renderAtlasWorkbenchHtml(atlas) {",
         "to": "export function renderAtlasWorkbenchHtml(atlas) { throw new Error('broken');"
+      },
+      "teeth": {
+        "at": "2026-11-27",
+        "tier": "A",
+        "result": "killed"
       }
     },
     {
@@ -83,6 +88,11 @@
         "file": "runner/atlas/live-port.mjs",
         "from": "return 41200 + (parseInt(hex, 16) % 7000);",
         "to": "return -1;"
+      },
+      "teeth": {
+        "at": "2026-11-27",
+        "tier": "A",
+        "result": "killed"
       }
     }
   ]

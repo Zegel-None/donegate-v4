@@ -3,7 +3,8 @@
   "title": "适配器层：外部工具适配器与准入",
   "why": "新增一个工具只应增加一个薄适配器与三处登记；如果接砖要改判定核，这套东西就退化成一堆硬编码。",
   "scope": [
-    "skill/adapters/"
+    "skill/adapters/",
+    "ledger.json"
   ],
   "owner": "业主",
   "provisional": true,
@@ -45,9 +46,14 @@
       ],
       "servesSuccessCriterion": "给判定核接一块新外部工具，只需新增一个适配器与三处登记，不改判定核一行代码。",
       "breakPatch": {
-        "file": "skill/check-brick-liveness.mjs",
-        "from": "exitCode: issues.length > 0 ? 1 : 0",
-        "to": "exitCode: 1"
+        "file": "ledger.json",
+        "from": "\"registryId\": \"stryker@stage4\"",
+        "to": "\"registryId\": \"stryker@broken\""
+      },
+      "teeth": {
+        "at": "2026-11-27",
+        "tier": "A",
+        "result": "killed"
       }
     },
     {
@@ -73,6 +79,11 @@
         "file": "skill/adapters/_shared.mjs",
         "from": "if (!registryId) fail(2",
         "to": "if (registryId) fail(2"
+      },
+      "teeth": {
+        "at": "2026-11-27",
+        "tier": "A",
+        "result": "killed"
       }
     }
   ]

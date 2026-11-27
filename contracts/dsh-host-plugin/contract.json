@@ -49,6 +49,11 @@
         "file": "runner/dsh/host/host-routes.mjs",
         "from": "export function createDoneGateWebRouteHandler(",
         "to": "export function createDoneGateWebRouteHandler_broken("
+      },
+      "teeth": {
+        "at": "2026-11-27",
+        "tier": "A",
+        "result": "killed"
       }
     }
   ]

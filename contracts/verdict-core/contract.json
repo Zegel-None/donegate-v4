@@ -41,6 +41,11 @@
         "file": "runner/core/cmd-inspect.mjs",
         "from": "return { exitCode: 0, stdout: lines.join('\\n'), status: st, health };",
         "to": "return { exitCode: 1, stdout: lines.join('\\n'), status: st, health };"
+      },
+      "teeth": {
+        "at": "2026-11-27",
+        "tier": "A",
+        "result": "killed"
       }
     },
     {
@@ -61,8 +66,13 @@
       "servesSuccessCriterion": "判定核能用一条命令从盘上材料现算这一轮的结论。",
       "breakPatch": {
         "file": "runner/run-criterion.mjs",
-        "from": "process.exit(2);",
-        "to": "process.exit(0);"
+        "from": "if (schemaErrs.length > 0) {",
+        "to": "if (schemaErrs.length < 0) {"
+      },
+      "teeth": {
+        "at": "2026-11-27",
+        "tier": "A",
+        "result": "killed"
       }
     }
   ]

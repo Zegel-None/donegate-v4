@@ -117,6 +117,11 @@
         "file": "skill/check-brick-observations.mjs",
         "from": "if (Number(o.modulesCount || 0) === 0)",
         "to": "if (Number(o.modulesCount || 0) >= 0)"
+      },
+      "teeth": {
+        "at": "2026-11-27",
+        "tier": "A",
+        "result": "killed"
       }
     },
     {

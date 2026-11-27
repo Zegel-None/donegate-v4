@@ -35,6 +35,11 @@
         "file": "runner/donegate.mjs",
         "from": "exitCode: pos.length === 0 && !flags.help ? 3 : 0",
         "to": "exitCode: 1"
+      },
+      "teeth": {
+        "at": "2026-11-27",
+        "tier": "A",
+        "result": "killed"
       }
     },
     {
@@ -61,6 +66,11 @@
         "file": "runner/cockpit/cockpit-commands.mjs",
         "from": "return { exitCode: 0, stdout: out };",
         "to": "return { exitCode: 1, stdout: out };"
+      },
+      "teeth": {
+        "at": "2026-11-27",
+        "tier": "A",
+        "result": "killed"
       }
     }
   ]

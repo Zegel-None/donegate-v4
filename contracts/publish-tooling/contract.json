@@ -38,6 +38,11 @@
         "file": "skill/check-dist-doc.mjs",
         "from": "process.exit(bad === 0 ? 0 : 1);",
         "to": "process.exit(1);"
+      },
+      "teeth": {
+        "at": "2026-11-27",
+        "tier": "A",
+        "result": "killed"
       }
     },
     {
@@ -59,6 +64,11 @@
         "file": "skill/check-skills.mjs",
         "from": "process.exit(fails === 0 ? 0 : 1);",
         "to": "process.exit(1);"
+      },
+      "teeth": {
+        "at": "2026-11-27",
+        "tier": "A",
+        "result": "killed"
       }
     },
     {
@@ -84,6 +94,11 @@
         "file": "skill/build-public.mjs",
         "from": "if (dead.length > 0) {",
         "to": "if (dead.length >= 0) {"
+      },
+      "teeth": {
+        "at": "2026-11-27",
+        "tier": "A",
+        "result": "killed"
       }
     },
     {
@@ -106,6 +121,11 @@
         "file": "skill/verify-install.mjs",
         "from": "const allOk = gates.every((g) => g.ok);",
         "to": "const allOk = true;"
+      },
+      "teeth": {
+        "at": "2026-11-27",
+        "tier": "A",
+        "result": "killed"
       }
     }
   ]

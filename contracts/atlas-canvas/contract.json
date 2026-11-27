@@ -48,6 +48,11 @@
         "file": "runner/atlas/wb-snap-rulers.mjs",
         "from": "  if (params.altKey) {",
         "to": "  if (!params.altKey) {"
+      },
+      "teeth": {
+        "at": "2026-11-27",
+        "tier": "A",
+        "result": "killed"
       }
     }
   ]

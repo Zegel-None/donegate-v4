@@ -31,8 +31,13 @@
       "servesSuccessCriterion": "判定核能用一条命令从盘上材料现算这一轮的结论。",
       "breakPatch": {
         "file": "runner/dsh/deps/win-paths.mjs",
-        "from": "relToRoot.startsWith(\"../\")",
-        "to": "false"
+        "from": "resolved.push({ requested: clean, absPath: null, exists: false, blocked: true });",
+        "to": "resolved.push({ requested: clean, absPath: null, exists: false, blocked: false });"
+      },
+      "teeth": {
+        "at": "2026-11-27",
+        "tier": "A",
+        "result": "killed"
       }
     }
   ]

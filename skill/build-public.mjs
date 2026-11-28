@@ -198,6 +198,11 @@ function bpAuditCiWorkflowScripts(outDir, fails) {
   }
 }
 
+function bpHasTopPrivateOnlyDirective(raw) {
+  const headLines = String(raw || '').split(/\r?\n/).slice(0, 10);
+  return headLines.some((l) => /^\s*\/\/[^\n]*@dg-private-only\b/.test(l));
+}
+
 function bpExtractTestSummary(raw) {
   for (const line of String(raw || '').split(/\r?\n/)) {
     const t = line.trim();
@@ -221,7 +226,7 @@ export function resolvePublicPayload(rootDir = ROOT, basePayload = PUBLIC_PAYLOA
     const rel = `tests/${name}`;
     if (seen.has(rel)) continue;
     const raw = readFileSync(join(testsDir, name), 'utf8');
-    if (raw.includes('@dg-private-only')) continue;
+    if (bpHasTopPrivateOnlyDirective(raw)) continue;
     out.push([rel, bpExtractTestSummary(raw) || `${name} 自动化回归单测`]);
     seen.add(rel);
   }
@@ -238,7 +243,7 @@ export function auditPublicBundleParity(rootDir, outDir, payloadList = null) {
       if (!name.endsWith('.test.mjs')) continue;
       const rel = `tests/${name}`;
       const raw = readFileSync(join(testsDir, name), 'utf8');
-      if (raw.includes('@dg-private-only')) continue;
+      if (bpHasTopPrivateOnlyDirective(raw)) continue;
       if (!payloadSet.has(rel) || !existsSync(join(outDir, rel))) {
         fails.push(`公开包漏装单测 (${rel})：未拷贝至输出包且未标注 // @dg-private-only`);
       }

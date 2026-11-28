@@ -44,7 +44,7 @@
       - D:\skills\donegate-{{VERSION}}
 ```
 
-3. 重启 DSH 或等目录刷新。装好后，卡片（技能里的操作卡）里的相对链接天然全部可达，也不必往 `~/.dsh/skills/` 里塞 127 个调研文件。
+3. 重启 DSH 或等目录刷新。装好后，卡片（技能里的操作卡）里的相对链接天然全部可达，也不必往 `~/.dsh/skills/` 里塞 128 个调研文件。
 
 **方式 B：把包里的东西直接摊到 `%DSH_HOME%\skills\`（技能根本身）。** `~/.dsh/skills/` 下只有带 `SKILL.md` 的目录才算技能，别的只是普通文件，所以要把 `donegate/`、`donegate-judge/`、`donegate-forge/`、`设计/`、`skill/`、`参考/`、`归档/`、`tools/`、`README.md` 一起放进去，而不是把整个包目录再放进去，那就是多套一层。
 

@@ -3,7 +3,8 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { readJsonStrict } from '../../skill/io.mjs';
-import { buildNodeInterfaceStub } from './ast-stub.mjs';
+import { readFileSync } from 'node:fs';
+import { buildNodeInterfaceStub, verifyAllowedModifiedSymbols } from './ast-stub.mjs';
 import { discoverHermeticGraph, fileBelongsToScopes, resolveSubagentBudgetProfile } from './context-router.mjs';
 import { diffAgainstFrozenStub, freezeNodeStubBaseline } from './hermetic-capsule.mjs';
 import { loadThresholds } from './gates.mjs';
@@ -140,6 +141,14 @@ function evaluateMicroGateFences(projectRoot, id, contract, currentStub, thresho
     }
     for (const v of graph.facadeViolations.filter((x) => x.fromNode === id)) {
       fails.push(`越过门面私引邻居内部实现：${v.fromFile} -> ${v.toFile}（只准引 ${v.expectedFacades.join('/')}）`);
+    }
+  }
+  if (Array.isArray(contract.modifiesSymbols) && contract.modifiesSymbols.length > 0 && gitState.baseRef) {
+    for (const rel of gitState.touchedFiles.filter((f) => fileBelongsToScopes(f, contract.scope || []))) {
+      const prevR = spawnSync('git', ['-C', projectRoot, 'show', `${gitState.baseRef}:${rel}`], { encoding: 'utf8', windowsHide: true });
+      if (prevR.status !== 0 || !existsSync(join(projectRoot, rel))) continue;
+      const modChk = verifyAllowedModifiedSymbols(prevR.stdout, readFileSync(join(projectRoot, rel), 'utf8'), contract.modifiesSymbols, { relPath: rel });
+      for (const v of modChk.violations) fails.push(`${rel}: ${v.reason}`);
     }
   }
   if (currentStub.maxFileEffectiveLines > thresholds.maxEffectiveFileLines) {

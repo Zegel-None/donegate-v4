@@ -6,7 +6,7 @@ import { UNTRUSTED_SYSTEM_CLAUSE, buildUntrustedEnvelopeSection, makeUntrustedNo
 import { extractFileInterfaceStub, maskCommentsAndStrings } from './ast-stub.mjs';
 import { extractPythonImportTargets } from './python-imports.mjs';
 import { inspectCrossCardFocusPatterns, writeProjectRouter } from './context-router.mjs';
-import { buildDomWiringGraph, computeFileLineMetrics, formatDomWiringStubComment, resolveSubpackFocusPatterns } from './dom-wiring-graph.mjs';
+import { buildDomWiringGraph, computeFileLineMetrics, expandScopeWithWebAssets, formatDomWiringStubComment, resolveSubpackFocusPatterns } from './dom-wiring-graph.mjs';
 import { adviseCapsuleModularitySplit } from './capsule-shard-advisor.mjs';
 import { assembleDynamicBodyWithToc, hcapBuildCapsulePayload, hcapBuildStaticPrefixLines } from './capsule-markdown.mjs';
 import { buildViewerFocusedFileSlice } from './hermetic-capsule/viewer-slicer.mjs';
@@ -216,7 +216,7 @@ function hcapSelectZeroHopTests(projectRoot, candidateTests, testCtx) {
 function partitionZeroHopAssets(projectRoot, target, graph, budget, focusPatterns, lexicalTerms, hasCrossCardWarn) {
   const maxEff = graph.thresholds?.maxEffectiveFileLines || 850, zeroHopCharCap = budget.zeroHopSourceBudgetTokens * 4;
   const focusMode = focusPatterns.length > 0, lexicalMode = lexicalTerms.length > 0, narrowMode = focusMode || lexicalMode;
-  const { rawByFile, metaByFile, cardMaxProcFn } = hcapLoadScopeSources(projectRoot, target.stub.scopeFiles, maxEff);
+  const { rawByFile, metaByFile, cardMaxProcFn } = hcapLoadScopeSources(projectRoot, expandScopeWithWebAssets(projectRoot, target.scope, target.stub.scopeFiles), maxEff);
   const scopeSet = new Set(rawByFile.keys());
   const seedSources = new Set([...scopeSet].filter((rel) => focusMode && matchesFocusPattern(rel, focusPatterns)));
   const lexicalSources = new Set([...scopeSet].filter((rel) => lexicalMode && lexicalTerms.some((t) => (rawByFile.get(rel) || '').includes(t))));

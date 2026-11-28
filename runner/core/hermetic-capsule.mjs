@@ -9,6 +9,7 @@ import { inspectCrossCardFocusPatterns, writeProjectRouter } from './context-rou
 import { buildDomWiringGraph, computeFileLineMetrics, formatDomWiringStubComment, resolveSubpackFocusPatterns } from './dom-wiring-graph.mjs';
 import { adviseCapsuleModularitySplit } from './capsule-shard-advisor.mjs';
 import { assembleDynamicBodyWithToc, hcapBuildCapsulePayload, hcapBuildStaticPrefixLines } from './capsule-markdown.mjs';
+import { buildViewerFocusedFileSlice } from './hermetic-capsule/viewer-slicer.mjs';
 
 const HCAP_GENERIC_STEMS = new Set(['index', 'contract', 'main', 'types', 'utils', '_shared']);
 const HCAP_IMPORT_RE = /(?:import\s+(?:[^\n;]*?\s+from\s+)?|export\s+(?:\*|\{[^}]*\})\s+from\s+|import\s*\(|require\s*\()\s*['"]([^'"]+)['"]/g;
@@ -166,17 +167,18 @@ function hcapOrderCandidates(metaByFile, isPriority) {
 }
 
 function hcapSelectZeroHopSources(metaByFile, domGraph, selCtx) {
-  const { narrowMode, closureSet, seedSources, lexicalSources, zeroHopCharCap } = selCtx;
+  const { narrowMode, closureSet, seedSources, lexicalSources, lexicalTerms, viewerSliceLineCap, zeroHopCharCap } = selCtx;
   const isPriority = (f) => seedSources.has(f) || lexicalSources.has(f);
   const zeroHopMap = new Map(), siblingStubs = [], truncatedFiles = [];
   let usedChars = 0;
   for (const rel of hcapOrderCandidates(metaByFile, isPriority)) {
     const meta = metaByFile.get(rel), wiring = domGraph.byFile.get(rel);
     if (narrowMode && !closureSet.has(rel)) { siblingStubs.push(hcapBuildSiblingStub(rel, meta, wiring)); continue; }
-    if (usedChars + meta.content.length <= zeroHopCharCap) {
-      usedChars += meta.content.length;
-      const { lm, headroom, content } = meta, role = hcapResolveZeroHopRole(narrowMode, seedSources.has(rel), lexicalSources.has(rel));
-      zeroHopMap.set(rel, { path: rel, kind: 'source', role, isSeed: !narrowMode || isPriority(rel), content, effectiveLines: lm.effectiveLines, physicalLines: lm.physicalLines, maxProceduralFnLines: lm.maxProceduralFnLines, headroom });
+    const view = buildViewerFocusedFileSlice(rel, meta.content, { isFocusSeed: seedSources.has(rel), maxFullLines: viewerSliceLineCap, lexicalTerms });
+    if (usedChars + view.content.length <= zeroHopCharCap) {
+      usedChars += view.content.length;
+      const { lm, headroom } = meta, role = view.sliced ? view.role : hcapResolveZeroHopRole(narrowMode, seedSources.has(rel), lexicalSources.has(rel));
+      zeroHopMap.set(rel, { path: rel, kind: 'source', role, isSeed: !narrowMode || isPriority(rel), content: view.content, effectiveLines: lm.effectiveLines, physicalLines: lm.physicalLines, maxProceduralFnLines: lm.maxProceduralFnLines, headroom });
     } else {
       truncatedFiles.push(rel);
       if (narrowMode) siblingStubs.push(hcapBuildSiblingStub(rel, meta, wiring));
@@ -224,7 +226,7 @@ function partitionZeroHopAssets(projectRoot, target, graph, budget, focusPattern
   const domGraph = buildDomWiringGraph(rawByFile);
   const closureSet = computeIntraHopFocusClosure(scopeSet, rawByFile, seedSources, target.stub.facadeFiles, domGraph);
   for (const lx of lexicalSources) closureSet.add(lx);
-  const { zeroHopFiles, siblingStubs, truncatedFiles, usedChars } = hcapSelectZeroHopSources(metaByFile, domGraph, { narrowMode, closureSet, seedSources, lexicalSources, zeroHopCharCap });
+  const { zeroHopFiles, siblingStubs, truncatedFiles, usedChars } = hcapSelectZeroHopSources(metaByFile, domGraph, { narrowMode, closureSet, seedSources, lexicalSources, lexicalTerms, viewerSliceLineCap: graph.thresholds?.maxCoreFileLines, zeroHopCharCap });
   const shardAdvice = adviseCapsuleModularitySplit(target, rawByFile, domGraph, budget, truncatedFiles.length);
   const obHints = (target.obligations || []).map((o) => String(o.command || ''));
   const zeroHopTests = hcapSelectZeroHopTests(projectRoot, candidateTests, { maxEff, narrowMode, lexicalMode, lexicalTerms, seedTests, obHints, closureHints: hcapBuildSeedHints(zeroHopFiles), zeroHopCharCap, usedChars });

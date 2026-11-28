@@ -1,5 +1,4 @@
 // Stage 29：Claude Code & OpenAI Codex 原生宿主适配器、HookOutputSpiller 与 STOP/STEER/guard-events 实跑单测
-// @dg-private-only（四批合并收尾统一同步至公开包 PUBLIC_PAYLOAD，单批严守 <=6 生产文件预算）
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

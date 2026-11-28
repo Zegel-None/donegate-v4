@@ -1,4 +1,3 @@
-// @dg-private-only — Stage 27 (Batch 1): 存量半接线修复 + 门 5 剥离摘要/CoT 自动盲审与非对称负评二次元验证消噪单测
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';

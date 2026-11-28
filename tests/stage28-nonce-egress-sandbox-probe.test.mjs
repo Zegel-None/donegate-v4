@@ -1,4 +1,3 @@
-// @dg-private-only — Stage 28 (Batch 2): 随机 Nonce 外源隔离信封、跨平台出口白名单代理与真沙箱主动探针单测
 import { spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import http from 'node:http';

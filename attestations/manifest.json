@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "sealedAt": "2026-11-28T18:24:00.000Z",
+  "sealedAt": "2026-11-28T23:43:00.000Z",
   "escapeGatePass": true,
   "contracts": [
     {
@@ -16,7 +16,7 @@
     {
       "id": "atlas-workbench",
       "role": "product",
-      "scopeFingerprint": "387384ca855250578d41ee321b247b53015dc808cebec1ee4b8141c748e70a1b",
+      "scopeFingerprint": "6b10b9f6bebaf1f4c2605bdf189a9153f529d9d194c8b761102ecd9aaa476d3b",
       "fileCount": 23,
       "criteriaFingerprint": "9a2c0a3b023214797d3b55e6412b03e3e83d2793873e145530b987b7b4718f80",
       "verified": true,
@@ -36,7 +36,7 @@
     {
       "id": "donegate-cli",
       "role": "product",
-      "scopeFingerprint": "cd535f211b2b34acdae7a305872cf4eaf49336d86ef348c6e9e7a9f59989261e",
+      "scopeFingerprint": "f81c33d4b0ee424bc244a4cae55efe3af281dbe44a54dc81a1453d3651613e12",
       "fileCount": 20,
       "criteriaFingerprint": "7604fe3ad369174dda43871f7b6e07ae1ea565d4174b1d8d452f192774f28536",
       "verified": true,
@@ -86,7 +86,7 @@
     {
       "id": "publish-tooling",
       "role": "product",
-      "scopeFingerprint": "cecb6a13ddedc7976e068a2937277de2992f4b63edd6c4f73e7be414375d3842",
+      "scopeFingerprint": "e1e35a8372ddc8a7adfee1b1e5541bd431e9d4a003ffc0d6d04d7afe83079fb1",
       "fileCount": 7,
       "criteriaFingerprint": "7196727e7e4f6b9caabcff1c46a4bcd0e2ff19b1481e79ed91e469c764f71809",
       "verified": true,
@@ -106,7 +106,7 @@
     {
       "id": "shared-primitives",
       "role": "infra",
-      "scopeFingerprint": "5548c1a89de30c242ca546cbe02ab315d55559b93def4c7af23f919d5af02be7",
+      "scopeFingerprint": "25656f1ebbe0d3955d3845e01e4afab995b402d1609bb5fe5b30ba94d1d87eb4",
       "fileCount": 28,
       "criteriaFingerprint": "d7b72de7eedd18df79d67a6c38d10261480c1decea4d4cd5033b445babe77668",
       "verified": true,

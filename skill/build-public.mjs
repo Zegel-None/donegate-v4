@@ -198,17 +198,49 @@ function bpAuditCiWorkflowScripts(outDir, fails) {
   }
 }
 
-export function auditPublicBundleParity(rootDir, outDir, payloadList = PUBLIC_PAYLOAD) {
+function bpExtractTestSummary(raw) {
+  for (const line of String(raw || '').split(/\r?\n/)) {
+    const t = line.trim();
+    if (t.startsWith('//') && !t.includes('@dg-')) {
+      const cleaned = t.replace(/^\/\/\s*/, '').trim();
+      if (cleaned) return cleaned.slice(0, 96);
+    }
+    if (t && !t.startsWith('//') && !t.startsWith('#!')) break;
+  }
+  const dm = String(raw || '').match(/\bdescribe\s*\(\s*['"`]([^'"`]+)['"`]/);
+  return dm ? dm[1].trim().slice(0, 96) : '';
+}
+
+export function resolvePublicPayload(rootDir = ROOT, basePayload = PUBLIC_PAYLOAD) {
+  const out = [...basePayload];
+  const seen = new Set(out.map(([rel]) => rel));
+  const testsDir = join(rootDir, 'tests');
+  if (!existsSync(testsDir)) return out;
+  for (const name of readdirSync(testsDir).sort()) {
+    if (!name.endsWith('.test.mjs')) continue;
+    const rel = `tests/${name}`;
+    if (seen.has(rel)) continue;
+    const raw = readFileSync(join(testsDir, name), 'utf8');
+    if (raw.includes('@dg-private-only')) continue;
+    out.push([rel, bpExtractTestSummary(raw) || `${name} 自动化回归单测`]);
+    seen.add(rel);
+  }
+  return out;
+}
+
+export function auditPublicBundleParity(rootDir, outDir, payloadList = null) {
+  const effList = Array.isArray(payloadList) ? payloadList : resolvePublicPayload(rootDir);
   const fails = [];
-  const payloadSet = new Set(payloadList.map(([rel]) => rel));
+  const payloadSet = new Set(effList.map(([rel]) => rel));
   const testsDir = join(rootDir, 'tests');
   if (existsSync(testsDir)) {
     for (const name of readdirSync(testsDir)) {
       if (!name.endsWith('.test.mjs')) continue;
       const rel = `tests/${name}`;
       const raw = readFileSync(join(testsDir, name), 'utf8');
-      if (!payloadSet.has(rel) && !raw.includes('@dg-private-only')) {
-        fails.push(`公开包漏装单测 (${rel})：请将其加入 skill/build-public.mjs PUBLIC_PAYLOAD，或标注 // @dg-private-only`);
+      if (raw.includes('@dg-private-only')) continue;
+      if (!payloadSet.has(rel) || !existsSync(join(outDir, rel))) {
+        fails.push(`公开包漏装单测 (${rel})：未拷贝至输出包且未标注 // @dg-private-only`);
       }
     }
   }
@@ -342,9 +374,9 @@ function bpAuditDeadMarkdownLinks(outDir) {
   return { links, dead };
 }
 
-function bpCopyPayloadItems(rootDir, outDir) {
+function bpCopyPayloadItems(rootDir, outDir, payloadList = resolvePublicPayload(rootDir)) {
   const copied = [];
-  for (const [rel, why] of PUBLIC_PAYLOAD) {
+  for (const [rel, why] of payloadList) {
     const src = join(rootDir, rel);
     if (!existsSync(src)) return { error: '缺分发物：' + rel, copied: [] };
     const dst = join(outDir, rel);

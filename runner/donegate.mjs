@@ -155,7 +155,7 @@ function dgCmdSubagentTools(cmd, root, pos, flags) {
   if (cmd === 'lint-edit') return cmdLintEdit(root, { files: pos.slice(1), json: Boolean(flags.json) });
   if (cmd === 'patch-edit') {
     return executeFlexibleFilePatch(root, {
-      file: pos[1], oldText: flags.old, newText: flags.new,
+      file: pos[1], oldText: flags.old, newText: flags.new, specFile: flags.spec,
       dryRun: Boolean(flags['dry-run']), json: Boolean(flags.json), runLint: lintEditedFiles
     });
   }

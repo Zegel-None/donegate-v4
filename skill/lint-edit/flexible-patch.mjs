@@ -1,4 +1,4 @@
-// 四级去空白保缩进容错替换器与裸省略占位写前阻断原语（伴生子模块，继承 shared-primitives 归属，<= 180 行）
+// 四级去空白保缩进容错替换器与裸省略占位写前阻断原语（伴生子模块，继承 shared-primitives 归属，<= 210 行）
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 
@@ -163,12 +163,24 @@ function fpFormatSuccess(rel, payload, asJson) {
   const head = `${payload.exitCode === 0 ? '✓' : '✗'} patch-edit ${rel} [${payload.strategy} @ L${payload.matchLine} | 行数 ${payload.beforeLines}→${payload.afterLines} (${sign})${payload.dryRun ? ' | dry-run' : ''}${lintTag}]`;
   return { exitCode: payload.exitCode, report: payload, stdout: [head, ...(payload.lint?.fails || []).map((fl) => `  ✗ ${fl}`)].join('\n'), ...(payload.exitCode !== 0 ? { stderr: `patch-edit 后置 lint-edit 检出 ${payload.lint.fails.length} 项问题` } : {}) };
 }
+function fpResolvePatchSpec(projectRoot, opts) {
+  if (typeof opts.specFile !== 'string' || !opts.specFile.trim()) return opts;
+  const raw = opts.specFile === '-' ? readFileSync(0, 'utf8') : readFileSync(resolve(projectRoot, opts.specFile), 'utf8');
+  const spec = JSON.parse(raw);
+  return { ...opts, file: opts.file || spec.file, oldText: spec.oldText ?? spec.oldString ?? spec.old, newText: spec.newText ?? spec.newString ?? spec.new, allowMultiple: Boolean(opts.allowMultiple ?? spec.allowMultiple) };
+}
 export function executeFlexibleFilePatch(projectRoot, opts = {}) {
-  const { file, oldText, newText, dryRun = false, json = false, runLint = null } = opts;
-  if (!file || typeof oldText !== 'string' || typeof newText !== 'string') return { exitCode: 3, stderr: '用法：donegate patch-edit <file> --old <oldText> --new <newText> [--dry-run] [--json]' };
+  let resolved;
+  try {
+    resolved = fpResolvePatchSpec(projectRoot, opts);
+  } catch (e) {
+    return { exitCode: 3, stderr: `patch-edit 读取 --spec 失败：${e.message}` };
+  }
+  const { file, oldText, newText, allowMultiple = false, dryRun = false, json = false, runLint = null } = resolved;
+  if (!file || typeof oldText !== 'string' || typeof newText !== 'string') return { exitCode: 3, stderr: '用法：donegate patch-edit <file> --old <oldText> --new <newText> | --spec <patch.json|-> [--dry-run] [--json]' };
   const rootAbs = resolve(projectRoot), abs = resolve(rootAbs, file), rel = relative(rootAbs, abs).split(sep).join('/');
   if (!rel || isAbsolute(rel) || rel.startsWith('..') || !existsSync(abs)) return { exitCode: 3, stderr: `patch-edit 目标文件不存在或越出仓库根目录：${file}` };
-  const beforeText = readFileSync(abs, 'utf8'), patchRes = applyFlexibleReplacement(beforeText, oldText, newText);
+  const beforeText = readFileSync(abs, 'utf8'), patchRes = applyFlexibleReplacement(beforeText, oldText, newText, { allowMultiple });
   if (!patchRes.ok) return fpFormatFailure(rel, patchRes, json);
   if (!dryRun) writeFileSync(abs, patchRes.content, 'utf8');
   const beforeLines = fpPhysLines(beforeText), afterLines = fpPhysLines(patchRes.content);

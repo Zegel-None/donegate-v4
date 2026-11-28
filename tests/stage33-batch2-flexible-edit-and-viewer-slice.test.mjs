@@ -296,4 +296,26 @@ describe('Stage 33 Batch 2: flexible-patch 4-stage editor, bare omission guard, 
       rmSync(tmp, { recursive: true, force: true });
     }
   });
+
+  it('supports patch-edit --spec <json> zero-escape multi-line regex and template literal patching (F-02 root fix)', () => {
+    const tmp = mkdtempSync(join(tmpdir(), 'dg-s33-spec-'));
+    try {
+      mkdirSync(join(tmp, 'src'), { recursive: true });
+      const targetRel = 'src/parser.mjs';
+      writeFileSync(join(tmp, targetRel), 'export function parseId(s) {\n  return String(s).trim();\n}\n', 'utf8');
+      const specRel = 'patch-spec.json';
+      writeFileSync(join(tmp, specRel), JSON.stringify({
+        file: targetRel,
+        oldString: 'export function parseId(s) {\n  return String(s).trim();\n}',
+        newString: 'export function parseId(s) {\n  const m = /^id_(\\d+)$/.exec(String(s));\n  return m ? `ID:${m[1]}` : "";\n}'
+      }), 'utf8');
+      const res = dispatchCommand(['patch-edit', '--spec', specRel, '--json'], tmp);
+      expect(res.exitCode).toBe(0);
+      const patched = readFileSync(join(tmp, targetRel), 'utf8');
+      expect(patched).toContain('/^id_(\\d+)$/');
+      expect(patched).toContain('`ID:${m[1]}`');
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
 });

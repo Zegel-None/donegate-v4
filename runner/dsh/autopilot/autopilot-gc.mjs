@@ -1,8 +1,11 @@
-// 过夜挂机与批次收尾周期性文档/符号/术语/经验引用漂移清理巡检（Autopilot GC，<= 120 行）
+// 过夜挂机与批次收尾周期性文档/符号/术语/经验引用与门禁误拦率漂移巡检（Autopilot GC，<= 120 行）
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { evaluateGateRuleUnhelpfulLedger } from './trust-ladder.mjs';
 
+const CHECK_TIMEOUT_MS = 60_000;
+const MAX_HEADLINE_LEN = 180;
 const MEMORY_CITATION_RE = /(?:^|[\s(`\[])([A-Za-z0-9_.\-/\\]+\.(?:mjs|cjs|js|ts|tsx|jsx|json|md)):L?(\d+)(?:[-–]L?(\d+))?/g;
 
 export const AGC_CHECKS = [
@@ -35,10 +38,10 @@ function agcRunSingleCheck(root, spec) {
     const missingRel = !existsSync(scriptAbs) ? spec.script : spec.requireFile;
     return { id: spec.id, label: spec.label, skipped: true, exitCode: 0, ok: true, headline: `跳过（仓库未包含 ${missingRel}）` };
   }
-  const r = spawnSync(process.execPath, [scriptAbs, ...spec.args], { cwd: root, encoding: 'utf8', windowsHide: true, timeout: 60000 });
+  const r = spawnSync(process.execPath, [scriptAbs, ...spec.args], { cwd: root, encoding: 'utf8', windowsHide: true, timeout: CHECK_TIMEOUT_MS });
   const combined = `${r.stdout || ''}\n${r.stderr || ''}`.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
   const headline = combined.find((l) => /RESULT:|PASS|FAIL|✗|违例/i.test(l)) || combined[combined.length - 1] || `exit=${r.status}`;
-  return { id: spec.id, label: spec.label, skipped: false, exitCode: r.status ?? 3, ok: r.status === 0, headline: headline.slice(0, 180) };
+  return { id: spec.id, label: spec.label, skipped: false, exitCode: r.status ?? 3, ok: r.status === 0, headline: headline.slice(0, MAX_HEADLINE_LEN) };
 }
 
 function agcAuditMemoryCitations(root) {
@@ -61,19 +64,45 @@ function agcAuditMemoryCitations(root) {
   };
 }
 
+function agcAuditRuleLedger(root, opts) {
+  const ledgerPath = join(root, '.donegate', 'rule-ledger.jsonl');
+  if (!existsSync(ledgerPath)) return null;
+  const entries = [];
+  for (const line of readFileSync(ledgerPath, 'utf8').split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    try { entries.push(JSON.parse(line)); } catch (err) { void err; }
+  }
+  const ledgerEval = evaluateGateRuleUnhelpfulLedger(entries, opts.ruleLedgerOptions);
+  const flaggedCount = ledgerEval.flaggedRules.length;
+  const check = {
+    id: 'rule-ledger', label: '软门禁误拦率账本巡检', skipped: false, exitCode: ledgerEval.ok ? 0 : 1, ok: ledgerEval.ok,
+    flaggedRules: ledgerEval.flaggedRules, recommendations: ledgerEval.recommendations,
+    headline: ledgerEval.ok
+      ? `PASS 共评估 ${ledgerEval.rules.length} 条门禁规则，无高误拦膨胀项`
+      : `检出 ${flaggedCount} 条高无助率门禁规则建议降级或修剪`
+  };
+  return { check, ledgerEval };
+}
+
 export function runAutopilotGcAudit(projectRoot, opts = {}) {
   const root = resolve(projectRoot);
   const specs = Array.isArray(opts.checks) ? opts.checks : AGC_CHECKS;
   const results = specs.map((s) => agcRunSingleCheck(root, s));
   if (opts.includeMemoryCitations !== false) results.push(agcAuditMemoryCitations(root));
+  const ledgerOut = opts.includeRuleLedger !== false ? agcAuditRuleLedger(root, opts) : null;
+  if (ledgerOut) results.push(ledgerOut.check);
   const failed = results.filter((r) => !r.ok);
   const ok = failed.length === 0;
+  const recLines = ledgerOut?.ledgerEval.recommendations.length
+    ? ['', '## 门禁降级与修剪建议', ...ledgerOut.ledgerEval.recommendations.map((x) => `- \`${x.ruleId}\` (${x.action})：${x.reason}`)]
+    : [];
   const lines = [
     '# Autopilot GC · 周期性熵增与漂移体检报告', '',
     `- **生成时间**：${new Date().toISOString()}`,
     `- **总结论**：${ok ? '✅ 全绿（无符号重复、文档超载、术语漂移或过期经验锚点）' : `❌ 检出 ${failed.length} 项漂移待清理`}`,
     '', '## 检查项明细',
-    ...results.map((r) => `- ${r.ok ? '✅' : '❌'} **${r.label}**（\`${r.id}\` · exit \`${r.exitCode}\`）：${r.headline}`), ''
+    ...results.map((r) => `- ${r.ok ? '✅' : '❌'} **${r.label}**（\`${r.id}\` · exit \`${r.exitCode}\`）：${r.headline}`),
+    ...recLines, ''
   ];
   const outDir = join(root, '.donegate', 'runs');
   mkdirSync(outDir, { recursive: true });
@@ -81,6 +110,7 @@ export function runAutopilotGcAudit(projectRoot, opts = {}) {
   writeFileSync(reportPath, lines.join('\n'), 'utf8');
   return {
     ok, exitCode: ok ? 0 : 1, reportPath, checks: results, failedCount: failed.length,
+    ruleLedger: ledgerOut ? ledgerOut.ledgerEval : null,
     summary: ok ? `✅ Autopilot GC 巡检通过（${results.length}/${results.length} 项零漂移）` : `❌ Autopilot GC 检出 ${failed.length} 项漂移，详情见 ${reportPath}`
   };
 }

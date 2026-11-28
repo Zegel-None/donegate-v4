@@ -6,7 +6,8 @@
     "maxProdFilesPerBatch": 6,
     "maxNetProdLinesPerBatch": 450,
     "coreFileMaxPhysicalLines": 350,
-    "adapterMaxPhysicalLines": 90
+    "adapterMaxPhysicalLines": 90,
+    "ledgerSeparation": "targetFiles<=6 primary anchors; touchedFiles[] records full multi-commit scope"
   },
   "baseline0": {
     "recordedAt": "2026-11-28",
@@ -142,7 +143,32 @@
         "donegate-cli",
         "dsh-host-plugin"
       ],
-      "status": "pending"
+      "status": "completed",
+      "commitSha": "017ec57",
+      "commits": [
+        "12b94c6",
+        "017ec57"
+      ],
+      "targetFiles": [
+        "runner/core/hermetic-capsule/jit-memory-loader.mjs",
+        "runner/dsh/autopilot/session-reconciler.mjs",
+        "runner/core/cmd-lifecycle.mjs",
+        "runner/cockpit/cockpit-locate.mjs",
+        "tools/cockpit-nav-eval.mjs",
+        "runner/harnesses/antigravity-assets.mjs"
+      ],
+      "touchedFiles": [
+        "runner/core/hermetic-capsule.mjs",
+        "runner/core/hermetic-capsule/jit-memory-loader.mjs",
+        "runner/dsh/autopilot/campaign-autopilot.mjs",
+        "runner/dsh/autopilot/session-reconciler.mjs",
+        "runner/core/cmd-lifecycle.mjs",
+        "runner/cockpit/cockpit-locate.mjs",
+        "tools/cockpit-nav-eval.mjs",
+        "runner/harnesses/antigravity-assets.mjs",
+        "runner/harnesses/claude-code-adapter.mjs",
+        "runner/harnesses/codex-adapter.mjs"
+      ]
     },
     {
       "id": "batch-7",
@@ -151,7 +177,28 @@
         "verdict-core",
         "gate-tooling"
       ],
-      "status": "pending"
+      "status": "completed",
+      "commitSha": "2665cc2",
+      "commits": [
+        "387982a",
+        "2665cc2"
+      ],
+      "targetFiles": [
+        "runner/core/auto-judge-bridge.mjs",
+        "runner/core/auto-judge-bridge/spct-rubric.mjs",
+        "runner/core/verify-consensus.mjs",
+        "runner/core/handover-pack-builder.mjs",
+        "tools/judge-canary-eval.mjs",
+        "donegate-judge/SKILL.md"
+      ],
+      "touchedFiles": [
+        "runner/core/auto-judge-bridge.mjs",
+        "runner/core/auto-judge-bridge/spct-rubric.mjs",
+        "runner/core/verify-consensus.mjs",
+        "runner/core/handover-pack-builder.mjs",
+        "tools/judge-canary-eval.mjs",
+        "donegate-judge/SKILL.md"
+      ]
     },
     {
       "id": "batch-8",
@@ -160,7 +207,34 @@
         "shared-primitives",
         "governance-autopilot"
       ],
-      "status": "pending"
+      "status": "completed",
+      "commitSha": "f2f0591",
+      "commits": [
+        "0d1d136",
+        "f2f0591"
+      ],
+      "targetFiles": [
+        "runner/shared/untrusted-envelope.mjs",
+        "runner/shared/command-guard-rules.mjs",
+        "runner/dsh/autopilot/egress-allowlist-proxy.mjs",
+        "runner/dsh/autopilot/policy-effects.mjs",
+        "runner/dsh/autopilot/workflow-compiler.mjs",
+        "runner/dsh/autopilot/trust-ladder.mjs"
+      ],
+      "touchedFiles": [
+        "runner/shared/untrusted-envelope.mjs",
+        "runner/shared/command-guard-rules.mjs",
+        "runner/dsh/autopilot/egress-allowlist-proxy.mjs",
+        "runner/dsh/autopilot/policy-effects.mjs",
+        "runner/dsh/autopilot/workflow-compiler.mjs",
+        "runner/dsh/autopilot/trust-ladder.mjs",
+        "runner/dsh/autopilot/autopilot-gc.mjs",
+        "runner/dsh/autopilot/index.mjs"
+      ]
     }
-  ]
+  ],
+  "postFrictionFixes": {
+    "f01LedgerSeparated": true,
+    "f02PatchEditSpecCommit": "599b511"
+  }
 }

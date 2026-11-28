@@ -5,8 +5,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CK_SKIP_DIRS, openCbmGraphHandle } from '../runner/core/index.mjs';
-import { cmdLocate } from '../runner/cockpit/cockpit-locate.mjs';
+import { CK_SKIP_DIRS, openCbmGraphHandle, queryCbmFileExports } from '../runner/core/index.mjs';
+import { cmdLocate, extractStacktraceAnchors } from '../runner/cockpit/cockpit-locate.mjs';
 import { walk } from '../skill/fs-walk.mjs';
 
 const CNE_PROD_RE = /^(?:runner|skill|tools)\/.*\.mjs$/i;
@@ -245,15 +245,16 @@ function cneDedupeTopSymbols(list, k) {
 }
 
 export function computeSymbolRecallAtK(predictedSymbols, goldSymbols, k = 10) {
-  const goldSet = new Set((Array.isArray(goldSymbols) ? goldSymbols : []).map(cneNormalizeSymbolKey).filter(Boolean));
-  if (goldSet.size === 0) return 0;
+  const goldList = [...new Set((Array.isArray(goldSymbols) ? goldSymbols : []).map(cneNormalizeSymbolKey).filter(Boolean))];
+  if (goldList.length === 0) return 0;
   const topK = cneDedupeTopSymbols(predictedSymbols, k);
   let hits = 0;
-  for (const pred of topK) {
-    const bare = pred.includes('::') ? pred.split('::')[1] : pred;
-    if (goldSet.has(pred) || goldSet.has(bare)) hits++;
+  for (const gold of goldList) {
+    const goldBare = gold.includes('::') ? null : gold;
+    const matched = topK.some((pred) => pred === gold || (goldBare !== null && pred.split('::').pop() === goldBare));
+    if (matched) hits++;
   }
-  return Math.min(1, hits / goldSet.size);
+  return Math.min(1, hits / goldList.length);
 }
 
 function cneInferSymbolLang(item) {
@@ -312,6 +313,61 @@ export function evaluateSymbolNavCases(cases, opts = {}) {
   return { ...cneSummarizeSymbolGroup(scoredRows, k), byLanguage: languageBreakdown, cases: scoredRows };
 }
 
+const CNE_SYMBOL_EXPAND_FACTOR = 4;
+const CNE_DEFAULT_STACKTRACE_COLLOQUIAL_CASES = Object.freeze([
+  { id: 'st-locate-rank', kind: 'stacktrace', query: 'TypeError: kneedleElbowCount is not a function\n    at clRankCandidates (runner/cockpit/cockpit-locate.mjs:191:10)', gold: ['runner/cockpit/cockpit-locate.mjs', 'runner/core/cbm-export-truth.mjs'], goldSymbols: ['kneedleElbowCount', 'cmdLocate'] },
+  { id: 'st-capsule-prefix', kind: 'stacktrace', query: 'Error: static prefix drift at verifyCapsulePrefixContinuation (runner/core/capsule-markdown.mjs:12:5)', gold: ['runner/core/capsule-markdown.mjs'], goldSymbols: ['runner/core/capsule-markdown.mjs::verifyCapsulePrefixContinuation'] },
+  { id: 'st-ratchet-rollback', kind: 'stacktrace', query: 'ReferenceError: evaluateAndApplyRatchetStep is not defined\n    at runner/dsh/autopilot/campaign-autopilot.mjs:234:5', gold: ['runner/dsh/autopilot/campaign-autopilot.mjs', 'runner/dsh/autopilot/ratchet-selector.mjs'], goldSymbols: ['evaluateAndApplyRatchetStep'] },
+  { id: 'st-spiller-budget', kind: 'stacktrace', query: 'RangeError: output overflow at maybeSpillHookOutput (runner/shared/hook-output-spiller.mjs:25:9)', gold: ['runner/shared/hook-output-spiller.mjs'], goldSymbols: ['maybeSpillHookOutput'] },
+  { id: 'col-capsule-cache', kind: 'colloquial', query: '胶囊静态前缀缓存校验和动态尾部拼接在哪', gold: ['runner/core/capsule-markdown.mjs', 'runner/core/hermetic-capsule.mjs'], goldSymbols: ['verifyCapsulePrefixContinuation'] },
+  { id: 'col-autopilot-brief', kind: 'colloquial', query: '过夜挂机检查点恢复和早间简报生成', gold: ['runner/dsh/autopilot/autopilot-state.mjs', 'runner/dsh/autopilot/campaign-autopilot.mjs'], goldSymbols: ['loadAutopilotCheckpoint'] },
+  { id: 'col-bracket-sort', kind: 'colloquial', query: '编辑时检查括号没闭合和布尔排序陷阱的地方', gold: ['skill/lint-edit/header-hazards.mjs', 'skill/lint-edit.mjs'], goldSymbols: ['checkUnclosedBracketBalance'] },
+  { id: 'col-pagerank-locate', kind: 'colloquial', query: '按 token 预算跑 PageRank 找种子文件', gold: ['runner/cockpit/cockpit-locate.mjs', 'runner/core/cbm-rank.mjs'], goldSymbols: ['personalizedPageRank'] }
+]);
+
+function cneCollectPredictedSymbols(root, query, retrievedFiles, k) {
+  const preds = [...extractStacktraceAnchors(query).symbols];
+  for (const file of retrievedFiles.slice(0, k)) {
+    for (const ex of queryCbmFileExports(root, file)) preds.push(`${file}::${ex.name}`);
+  }
+  return preds;
+}
+
+const DEFAULT_STACKTRACE_EVAL_K = 5;
+
+function cneResolveStackEvalSpec(rootOrCases, opts) {
+  const isCaseArray = Array.isArray(rootOrCases);
+  const absRoot = resolve(isCaseArray ? (opts.root || process.cwd()) : (rootOrCases || process.cwd()));
+  const k = Math.max(1, Number(opts.k) || DEFAULT_STACKTRACE_EVAL_K);
+  const cases = isCaseArray ? rootOrCases : (Array.isArray(opts.cases) ? opts.cases : CNE_DEFAULT_STACKTRACE_COLLOQUIAL_CASES);
+  const retrieveFn = typeof opts.retriever === 'function' ? opts.retriever : (item, topK) => retrieveLocate(absRoot, item.query, topK);
+  return { absRoot, k, cases, retrieveFn };
+}
+
+function cneScoreSingleStackCase(absRoot, item, k, retrieveFn, symScores) {
+  const t0 = performance.now();
+  const retrieved = retrieveFn(item, k);
+  const rec = { retrieved, gold: item.gold || [], outputChars: 0, ms: performance.now() - t0 };
+  const goldSyms = Array.isArray(item.goldSymbols) ? item.goldSymbols : [];
+  if (goldSyms.length > 0) {
+    const predSyms = Array.isArray(item.predictedSymbols) ? item.predictedSymbols : cneCollectPredictedSymbols(absRoot, item.query, retrieved, k);
+    symScores.push(computeSymbolRecallAtK(predSyms, goldSyms, k * CNE_SYMBOL_EXPAND_FACTOR));
+  }
+  return rec;
+}
+
+export function evaluateStacktraceAndColloquialCases(rootOrCases, opts = {}) {
+  const { absRoot, k, cases, retrieveFn } = cneResolveStackEvalSpec(rootOrCases, opts);
+  const fileRuns = [], stackRuns = [], colRuns = [], symScores = [];
+  for (const item of cases) {
+    const rec = cneScoreSingleStackCase(absRoot, item, k, retrieveFn, symScores);
+    fileRuns.push(rec);
+    (item.kind === 'colloquial' ? colRuns : stackRuns).push(rec);
+  }
+  const symbolRecallAtK = symScores.length > 0 ? symScores.reduce((s, v) => s + v, 0) / symScores.length : 0;
+  return { k, totalCases: cases.length, all: scoreRun(fileRuns), stacktrace: scoreRun(stackRuns), colloquial: scoreRun(colRuns), symbolRecallAtK };
+}
+
 const CNE_RETRIEVERS = { grep: retrieveGrep, fts: retrieveFts, locate: retrieveLocate };
 
 function cneEvalDataset(root, items, fn, k) {
@@ -332,6 +388,7 @@ function cneParseCliArgs(argv) {
     else if (a === '--k' && argv[i + 1]) opts.k = Math.max(1, Number(argv[++i]) || 10);
     else if (a === '--out' && argv[i + 1]) opts.out = argv[++i];
     else if (a === '--symbol-cases' && argv[i + 1]) opts.symbolCases = argv[++i];
+    else if (a === '--stacktrace-eval') opts.stacktraceEval = true;
     else if (a === '--root' && argv[i + 1]) opts.root = resolve(argv[++i]);
     else if (a === '--only' && argv[i + 1]) opts.only = argv[++i].split(',').map((s) => s.trim()).filter((s) => Object.hasOwn(CNE_RETRIEVERS, s));
   }
@@ -382,6 +439,10 @@ function main() {
   if (opts.symbolCases) {
     const rawCases = JSON.parse(readFileSync(resolve(opts.root, opts.symbolCases), 'utf8'));
     console.log(JSON.stringify(evaluateSymbolNavCases(rawCases, { k: opts.k }), null, 2));
+    process.exit(0);
+  }
+  if (opts.stacktraceEval) {
+    console.log(JSON.stringify(evaluateStacktraceAndColloquialCases(opts.root, { k: opts.k }), null, 2));
     process.exit(0);
   }
   const report = runNavEval(opts.root, { k: opts.k, only: opts.only, saveDataset: true });

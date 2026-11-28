@@ -2,9 +2,10 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { dispatchCommand } from '../runner/donegate.mjs';
+import { resolveCbmBinary } from '../runner/core/index.mjs';
 import {
   MAX_MEMORY_BYTES,
   MAX_MEMORY_LINES,
@@ -22,8 +23,19 @@ import {
   reconcileAutopilotWorktreesAndPids
 } from '../runner/dsh/autopilot/session-reconciler.mjs';
 import { executeProjectCampaignAutopilot } from '../runner/dsh/autopilot/campaign-autopilot.mjs';
-import { cmdInit } from '../runner/core/cmd-lifecycle.mjs';
+import { cmdInit, loadCachedRepoRecipe, saveVerifiedRepoRecipe } from '../runner/core/cmd-lifecycle.mjs';
+import { cmdLocate, extractStacktraceAnchors } from '../runner/cockpit/cockpit-locate.mjs';
+import { computeSymbolRecallAtK, evaluateStacktraceAndColloquialCases } from '../tools/cockpit-nav-eval.mjs';
+import {
+  appendLiveSteerTail as appendClaudeSteerTail,
+  claudeCodeHarnessAdapter
+} from '../runner/harnesses/claude-code-adapter.mjs';
+import {
+  appendLiveSteerTail as appendCodexSteerTail,
+  codexHarnessAdapter
+} from '../runner/harnesses/codex-adapter.mjs';
 
+const REPO_ROOT = resolve(import.meta.dirname, '..');
 const tempDirs = [];
 
 function makeTempDir(prefix = 'dg-s37-b6-') {
@@ -50,7 +62,7 @@ afterEach(() => {
   }
 });
 
-describe('Stage 37 Batch 6 · 读时验活记忆、无库工作树对账与导航热纠偏', () => {
+describe('Stage 37 Batch 6 · 读时验活记忆、无库工作树对账、构建配方缓存、报错栈导航与热纠偏', () => {
   it('① 四分类 YAML 记忆按契约 scope 匹配挂载，失效 file:L999 锚点自动剔除，且不破坏 ## 4. 0-Hop 静态前缀', () => {
     expect(MEMORY_CATEGORIES).toEqual(['architecture', 'pitfall', 'convention', 'recipe']);
     expect(MAX_MEMORY_LINES).toBe(200);
@@ -283,5 +295,122 @@ describe('Stage 37 Batch 6 · 读时验活记忆、无库工作树对账与导�
     expect(campRes.completedCount).toBe(2);
     expect(executedIds).not.toContain('comp-1');
     expect(campRes.sessionProjection.phase).toBe(SESSION_PHASES.COMPLETED);
+  });
+
+  it('④ .donegate/repo-recipe.json 构建配方缓存跨会话命中、cmdInit 自动挂载与 package.json 变更失效', () => {
+    const ws = makeTempDir('dg-b6-recipe-');
+    writeFileSync(join(ws, 'package.json'), JSON.stringify({
+      name: 'demo-web-app',
+      scripts: {
+        build: 'vite build',
+        dev: 'vite --port 4173',
+        test: 'vitest run'
+      },
+      devDependencies: { vitest: '^2.0.0' }
+    }, null, 2));
+
+    expect(loadCachedRepoRecipe(ws)).toBeNull();
+    const initRes = cmdInit(ws);
+    expect(initRes.exitCode).toBe(0);
+    expect(initRes.repoRecipe).toBeTruthy();
+
+    const cachedAfterInit = loadCachedRepoRecipe(ws);
+    expect(cachedAfterInit).toBeTruthy();
+    expect(cachedAfterInit.installCmd).toBe('npm install');
+    expect(cachedAfterInit.buildCmd).toBe('npm run build');
+    expect(cachedAfterInit.devServerCmd).toBe('npm run dev');
+    expect(cachedAfterInit.testCmd).toBe('npx vitest run');
+    expect(cachedAfterInit.packageJsonHash).toMatch(/^[0-9a-f]{64}$/);
+
+    const customSaved = saveVerifiedRepoRecipe(ws, {
+      installCmd: 'npm ci',
+      buildCmd: 'npm run build -- --mode production',
+      devServerCmd: 'npm run dev',
+      testCmd: 'npx vitest run tests/smoke.test.mjs',
+      verifiedAt: '2026-11-28T12:00:00.000Z'
+    });
+    expect(loadCachedRepoRecipe(ws)).toEqual(customSaved);
+
+    writeFileSync(join(ws, 'package.json'), JSON.stringify({
+      name: 'demo-web-app',
+      version: '1.0.1',
+      scripts: { test: 'node --test' }
+    }, null, 2));
+    expect(loadCachedRepoRecipe(ws)).toBeNull();
+  });
+
+  it('⑤ extractStacktraceAnchors 精准提取浏览器/Node 报错栈路径行号与驼峰符号，定向加权且 computeSymbolRecallAtK 准确', () => {
+    const trace = [
+      'TypeError: submitCheckoutOrder is not a function',
+      '    at OrderPage.handlePayClick (http://localhost:5173/src/pages/Order.tsx?t=170000:88:13)',
+      '    at invokeHandler (/workspace/repo/src/foo/bar.mjs:42:13)'
+    ].join('\n');
+    const anchors = extractStacktraceAnchors(trace);
+    expect(anchors.hasStacktrace).toBe(true);
+    expect(anchors.files).toEqual(expect.arrayContaining(['src/pages/Order.tsx', 'workspace/repo/src/foo/bar.mjs']));
+    expect(anchors.lineByFile['src/pages/Order.tsx']).toBe(88);
+    expect(anchors.symbols).toEqual(expect.arrayContaining(['submitCheckoutOrder', 'handlePayClick', 'invokeHandler']));
+
+    const normalQuery = extractStacktraceAnchors('承重接口 Kneedle');
+    expect(normalQuery.hasStacktrace).toBe(false);
+
+    expect(computeSymbolRecallAtK(
+      ['runner/cockpit/cockpit-locate.mjs::cmdLocate', 'runner/core/cbm-export-truth.mjs::kneedleElbowCount'],
+      ['cmdLocate', 'runner/core/cbm-export-truth.mjs::kneedleElbowCount', 'missingSym'],
+      5
+    )).toBeCloseTo(2 / 3, 6);
+
+    if (!resolveCbmBinary(REPO_ROOT)) return;
+
+    const stackQuery = [
+      'TypeError: kneedleElbowCount is not a function',
+      '    at clRankCandidates (runner/cockpit/cockpit-locate.mjs:191:12)'
+    ].join('\n');
+    const locRes = cmdLocate(REPO_ROOT, { query: stackQuery, k: 5, json: true });
+    expect(locRes.exitCode).toBe(0);
+    const locJson = JSON.parse(locRes.stdout);
+    expect(locJson.results[0].file).toBe('runner/cockpit/cockpit-locate.mjs');
+    expect(locJson.results[0].reason).toContain('L191');
+    expect(locJson.results.map((r) => r.file)).toContain('runner/core/cbm-export-truth.mjs');
+
+    const evalReport = evaluateStacktraceAndColloquialCases(REPO_ROOT, { k: 5 });
+    expect(evalReport.totalCases).toBeGreaterThanOrEqual(6);
+    expect(evalReport.stacktrace.recallAt5).toBeGreaterThanOrEqual(0.75);
+    expect(evalReport.colloquial.recallAt5).toBeGreaterThanOrEqual(0.5);
+    expect(evalReport.symbolRecallAtK).toBeGreaterThan(0.5);
+  });
+
+  it('⑥ Claude Code 与 Codex 双宿主适配器 appendLiveSteerTail 尾部追加热纠偏且 100% 保持前序 KV 缓存前缀不变', () => {
+    const ws = makeTempDir('dg-b6-steer-');
+    mkdirSync(join(ws, '.donegate'), { recursive: true });
+    const staticPrefix = '# System Contract Prefix\n严格遵守零魔数与单向分层约束。\n## Task\n修复订单金额舍入缺陷。';
+
+    // 无 STEER.md 或空白时原样返回，零字节扰动
+    expect(claudeCodeHarnessAdapter.appendLiveSteerTail(ws, staticPrefix)).toBe(staticPrefix);
+    expect(codexHarnessAdapter.appendLiveSteerTail(ws, staticPrefix)).toBe(staticPrefix);
+    writeFileSync(join(ws, '.donegate/STEER.md'), '   \n  ', 'utf8');
+    expect(appendClaudeSteerTail(ws, staticPrefix)).toBe(staticPrefix);
+    expect(appendCodexSteerTail(ws, staticPrefix)).toBe(staticPrefix);
+
+    // 写入非空热纠偏指令后，双宿主均严格在尾部追加，前序静态前缀字节 100% 一致
+    writeFileSync(join(ws, '.donegate/STEER.md'), '请改用 BigInt 整数分汇总，不要引入外部货币库。', 'utf8');
+    const claudeSteered = claudeCodeHarnessAdapter.appendLiveSteerTail(ws, staticPrefix);
+    const codexSteered = codexHarnessAdapter.appendLiveSteerTail(ws, staticPrefix);
+    expect(claudeSteered.startsWith(staticPrefix)).toBe(true);
+    expect(codexSteered.startsWith(staticPrefix)).toBe(true);
+    expect(claudeSteered.slice(0, staticPrefix.length)).toBe(staticPrefix);
+    expect(codexSteered.slice(0, staticPrefix.length)).toBe(staticPrefix);
+    expect(claudeSteered).toContain('请改用 BigInt 整数分汇总');
+    expect(claudeSteered).toContain('[claude-code]');
+    expect(codexSteered).toContain('[codex]');
+
+    // 支持命令参数数组组装与 consume 单次消费归档
+    const cliArgs = ['codex', 'exec', staticPrefix];
+    const steeredArgs = codexHarnessAdapter.appendLiveSteerTail(ws, cliArgs, { consume: true });
+    expect(cliArgs[2]).toBe(staticPrefix);
+    expect(steeredArgs[2].startsWith(staticPrefix)).toBe(true);
+    expect(steeredArgs[2]).toContain('请改用 BigInt 整数分汇总');
+    expect(existsSync(join(ws, '.donegate/STEER.md'))).toBe(false);
+    expect(existsSync(join(ws, '.donegate/steer-history.jsonl'))).toBe(true);
   });
 });

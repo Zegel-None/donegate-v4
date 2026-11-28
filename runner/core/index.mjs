@@ -8,6 +8,7 @@ export { cmdGaps, cmdStatus, collectGapsList, runHealthChecks } from './cmd-insp
 export { cmdGraph } from './graph-edges.mjs';
 export { cmdHandover, cmdVerifyApply, cmdVerifyPack } from './cmd-handover-verify.mjs';
 export { cmdCatch } from './teeth-ach.mjs';
+export { classifySandboxDenialOutput } from './review-evidence-sanitizer.mjs';
 export { appendProgressNote, clearCustomNotes, renderProgressBlock, renderWorryBlock, verifyProjectNotes } from './progress.mjs';
 export {
   SHARED_GOVERNANCE_GLOBS, companionDirForFileScope, discoverHermeticGraph, fileBelongsToScopes,

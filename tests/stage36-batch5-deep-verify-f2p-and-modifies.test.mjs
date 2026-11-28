@@ -76,7 +76,7 @@ describe('Stage 36 Batch 5: dg-deep-verify wiring, vacuity probe, HEAD~1 F2P, bl
 
     expect(byId.get('dv-mutation')?.exec).toMatchObject({ kind: 'donegate_cmd', args: ['teeth', '--tier', 'ACH'] });
     expect(byId.get('dv-jit-catch')?.exec).toMatchObject({ kind: 'donegate_cmd', args: ['catch', '--focus-hint'] });
-    expect(byId.get('dv-ui-live')?.exec).toMatchObject({ kind: 'donegate_cmd', args: ['status', '--tree'] });
+    expect(byId.get('dv-ui-live')?.exec).toMatchObject({ kind: 'builtin_gate', scriptRel: 'runner/dsh/uiboard/ui-live-evaluator.mjs' });
     expect(byId.get('dv-judge-consensus')?.exec?.scriptRel).toBe('tools/judge-canary-eval.mjs');
 
     const bare = makeTempDir('dg-b5-flow-');

@@ -104,11 +104,9 @@
       "targetFiles": [
         "runner/core/dom-wiring-graph.mjs",
         "runner/core/dom-wiring-graph/fullstack-edges.mjs",
-        "runner/core/hermetic-capsule.mjs",
         "runner/core/node-micro-gate.mjs",
         "runner/core/node-micro-gate/probe-and-callers.mjs",
         "runner/dsh/autopilot/campaign-autopilot.mjs",
-        "runner/dsh/autopilot/ratchet-selector.mjs",
         "skill/lint-edit/remediation.mjs"
       ]
     },
@@ -129,16 +127,10 @@
       "targetFiles": [
         "workflows/defaults/dg-deep-verify.workflow.json",
         "runner/core/teeth-ach.mjs",
-        "runner/core/teeth-ach/vacuity-and-focus.mjs",
-        "runner/core/cmd-teeth.mjs",
         "runner/core/cmd-execute.mjs",
-        "runner/core/cmd-execute/f2p-and-safe-exit.mjs",
         "runner/core/heldout-test-guard.mjs",
         "skill/adapters/pbt-fastcheck.mjs",
-        "runner/core/ast-stub.mjs",
-        "runner/core/ast-stub/modifies-guard.mjs",
-        "runner/core/node-micro-gate.mjs",
-        "runner/core/index.mjs"
+        "runner/core/ast-stub/modifies-guard.mjs"
       ]
     },
     {

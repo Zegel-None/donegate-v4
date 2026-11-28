@@ -18,6 +18,7 @@ import {
   captureGitWorkingTreeSha, evaluateAndApplyRatchetStep,
   formatRejectedPatchesHandoff, loadRejectedPatchesLedger
 } from './ratchet-selector.mjs';
+import { projectCampaignSessionState, reconcileAutopilotWorktreesAndPids } from './session-reconciler.mjs';
 
 function campTopoIsActiveNode(n) {
   if (!n || !n.id) return false;
@@ -315,7 +316,7 @@ function campInitRunState(root, hub, spec, hooks, existing, inputs) {
   return {
     root, hub, campaignId, rawNodes, rawLinks, ordered, orderedIds: ordered.map((x) => x.id),
     toolsOpt, sharedExtOpt, executionPlan, wtInfo, workCwd, existing, spec, hooks, bindingsByNode,
-    activeProxyUrl: spec.proxyUrl || null,
+    activeProxyUrl: spec.proxyUrl || null, sessionEvents: [], reconciliation: spec.reconciliationResult || null,
     completedComponentIds: new Set(existing?.completedComponentIds || []),
     approvedOperatorNodes: new Set([...(existing?.approvedOperatorNodes || []), ...(spec.approvedOperatorNodes || [])]),
     componentReports: Array.isArray(existing?.componentReports) ? [...existing.componentReports] : [],
@@ -345,8 +346,10 @@ function campHandleFatalAssign(st, comp, fatalAssign) {
 }
 
 function campHandleSuspendedComponent(st, comp, subOut) {
+  st.hub.emit({ type: 'campaign_suspended', campaignId: st.campaignId, nodeId: comp.id });
+  const sessionProjection = projectCampaignSessionState(st.sessionEvents);
   const campState = saveCampaignState(st.root, {
-    ...campBuildSharedStateSnapshot(st), state: 'SUSPENDED_HUMAN_GATE', executionPlan: st.executionPlan,
+    ...campBuildSharedStateSnapshot(st), state: 'SUSPENDED_HUMAN_GATE', activePid: null, sessionProjection, executionPlan: st.executionPlan,
     suspendedComponentId: comp.id, suspendedComponentTitle: comp.title, suspendedSubRunId: subOut.runId,
     pendingHumanGate: subOut.pendingHumanGate, sandboxWorktree: finalizeAutopilotWorktree(st.root, st.wtInfo, 'SUSPENDED', st.campaignId),
     totalPassedGates: st.totalPassedGates, totalGates: st.totalGates
@@ -354,14 +357,16 @@ function campHandleSuspendedComponent(st, comp, subOut) {
   return {
     ok: true, suspended: true, exitCode: 0, campaignId: st.campaignId, state: campState.state,
     executionPlan: st.executionPlan, suspendedComponentId: comp.id, suspendedSubRunId: subOut.runId,
-    pendingHumanGate: subOut.pendingHumanGate, sandboxWorktree: campState.sandboxWorktree, campaign: campState
+    pendingHumanGate: subOut.pendingHumanGate, sandboxWorktree: campState.sandboxWorktree, sessionProjection, reconciliation: st.reconciliation, campaign: campState
   };
 }
 
 function campHandleFailedComponent(st, comp, subOut) {
+  st.hub.emit({ type: 'campaign_failed', campaignId: st.campaignId, failedComponentId: comp.id });
+  const sessionProjection = projectCampaignSessionState(st.sessionEvents);
   const quarantined = finalizeAutopilotWorktree(st.root, st.wtInfo, 'ABORTED', st.campaignId);
   const campState = saveCampaignState(st.root, {
-    ...campBuildSharedStateSnapshot(st), state: 'ABORTED_BREAKER', failedComponentId: comp.id, failedComponentTitle: comp.title,
+    ...campBuildSharedStateSnapshot(st), state: 'ABORTED_BREAKER', activePid: null, sessionProjection, failedComponentId: comp.id, failedComponentTitle: comp.title,
     code: subOut.code || 'COMPONENT_FAILED', reason: subOut.reason || subOut.breaker?.reason || `组件「${comp.title}」未通过工作流门禁`,
     sandboxWorktree: quarantined
   });
@@ -369,7 +374,7 @@ function campHandleFailedComponent(st, comp, subOut) {
     ok: false, exitCode: subOut.exitCode || 1, code: campState.code, reasonCode: subOut.reasonCode || null,
     verdictState: subOut.verdictState || null, reason: campState.reason,
     campaignId: st.campaignId, failedComponentId: comp.id, componentReports: st.componentReports,
-    sandboxWorktree: quarantined, campaign: campState
+    sandboxWorktree: quarantined, sessionProjection, reconciliation: st.reconciliation, campaign: campState
   };
 }
 
@@ -420,10 +425,12 @@ function campFinalizeCompletedCampaign(st, egressSummary) {
       card: summaryCard
     }
   });
+  const sessionProjection = projectCampaignSessionState(st.sessionEvents);
+  const finalCamp = saveCampaignState(st.root, { ...campState, activePid: null, sessionProjection });
   return {
     ok: true, exitCode: 0, campaignId: st.campaignId, state: 'COMPLETED', orderedIds: st.orderedIds,
     executionPlan: st.executionPlan, completedCount: st.completedComponentIds.size, totalComponents: st.ordered.length,
-    cacheHits: st.totalCacheHits, componentReports: st.componentReports, sandboxWorktree: finalizedWt, egressProxy: egressSummary, gcReport, campaign: campState
+    cacheHits: st.totalCacheHits, componentReports: st.componentReports, sandboxWorktree: finalizedWt, egressProxy: egressSummary, gcReport, sessionProjection, reconciliation: st.reconciliation, campaign: finalCamp
   };
 }
 
@@ -461,35 +468,58 @@ async function campSetupEgressAndProbe(root, st, spec) {
   return { ok: true, proxy };
 }
 
+async function campExecuteOrderedComponents(st) {
+  for (const comp of st.ordered) {
+    if (st.completedComponentIds.has(comp.id)) continue;
+    const step = await runSingleCampaignComponent(st, comp);
+    if (step.fatalAssign) return campHandleFatalAssign(st, comp, step.fatalAssign);
+    const { subOut } = step;
+    st.totalCacheHits += Number(subOut.cacheHits || 0);
+    if (subOut.suspended && subOut.pendingHumanGate) return campHandleSuspendedComponent(st, comp, subOut);
+    campRecordSettledComponent(st, comp, step);
+    if (!subOut.ok) return campHandleFailedComponent(st, comp, subOut);
+    st.completedComponentIds.add(comp.id);
+    st.totalPassedGates += Number(subOut.checkpoint?.passedGates || 1);
+    st.totalGates += Math.max(1, Number(subOut.checkpoint?.totalGates || 1));
+  }
+  return null;
+}
+
+function campResolveExistingWithReconcile(root, spec, reconciliation) {
+  const base = spec.resumeCampaignId ? loadCampaignCheckpoint(root, spec.resumeCampaignId) : null;
+  if (base) return { ...base, completedComponentIds: [...new Set([...(base.completedComponentIds || []), ...reconciliation.recoveredCompletedComponentIds])] };
+  const adopt = reconciliation.adoptableCampaign;
+  if (spec.autoAdoptReconciled === false || !adopt) return null;
+  if (spec.campaignId && adopt.campaignId !== spec.campaignId) return null;
+  return { ...adopt, completedComponentIds: [...new Set([...(adopt.completedComponentIds || []), ...reconciliation.recoveredCompletedComponentIds])] };
+}
+
 export async function executeProjectCampaignAutopilot(projectRoot, spec = {}, hooks = {}) {
-  const root = resolve(projectRoot);
-  const hub = getRunEventHub(root);
-  const existing = spec.resumeCampaignId ? loadCampaignCheckpoint(root, spec.resumeCampaignId) : null;
-  const inputs = campResolveInitialInputs(root, spec, hooks, existing);
+  const root = resolve(projectRoot), hub = getRunEventHub(root);
+  const reconciliation = reconcileAutopilotWorktreesAndPids(root, {
+    campaignId: spec.resumeCampaignId || spec.campaignId || null, killProbe: spec.killProbe, selfPid: spec.selfPid
+  });
+  const existing = campResolveExistingWithReconcile(root, spec, reconciliation);
+  const enrichedSpec = { ...spec, reconciliationResult: reconciliation };
+  const inputs = campResolveInitialInputs(root, enrichedSpec, hooks, existing);
   if (inputs.ordered.length === 0) {
     return { ok: false, exitCode: 3, code: 'EMPTY_PROJECT_COMPONENTS', reason: '当前项目看板无可挂机组件节点（已跳过空白与外部子仓节点）' };
   }
-  const st = campInitRunState(root, hub, spec, hooks, existing, inputs);
-  const netGuard = await campSetupEgressAndProbe(root, st, spec);
-  if (!netGuard.ok) return netGuard.failure;
+  const st = campInitRunState(root, hub, enrichedSpec, hooks, existing, inputs);
+  const onHubEvt = (evt) => st.sessionEvents.push(evt);
+  hub.listeners.add(onHubEvt);
+  hub.emit({ type: 'campaign_started', campaignId: st.campaignId, pid: process.pid });
+  saveCampaignState(root, { ...campBuildSharedStateSnapshot(st), state: 'RUNNING', activePid: process.pid });
+  const netGuard = await campSetupEgressAndProbe(root, st, enrichedSpec);
+  if (!netGuard.ok) { hub.listeners.delete(onHubEvt); return netGuard.failure; }
 
   try {
-    for (const comp of st.ordered) {
-      if (st.completedComponentIds.has(comp.id)) continue;
-      const step = await runSingleCampaignComponent(st, comp);
-      if (step.fatalAssign) return campHandleFatalAssign(st, comp, step.fatalAssign);
-      const { subOut } = step;
-      st.totalCacheHits += Number(subOut.cacheHits || 0);
-      if (subOut.suspended && subOut.pendingHumanGate) return campHandleSuspendedComponent(st, comp, subOut);
-      campRecordSettledComponent(st, comp, step);
-      if (!subOut.ok) return campHandleFailedComponent(st, comp, subOut);
-      st.completedComponentIds.add(comp.id);
-      st.totalPassedGates += Number(subOut.checkpoint?.passedGates || 1);
-      st.totalGates += Math.max(1, Number(subOut.checkpoint?.totalGates || 1));
-    }
+    const halted = await campExecuteOrderedComponents(st);
+    if (halted) return halted;
     const egressSummary = netGuard.proxy ? { proxyUrl: netGuard.proxy.proxyUrl, deniedCount: netGuard.proxy.deniedCount(), closed: true } : null;
     return campFinalizeCompletedCampaign(st, egressSummary);
   } finally {
+    hub.listeners.delete(onHubEvt);
     if (netGuard.proxy) await netGuard.proxy.close();
   }
 }

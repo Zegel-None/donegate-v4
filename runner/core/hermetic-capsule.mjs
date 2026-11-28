@@ -10,6 +10,7 @@ import { buildDomWiringGraph, computeFileLineMetrics, expandScopeWithWebAssets, 
 import { adviseCapsuleModularitySplit } from './capsule-shard-advisor.mjs';
 import { assembleDynamicBodyWithToc, hcapBuildCapsulePayload, hcapBuildStaticPrefixLines } from './capsule-markdown.mjs';
 import { buildViewerFocusedFileSlice } from './hermetic-capsule/viewer-slicer.mjs';
+import { loadVerifiedJitMemories } from './hermetic-capsule/jit-memory-loader.mjs';
 
 const HCAP_GENERIC_STEMS = new Set(['index', 'contract', 'main', 'types', 'utils', '_shared']);
 const HCAP_IMPORT_RE = /(?:import\s+(?:[^\n;]*?\s+from\s+)?|export\s+(?:\*|\{[^}]*\})\s+from\s+|import\s*\(|require\s*\()\s*['"]([^'"]+)['"]/g;
@@ -313,14 +314,16 @@ export function cmdSlice(projectRoot, opts = {}) {
     return { exitCode: 3, warnings, stderr: `--focus 未匹配到节点「${target.id}」内的任何 0-Hop 源码或测试文件：${focusPatterns.join(', ')}` };
   }
   const untrusted = hcapCollectUntrustedEntries(projectRoot, target, opts);
+  const jitMem = loadVerifiedJitMemories(projectRoot, { scopes: target.scope, disabled: opts.includeMemory === false });
   const rawPrefix = hcapBuildStaticPrefixLines(target, budget, neighbors, hiddenNodeIds, warnings, microGateCommand);
   const prefixLines = untrusted.hasUntrusted ? [rawPrefix[0], '', `> 🛡️ ${UNTRUSTED_SYSTEM_CLAUSE}`, ...rawPrefix.slice(1)] : rawPrefix;
   const { fullLines, tocEntries } = assembleDynamicBodyWithToc(prefixLines, assets, target, budget);
-  const capsuleMarkdown = [...fullLines, ...untrusted.lines].join('\n') + '\n';
+  const capsuleMarkdown = [...fullLines, ...jitMem.lines, ...untrusted.lines].join('\n') + '\n';
+  const projectMemory = { loadedCount: jitMem.entries.length, entries: jitMem.entries, staleEvicted: jitMem.staleEvicted, blockedEntries: jitMem.blockedEntries, budgetTruncated: Boolean(jitMem.budgetTruncated) };
   const capsulePayload = { ...hcapBuildCapsulePayload({
     target, budget, routerPayload, hiddenNodeIds, neighbors, assets, tocEntries,
     focusPatterns, lexicalTerms, warnings, crossCardRoutes, microGateCommand, capsuleMarkdown
-  }), untrustedEnvelope: { enabled: untrusted.hasUntrusted, count: untrusted.count } };
+  }), projectMemory, untrustedEnvelope: { enabled: untrusted.hasUntrusted, count: untrusted.count } };
 
   const capDir = join(projectRoot, '.donegate', 'capsules');
   const defaultMdPath = join(capDir, `${target.id}.capsule.md`);

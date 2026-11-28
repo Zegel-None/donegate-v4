@@ -13,6 +13,7 @@ import { assignComponentWorkflow } from './workflow-jit.mjs';
 import { collectGitDiffStats, executeDeterministicWorkflowRun, getRunEventHub } from './workflow-runner.mjs';
 import { buildMicroVerdictCard } from './quote-protocol.mjs';
 import { planCampaignExecutionStrategy } from './campaign-routing.mjs';
+import { runAutopilotGcAudit } from './autopilot-gc.mjs';
 
 function campTopoIsActiveNode(n) {
   if (!n || !n.id) return false;
@@ -325,11 +326,12 @@ function campFinalizeCompletedCampaign(st, egressSummary) {
   const hostDiff = (st.wtInfo.ok && hostUsed) ? collectGitDiffStats(st.root) : { files: [], added: 0, removed: 0 };
   const finalDiff = { files: [...new Set([...wtDiff.files, ...hostDiff.files])], added: wtDiff.added + hostDiff.added, removed: wtDiff.removed + hostDiff.removed };
   const finalizedWt = finalizeAutopilotWorktree(st.root, st.wtInfo, 'COMPLETED', st.campaignId);
+  const gcReport = st.spec?.runGcOnComplete ? runAutopilotGcAudit(st.root, st.spec.gcOptions || {}) : null;
   const campState = saveCampaignState(st.root, {
     campaignId: st.campaignId, state: 'COMPLETED', orderedIds: st.orderedIds,
     completedComponentIds: [...st.completedComponentIds], componentReports: st.componentReports,
     sandboxWorktree: finalizedWt, totalCacheHits: st.totalCacheHits,
-    totalPassedGates: st.totalPassedGates, totalGates: st.totalGates, executionPlan: st.executionPlan
+    totalPassedGates: st.totalPassedGates, totalGates: st.totalGates, executionPlan: st.executionPlan, gcReport
   });
   const summaryCard = buildMicroVerdictCard({
     ticketId: st.campaignId, targetUri: null, exitCode: 0, headline: `项目全看板 ${st.ordered.length} 个组件拓扑挂机全绿通关`,
@@ -347,7 +349,7 @@ function campFinalizeCompletedCampaign(st, egressSummary) {
   return {
     ok: true, exitCode: 0, campaignId: st.campaignId, state: 'COMPLETED', orderedIds: st.orderedIds,
     executionPlan: st.executionPlan, completedCount: st.completedComponentIds.size, totalComponents: st.ordered.length,
-    cacheHits: st.totalCacheHits, componentReports: st.componentReports, sandboxWorktree: finalizedWt, egressProxy: egressSummary, campaign: campState
+    cacheHits: st.totalCacheHits, componentReports: st.componentReports, sandboxWorktree: finalizedWt, egressProxy: egressSummary, gcReport, campaign: campState
   };
 }
 

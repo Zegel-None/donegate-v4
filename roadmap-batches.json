@@ -1,0 +1,126 @@
+{
+  "schemaVersion": "1.0",
+  "targetModelBenchmark": "deepseek-v4.1-flash-1017",
+  "selfHostingPolicy": {
+    "doubleBufferedGate": "stage-k-minus-1-audits-stage-k",
+    "maxProdFilesPerBatch": 6,
+    "maxNetProdLinesPerBatch": 450,
+    "coreFileMaxPhysicalLines": 350,
+    "adapterMaxPhysicalLines": 90
+  },
+  "baseline0": {
+    "recordedAt": "2026-11-28",
+    "baseCommit": "ab8223b",
+    "canaryDefectRecall": 1,
+    "canaryCleanFalsePositiveRate": 0,
+    "navGitRecallAt10": 0.85,
+    "navGitMrr": 0.638,
+    "activeSelfHostContracts": 13,
+    "registeredAdapters": 33
+  },
+  "batches": [
+    {
+      "id": "stage-0",
+      "title": "自举点火批：意图指纹锚定、熵减 GC 验活接线与八批次盘上进度游标",
+      "contracts": [
+        "governance-autopilot",
+        "gate-tooling"
+      ],
+      "status": "completed"
+    },
+    {
+      "id": "batch-1",
+      "title": "V4.1-Flash-1017 专属协议护栏、1M KV 缓存前缀锁死与 FP8 循环 Stall 熔断自愈",
+      "contracts": [
+        "verdict-core",
+        "shared-primitives"
+      ],
+      "targetFiles": [
+        "thresholds.json",
+        "runner/core/context-router.mjs",
+        "runner/core/context-router/v41-flash-profile.mjs",
+        "runner/core/capsule-markdown.mjs",
+        "runner/shared/turn-diff-state.mjs",
+        "runner/core/review-evidence-sanitizer.mjs"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "batch-2",
+      "title": "四级去空白保缩进容错替换器、裸括号省略阻断与驾驶舱 Viewer+Editor 窄切片",
+      "contracts": [
+        "gate-tooling",
+        "donegate-cli",
+        "verdict-core"
+      ],
+      "targetFiles": [
+        "skill/lint-edit.mjs",
+        "skill/lint-edit/header-hazards.mjs",
+        "skill/lint-edit/flexible-patch.mjs",
+        "runner/donegate.mjs",
+        "runner/core/hermetic-capsule.mjs",
+        "runner/core/hermetic-capsule/viewer-slice.mjs"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "batch-3",
+      "title": "Web 真机多模态验收真接线、遮挡弹窗清障、双态截图对比与旧快照覆写",
+      "contracts": [
+        "uiboard-studio",
+        "shared-primitives",
+        "governance-autopilot"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "batch-4",
+      "title": "前后端 fetch/CSS 全栈耦合边、报错伴随调用方签名、bestTreeSha 棘轮自动回滚与 ANTE 锚定",
+      "contracts": [
+        "verdict-core",
+        "governance-autopilot",
+        "gate-tooling"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "batch-5",
+      "title": "深测流变异/抓虫真接线、HEAD~1 Fail-to-Pass 基线验证、空心反测、原型链毒丸与 modifies 写锁",
+      "contracts": [
+        "verdict-core",
+        "masonry-adapters",
+        "governance-autopilot"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "batch-6",
+      "title": "四分类读时引用验活项目记忆、纯函数会话投影、断电无库工作树自愈对账与报错栈导航强化",
+      "contracts": [
+        "verdict-core",
+        "governance-autopilot",
+        "donegate-cli",
+        "dsh-host-plugin"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "batch-7",
+      "title": "门 5 零后果中性审词、SPCT 动态核查准则、ProcessBench 首错 file:line 定位与防早停",
+      "contracts": [
+        "verdict-core",
+        "gate-tooling"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "batch-8",
+      "title": "Spotlighting/CaMeL/FORK 双模防注入、流式凭据哨兵 + 内网 BlockList 与 Overlay 单调求交",
+      "contracts": [
+        "shared-primitives",
+        "governance-autopilot"
+      ],
+      "status": "pending"
+    }
+  ]
+}

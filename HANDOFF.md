@@ -18,7 +18,7 @@ Upstream: GitHub 双仓唯一同步主线（私有母仓 `Zegel-None/donegate-v4
 2. 补齐了本仓十三个契约（共 33 条判据，全部保持 `provisional: true` 待业主签字）的 `正常/边界/异常` 三类输入覆盖、`spansContracts` 与 `breakPatch`，并在 `decisions/` 新增记录写入当前 `INTENT.md` 与 `CONSTRAINTS.md` 哈希；
 3. 修正了 `ledger.json` 中未接线 `advisory` 工具的 `actionsChanged: 0` 淘汰记账，补齐了全部适配器负样本夹具的「退出码 + `stderr` 原因」双重断言，新增 `skill/check-ai-habits.mjs` 六项硬门禁与 `skill/verify-install.mjs` 裸机安装验真回执门禁并入自检（现共 30 项全绿）。
 
-**注意（净仓读数口径）**：因 `.donegate/` 运行痕迹不入版本库，任何刚克隆或刚清理过的干净仓库在重跑采证前，`donegate status` 现算读数必然是 **「本轮 33 项：通过 0、未通过 0、未验证 33、过期 0、无法判断 0、不稳定 0」**，`donegate gaps` 为 **46 条**（33 条 `unverified` + 13 条 `orphan-contract`）。
+**注意（净仓读数口径）**：因 `.donegate/` 运行痕迹不入版本库，任何刚克隆或刚清理过的干净仓库在重跑采证前，`donegate status` 现算读数必然是 **「本轮 33 项：通过 0、未通过 0、未验证 33、过期 0、无法判断 0、不稳定 0」**，`donegate gaps` 为 **47 条**（33 条 `unverified` + 13 条 `orphan-contract`）。
 
 ## Decisions made (with rationale)
 

@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "sealedAt": "2026-11-28T17:22:00.000Z",
+  "sealedAt": "2026-11-28T17:36:00.000Z",
   "escapeGatePass": true,
   "contracts": [
     {
@@ -16,8 +16,8 @@
     {
       "id": "atlas-workbench",
       "role": "product",
-      "scopeFingerprint": "f8991d390865072687b4810a333c7e181ddfc751045ec615ed11e3781be71295",
-      "fileCount": 20,
+      "scopeFingerprint": "96686c9a3c99b1488db78134107337937ea022c412a0d3360e62c916f70791a6",
+      "fileCount": 21,
       "criteriaFingerprint": "9a2c0a3b023214797d3b55e6412b03e3e83d2793873e145530b987b7b4718f80",
       "verified": true,
       "hardened": true,
@@ -86,7 +86,7 @@
     {
       "id": "publish-tooling",
       "role": "product",
-      "scopeFingerprint": "4fbdf3caa75edeff038457edd40c74a35e0ce26e3b2fdddec3c95fe839be38a0",
+      "scopeFingerprint": "d056777a0ab6005a9f90b81dbae956ed6ed7ea61f059d5cc68ba5950ae80234c",
       "fileCount": 7,
       "criteriaFingerprint": "7196727e7e4f6b9caabcff1c46a4bcd0e2ff19b1481e79ed91e469c764f71809",
       "verified": true,

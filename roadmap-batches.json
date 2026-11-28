@@ -43,7 +43,8 @@
         "runner/shared/turn-diff-state.mjs",
         "runner/core/review-evidence-sanitizer.mjs"
       ],
-      "status": "pending"
+      "status": "completed",
+      "commitSha": "c84dced"
     },
     {
       "id": "batch-2",
@@ -59,9 +60,10 @@
         "skill/lint-edit/flexible-patch.mjs",
         "runner/donegate.mjs",
         "runner/core/hermetic-capsule.mjs",
-        "runner/core/hermetic-capsule/viewer-slice.mjs"
+        "runner/core/hermetic-capsule/viewer-slicer.mjs"
       ],
-      "status": "pending"
+      "status": "completed",
+      "commitSha": "8db53d4"
     },
     {
       "id": "batch-3",

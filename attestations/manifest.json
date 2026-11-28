@@ -1,0 +1,137 @@
+{
+  "schemaVersion": "1.0",
+  "sealedAt": "2026-11-28T17:22:00.000Z",
+  "escapeGatePass": true,
+  "contracts": [
+    {
+      "id": "atlas-canvas",
+      "role": "product",
+      "scopeFingerprint": "07d8e53c13a4f8d127f2bba0e2cf1030d202ac9a8698f69fcf0e6d8b9cec66e4",
+      "fileCount": 18,
+      "criteriaFingerprint": "3ed2fd12525e66b9cd872528535aff7d4bfc44edf757eb4bb3381f7e0a1a0ffe",
+      "verified": true,
+      "hardened": true,
+      "sealed": true
+    },
+    {
+      "id": "atlas-workbench",
+      "role": "product",
+      "scopeFingerprint": "f8991d390865072687b4810a333c7e181ddfc751045ec615ed11e3781be71295",
+      "fileCount": 20,
+      "criteriaFingerprint": "9a2c0a3b023214797d3b55e6412b03e3e83d2793873e145530b987b7b4718f80",
+      "verified": true,
+      "hardened": true,
+      "sealed": true
+    },
+    {
+      "id": "brick-observations",
+      "role": "product",
+      "scopeFingerprint": "4763fb81daba1a2f8b4980223aef56e648628ca62a67060e4f2e63f2c99f0160",
+      "fileCount": 3,
+      "criteriaFingerprint": "dc2c04448d9897d19e0718931bd74d69b47b7af5357674740f9a2b1b1da22cee",
+      "verified": true,
+      "hardened": true,
+      "sealed": true
+    },
+    {
+      "id": "donegate-cli",
+      "role": "product",
+      "scopeFingerprint": "cd535f211b2b34acdae7a305872cf4eaf49336d86ef348c6e9e7a9f59989261e",
+      "fileCount": 20,
+      "criteriaFingerprint": "7604fe3ad369174dda43871f7b6e07ae1ea565d4174b1d8d452f192774f28536",
+      "verified": true,
+      "hardened": true,
+      "sealed": true
+    },
+    {
+      "id": "dsh-host-plugin",
+      "role": "product",
+      "scopeFingerprint": "2c7186637aebfd1d5928be51b87a980a5187d6a9897de04a372a62862846cb79",
+      "fileCount": 22,
+      "criteriaFingerprint": "74619990579f845a1d3a6f6da7f9cec2bb1ba4da5c15ad1e4f2b783dde44ffb9",
+      "verified": true,
+      "hardened": true,
+      "sealed": true
+    },
+    {
+      "id": "gate-tooling",
+      "role": "product",
+      "scopeFingerprint": "3036439a01d013037ba967d89c62b67bd9e816f78fee9990b498ad1f9624537c",
+      "fileCount": 28,
+      "criteriaFingerprint": "0f0fe812562ffd033bdfc0e8cf60fa653da5e9b29ab41f8ac25d25c32511921a",
+      "verified": true,
+      "hardened": true,
+      "sealed": true
+    },
+    {
+      "id": "governance-autopilot",
+      "role": "product",
+      "scopeFingerprint": "6016ff6780fd1e0260cab23fc8da54c35d2f04044debb4f5d08c7478e33adb3e",
+      "fileCount": 20,
+      "criteriaFingerprint": "ff29bb56029acca0de20fe1c46a75c269b1652b300147bffab28a48ff19f4bac",
+      "verified": true,
+      "hardened": true,
+      "sealed": true
+    },
+    {
+      "id": "masonry-adapters",
+      "role": "product",
+      "scopeFingerprint": "f7a04f13d5628a0b28f6b5e10d4215c40ce3f213a9cd33095a31a50b6a9d998c",
+      "fileCount": 35,
+      "criteriaFingerprint": "524bc211cdd0a47701501e5c4864fbcbb5820e9380b8452ad0f5ab158e49baf6",
+      "verified": true,
+      "hardened": true,
+      "sealed": true
+    },
+    {
+      "id": "publish-tooling",
+      "role": "product",
+      "scopeFingerprint": "4fbdf3caa75edeff038457edd40c74a35e0ce26e3b2fdddec3c95fe839be38a0",
+      "fileCount": 7,
+      "criteriaFingerprint": "7196727e7e4f6b9caabcff1c46a4bcd0e2ff19b1481e79ed91e469c764f71809",
+      "verified": true,
+      "hardened": true,
+      "sealed": true
+    },
+    {
+      "id": "shared-deps-pool",
+      "role": "infra",
+      "scopeFingerprint": "ef3b4552b116dbceca6d975e83a7a4abe900553af5b0c00aff374e8928b9dfea",
+      "fileCount": 8,
+      "criteriaFingerprint": "a19755ab37a2de3b1b725166b3bac8757a8511412a7c67053640bb1fc59a4bb6",
+      "verified": true,
+      "hardened": true,
+      "sealed": true
+    },
+    {
+      "id": "shared-primitives",
+      "role": "infra",
+      "scopeFingerprint": "1367d67bf4b06c103d5296d19fd22eb0a6f1b0e35d4d9e246242f1c80d7c19ac",
+      "fileCount": 27,
+      "criteriaFingerprint": "d7b72de7eedd18df79d67a6c38d10261480c1decea4d4cd5033b445babe77668",
+      "verified": true,
+      "hardened": true,
+      "sealed": true
+    },
+    {
+      "id": "uiboard-studio",
+      "role": "product",
+      "scopeFingerprint": "cd3cddfd59cc4fbca82724b7518c99d6e3f1d748908fd43240f64eebd6404609",
+      "fileCount": 8,
+      "criteriaFingerprint": "0365225ba49f9b2bfeecd61f71ff4151b884ba7abf51179ac42b0be7ba276cd5",
+      "verified": true,
+      "hardened": true,
+      "sealed": true
+    },
+    {
+      "id": "verdict-core",
+      "role": "product",
+      "scopeFingerprint": "5a656c5bca45882e028312585aa1ab7c4842111cf159146ca071a297444bec3d",
+      "fileCount": 64,
+      "criteriaFingerprint": "9f4bce789f95968dc0df0c51a83035bba9c545e6e7527b5439bcf15d405a375a",
+      "verified": true,
+      "hardened": true,
+      "sealed": true
+    }
+  ]
+}

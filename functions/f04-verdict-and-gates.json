@@ -1,0 +1,104 @@
+{
+  "id": "f04-verdict-and-gates",
+  "title": "无头判定核与全仓防伪门禁",
+  "level": 1,
+  "order": 4,
+  "after": [
+    "f05-human-product-canvas"
+  ],
+  "source": "业主原话：图的开发进度百分比必须是机械式的，必须真实反映开发进度。",
+  "successCriterion": "判定核能用一条命令从盘上材料现算这一轮的结论。",
+  "contracts": [
+    "verdict-core",
+    "gate-tooling"
+  ],
+  "subflows": [
+    {
+      "id": "f04-s1-evidence-verdict",
+      "title": "互哈希证据三件套与有牙实验现算",
+      "initialStepId": "f04-s1-k1",
+      "workflowSlot": "dg-on-check",
+      "ioExample": {
+        "input": {
+          "contractId": "verdict-core",
+          "cleanTree": true
+        },
+        "output": {
+          "subclass": "A1",
+          "chainIntact": true
+        }
+      },
+      "steps": [
+        {
+          "id": "f04-s1-k1",
+          "title": "实跑判据命令并封存互哈希三件套",
+          "kind": "store",
+          "next": [
+            "f04-s1-k2"
+          ],
+          "anchors": [
+            "runner/run-criterion.mjs"
+          ]
+        },
+        {
+          "id": "f04-s1-k2",
+          "title": "执行改坏实现有牙实验与留出集守卫",
+          "kind": "step",
+          "next": [
+            "f04-s1-k3"
+          ],
+          "anchors": [
+            "runner/core/teeth-ach.mjs"
+          ]
+        },
+        {
+          "id": "f04-s1-k3",
+          "title": "材料指纹变动秒判过期防伪门",
+          "kind": "guard",
+          "next": [],
+          "anchors": [
+            "runner/core/state-calc.mjs:evaluateObligationState"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "f04-s2-repo-escape-gates",
+      "title": "四维提交预算与全仓自检合拢",
+      "initialStepId": "f04-s2-k1",
+      "workflowSlot": "dg-pre-commit",
+      "ioExample": {
+        "input": {
+          "maxProdFiles": 6,
+          "maxCodeLines": 450
+        },
+        "output": {
+          "selfCheckSuites": 30,
+          "exitCode": 0
+        }
+      },
+      "steps": [
+        {
+          "id": "f04-s2-k1",
+          "title": "拦截超预算压行与删断言凑绿",
+          "kind": "guard",
+          "next": [
+            "f04-s2-k2"
+          ],
+          "anchors": [
+            "skill/check-commit-hygiene.mjs"
+          ]
+        },
+        {
+          "id": "f04-s2-k2",
+          "title": "全套逃逸回归与跨文档数字对账",
+          "kind": "guard",
+          "next": [],
+          "anchors": [
+            "skill/check-escapes.mjs"
+          ]
+        }
+      ]
+    }
+  ]
+}

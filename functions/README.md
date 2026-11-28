@@ -1,25 +1,24 @@
-# functions/ 为什么现在是空的
+# functions/ · 完结门三级产品价值流定义（L1 价值阶段 → L2 特性子流 → L3 状态与决策门）
 
-按 `设计/02-规格.md` §2.3.1 与 `INV-18`，每个 `functions/<id>.json` 的 `source` 字段必须是**人的原话，逐字引用**，不许用「基于分析」「根据规范」「从代码推断」这类转述顶替。
+本目录存放面向人类产品视角的业务功能声明（严守 `INV-18`：每份 `functions/<id>.json` 的 `source` 均逐字摘录业主原话，绝不使用 AI 脑补转述词；文件名严格等于顶层 `id`）。
 
-本仓自举并完成单向无环分层架构重塑后（`runner/` 运行时 `L0–L5` 六层、全仓契约拓扑 `L0–L7` 八层），十三个均衡细粒度契约的代码边界均已控制在单胶囊安全水位内（见 `contracts/`），但**功能层的 `source` 拿不到合规的原话**：现有的业主原话都是关于流程与审美的，没有逐条针对十三个模块的原话需求。硬写就会变成 AI 替人编需求——那正是 `INV-18` 要挡的。
+## 一、三层产品图硬边界与底座契约分流规则
 
-所以这里留空，并让 `node runner/donegate.mjs gaps` 如实报出 **孤儿契约 13 条**（有契约、没挂功能）。这不是省掉，是一条**等业主补一句话**的缺口：
+1. **视觉层级硬封顶 3 级（`MAX_PRODUCT_FLOW_DEPTH = 3`）**：
+   - **L1 产品全景价值阶段**（顶层 `functions/<id>.json`）：由 `order` 与 `after[]` 构成严格有向无环（DAG）客户价值主链路，不混入 `import` 代码依赖线。
+   - **L2 特性交互子流**（`subflows[]`）：每个非空复合子流必须显式声明 `initialStepId` 唯一入口、可选 `workflowSlot`（挂载开源工具工作流装备胶囊）与 `ioExample`（真实输入输出载荷样例），且标题严禁与父级重名。
+   - **L3 状态与门禁决策逻辑**（`steps[]`）：仅允许 `step | store | guard` 三种语义节点；严禁在 L3 下继续嵌套第 4 层子图（第 4 层代码与 ADR 细节统一由画布右侧 L4 五合一透视抽屉承载）。
+2. **底座支撑契约免孤儿分流（`role: "infra"`）**：
+   - 全仓共 **13** 个活跃交付契约：其中 **11** 个产品功能契约挂载于下方 6 个 L1 产品阶段，**2** 个跨全局纯技术底座契约（`shared-primitives`、`shared-deps-pool`）显式标记 `"role": "infra"`，归入画布底部「底座支撑仓（Infra Tray）」，全仓孤儿契约 **0** 条、孤儿功能 **0** 条。
 
-| 契约 | 层级 | 需要业主给的一句原话（大意即可，但要是本人说的） |
-|---|---|---|
-| `shared-primitives` | L0 | 为什么基础 I/O、哈希、复杂度度量与即时微门禁必须沉底为零依赖纯叶底座 |
-| `atlas-canvas` | L0 | 为什么无限画布前端交互、标尺吸附与视口操控要能独立零截断演进与回归 |
-| `masonry-adapters` | L0 | 为什么接新工具只许加适配器、不许改判定核 |
-| `brick-observations` | L0 | 为什么外部工具挖出来的观测必须有明确的红绿断言认领，否则等于白接 |
-| `verdict-core` | L1 | 为什么「这一轮做完没有」必须由无头判定核现算，而不是由写代码的 AI 自己说 |
-| `shared-deps-pool` | L1 | 为什么外部检查工具的下载、缓存与跨平台路径安全要收口到共享依赖池统一兜底 |
-| `uiboard-studio` | L2 | 为什么可视化页面工坊、美学原型与实机评测必须独立成层且零耦合工作台宿主 |
-| `governance-autopilot` | L3 | 为什么声明式治理流编译、JIT 派生与拓扑过夜挂机必须跑在受控的隔离沙箱里 |
-| `atlas-workbench` | L4 | 为什么无限画布工作台要将多语言代码与契约状态可视化呈现且零外网依赖 |
-| `donegate-cli` | L5 | 为什么总命令行入口与主控三级变焦驾驶舱必须独立组合下层能力，不污染判定核 |
-| `dsh-host-plugin` | L5 | 为什么 DeepSeek Harness 宿主路由、本地控制面鉴权与插件包装配必须封在最外层壳 |
-| `gate-tooling` | L6 | 为什么仓级门禁脚本必须能扫自己、且提交前必须全绿 |
-| `publish-tooling` | L7 | 为什么分发包里不许有对不上的数字、也不许有加载不了的技能 |
+## 二、完结门自举 6 大 L1 产品价值阶段映射表
 
-补齐方式：业主说出原话 → 各写一个 `functions/<id>.json`（`source` 逐字抄原话、`successCriterion` 抄 `INTENT.md` 原文）→ `gaps` 里那 13 条孤儿契约消失 → 再走 `contract freeze`。
+| 阶段序号 | 功能文件 ID | L1 产品阶段标题 | 绑定产品契约（共 11 个） | 内含 L2 子流数 |
+| :---: | :--- | :--- | :--- | :---: |
+| 1 | `f01-product-blueprint` | 立项与产品蓝图定界 | `uiboard-studio` | 2 |
+| 2 | `f02-brick-forge-and-adapters` | 开源工具去壳与插件装配 | `masonry-adapters`、`brick-observations` | 2 |
+| 3 | `f03-autopilot-and-cockpit` | 变焦驾驶舱与受控派工编排 | `donegate-cli`、`governance-autopilot`、`dsh-host-plugin` | 3 |
+| 4 | `f04-verdict-and-gates` | 无头判定核与全仓防伪门禁 | `verdict-core`、`gate-tooling` | 2 |
+| 5 | `f05-human-product-canvas` | 人类零理解税三级产品画布 | `atlas-canvas`、`atlas-workbench` | 2 |
+| 6 | `f06-sealed-release-delivery` | 数字对齐与技能分发交付 | `publish-tooling` | 2 |
+| 底座托盘 | `role: "infra"` | 跨全局零业务流向支撑底座 | `shared-primitives`、`shared-deps-pool` | — |

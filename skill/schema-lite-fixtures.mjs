@@ -75,6 +75,10 @@ try {
   const rMissingFile = runSchemaCli(join(tmp, 'nope.json'));
   c.check('不存在的文件 → 退 3', rMissingFile.status === 3, `exit=${rMissingFile.status}`);
 
+  const infraOk = { ...validFull, role: 'infra' };
+  const infraBad = { ...validFull, role: 'helper-unknown' };
+  c.check('合法 role="infra" 底座契约 → 放行，非法 role → 拦截', validateContractSchema(infraOk).length === 0 && validateContractSchema(infraBad).some((x) => x.includes('/role')));
+
   const minimalRunner = { id: 'c-min', obligations: [{ id: 'o1', kind: 'command', command: 'node -e ""', expect: { exitCode: 0 } }] };
   c.check('runner 模式放行最小合法契约', validateContractSchema(minimalRunner, { full: false }).length === 0);
   c.check('runner 模式拦截缺 id 契约', validateContractSchema({ obligations: minimalRunner.obligations }, { full: false }).length > 0);

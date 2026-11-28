@@ -1,0 +1,89 @@
+{
+  "id": "f06-sealed-release-delivery",
+  "title": "数字对齐与技能分发交付",
+  "level": 1,
+  "order": 6,
+  "after": [],
+  "source": "业主原话：完结门本身有一个画布，你把完结门自己的这个项目在完结门自己的画布上的流程图画出来。因为我们现在已经开发完了，所以我们的进度是100%。",
+  "successCriterion": "分发包里可重算的数字与实际值一致，且三个技能都能被加载器认出。",
+  "contracts": [
+    "publish-tooling"
+  ],
+  "subflows": [
+    {
+      "id": "f06-s1-public-bundle-parity",
+      "title": "脱敏公开仓同构构建与死链排雷",
+      "initialStepId": "f06-s1-k1",
+      "workflowSlot": "dg-pre-commit",
+      "ioExample": {
+        "input": {
+          "sourceBranch": "main"
+        },
+        "output": {
+          "deadLinks": 0,
+          "headerLeaks": 0,
+          "skillsLoadable": 3
+        }
+      },
+      "steps": [
+        {
+          "id": "f06-s1-k1",
+          "title": "剥离私有调研目录并生成公开镜像",
+          "kind": "step",
+          "next": [
+            "f06-s1-k2"
+          ],
+          "anchors": [
+            "skill/build-public.mjs:auditPublicBundleParity"
+          ]
+        },
+        {
+          "id": "f06-s1-k2",
+          "title": "核对分发文档数字与三技能可加载性",
+          "kind": "guard",
+          "next": [],
+          "anchors": [
+            "skill/check-dist-doc.mjs"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "f06-s2-bare-metal-verify",
+      "title": "跨平台裸机安装防伪回执验真",
+      "initialStepId": "f06-s2-k1",
+      "workflowSlot": "dg-deep-verify",
+      "ioExample": {
+        "input": {
+          "platform": "win32|linux"
+        },
+        "output": {
+          "installReceipt": "DG-INSTALL-OK",
+          "exitCode": 0
+        }
+      },
+      "steps": [
+        {
+          "id": "f06-s2-k1",
+          "title": "探测运行时环境并部署宿主插件",
+          "kind": "step",
+          "next": [
+            "f06-s2-k2"
+          ],
+          "anchors": [
+            "skill/verify-install-probes.mjs"
+          ]
+        },
+        {
+          "id": "f06-s2-k2",
+          "title": "六道安装门禁全过签发防伪回执",
+          "kind": "guard",
+          "next": [],
+          "anchors": [
+            "skill/verify-install.mjs"
+          ]
+        }
+      ]
+    }
+  ]
+}

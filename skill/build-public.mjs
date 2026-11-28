@@ -100,6 +100,7 @@ export const PUBLIC_PAYLOAD = [
   ['tests/stage28-nonce-egress-sandbox-probe.test.mjs', '外源文本随机 Nonce 防注入信封、跨平台出口白名单代理、主动断网探针与挂机真沙箱接线单测'],
   ['tests/stage29-claude-codex-harnesses-spiller.test.mjs', 'Claude Code 与 OpenAI Codex 原生宿主适配器、HookOutputSpiller 防爆窗与 STOP/STEER 急停纠偏单测'],
   ['tests/stage31-self-host-onboarding.test.mjs', '八批次自举工具链零摸索收口：patch-edit --spec 多文件原子批改、zoom rules 跨文件同步清单与胶囊指引单测'],
+  ['tests/canvas-batch1-product-flow.test.mjs', 'Canvas-Batch 1：三级产品价值流硬封顶校验、防套娃重名、XState 唯一入口与 role=infra 底座契约分流单测'],
   ['tests/preset-real-tools-e2e.mjs', '云端缓存真实外部工具链与 PostgreSQL 16 端到端演练运行器'],
   ['skill/assert.mjs', '基础断言库'],
   ['skill/fs-walk.mjs', '文件遍历库'],

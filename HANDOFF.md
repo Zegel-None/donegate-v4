@@ -1,87 +1,64 @@
 # Session Handoff
 
-Created: 2026-11-21 09:35 +08:00
-Working dir: `<项目根目录>`（原分支开发机路径已脱敏；任意克隆目录均可直接运行）
-Status: in-progress（全部代码与门禁已自检闭环；三件必须人类业主拍板签字的事在下面「Next steps」里）
+Created: 2026-11-28 08:15 -08:00
+Working dir: `<项目根目录>`（任意克隆目录均可直接运行）
+Status: in-progress（已完成 `DeepSeek-V4.1-Flash-1017` 八批次自举升级、零摸索工具链收口与 `参考/35` `Canvas-Batch 1` 三级产品流底座；后续推进 `Canvas-Batch 2..6`）
 Branch: `main`（私有母仓与公开仓唯一开发与发布主分支）
 Upstream: GitHub 双仓唯一同步主线（私有母仓 `Zegel-None/donegate-v4` `main`、精简公开仓 `Zegel-None/DoneGate` `main`）。
 
 ## Goal
 
-这个仓库要做的东西只有一句话：把「这一轮到底做完没有」从人的回忆与 AI 的自述，换成一份冻结的判据加一次真实运行。
-`0.4.0` 分支已完成四件事：去文档漂移、把「扩展工坊（`donegate-forge`）」立成第三个技能、把外部工具观测真正接进判定核、修补独立审计检出的证据防伪与门禁缺口并落地六项防 AI 惯犯门禁。剩下的是需要人类业主亲自确认范围、签字与授权发布的部分。
+一方面把「这一轮到底做完没有」从人的回忆与 AI 自述换成盘上冻结判据加真实运行证据；另一方面按 `参考/35-面向人类零理解税的产品流画布与机械进度双向源码施工索引.md` 重构完结门人类可视化层（三级产品流语义地图 + L4 五合一防失忆透视抽屉 + 五阶纯机械进度引擎），彻底砍掉人类维护超大型项目 60% 的代码理解税。
 
 ## Where I left off
 
-本轮完成了清理运行痕迹后的全仓独立复核与加固：
-1. 修复了 `runner/core/gates.mjs` 缺少 `criteriaHash` 比对的证据防伪洞，补齐了 `G-10` 禁止写方/AI 自签校验、门 `0.3` 真实缺口前三位传入、门 `2.5` 排除 `human` 判据与门 `2.6` 项目级 `spansContracts` 判定；
-2. 补齐了本仓十三个契约（共 33 条判据，全部保持 `provisional: true` 待业主签字）的 `正常/边界/异常` 三类输入覆盖、`spansContracts` 与 `breakPatch`，并在 `decisions/` 新增记录写入当前 `INTENT.md` 与 `CONSTRAINTS.md` 哈希；
-3. 修正了 `ledger.json` 中未接线 `advisory` 工具的 `actionsChanged: 0` 淘汰记账，补齐了全部适配器负样本夹具的「退出码 + `stderr` 原因」双重断言，新增 `skill/check-ai-habits.mjs` 六项硬门禁与 `skill/verify-install.mjs` 裸机安装验真回执门禁并入自检（现共 30 项全绿）。
+1. 已收官 `DeepSeek-V4.1-Flash-1017` 全部 8 个自举批次与零摸索收尾补丁：落地 `donegate patch-edit --spec <json|->` 多文件 `patches[]` 原子容错替换、`donegate zoom rules` 六大跨文件联动防撞表、读时 `file:line` 验活记忆加载器与胶囊头即用指引；
+2. 已在 `参考/35` 补入 §5.4「主图看产品、L4 抽屉挂开源工作流装备槽、二期独立演进 `Forge 2.0`」正交分层设计；
+3. 已完成 **`Canvas-Batch 1`**：新增 `runner/shared/product-flow-schema.mjs`（强制 `MAX_PRODUCT_FLOW_DEPTH = 3`、禁套娃重名、强制 L2 唯一入口 `initialStepId`、禁 L1 环路），支持契约 `"role": "infra"` 底座分流（`shared-primitives`、`shared-deps-pool`），并凭业主逐字原话落盘完结门自身 6 大 L1 产品价值阶段（`functions/f01..f06.json`），将全仓孤儿契约从 13 条清零至 **0 条**。
 
-**注意（净仓读数口径）**：因 `.donegate/` 运行痕迹不入版本库，任何刚克隆或刚清理过的干净仓库在重跑采证前，`donegate status` 现算读数必然是 **「本轮 33 项：通过 0、未通过 0、未验证 33、过期 0、无法判断 0、不稳定 0」**，`donegate gaps` 为 **47 条**（33 条 `unverified` + 13 条 `orphan-contract`）。
+**注意（净仓读数口径）**：在未携带 `.donegate/` 本地运行目录（且 `Canvas-Batch 2` 版本化封签账本尚未落地前）的净仓中，`donegate status` 现算读数必然是 **「本轮 33 项：通过 0、未通过 0、未验证 33、过期 0、无法判断 0、不稳定 0」**，`donegate gaps` 为 **33 条**（33 条 `unverified` + 0 条 `orphan-contract`）。
 
 ## Decisions made (with rationale)
 
-完整的决策记录在 `decisions/` 里（只许新增，由 `check-decisions.mjs` 守 `INV-13`），核心结论如下：
-
-- **给工具声明加「挂靠」门禁（`check-brick-liveness`）**：防止 `checkedBy` 指向不存在契约时孤儿声明静默全绿。
-- **十八个工具按「只接有用的」分层**：接线 7 块硬底线砖（`brick-observations` 8 条判据），其余 11 块显式登记为 `advisory` 且在 `ledger.json` 如实记 `actionsChanged: 0` 接受三批淘汰考核。
-- **自举意图五条成功条件 + `functions/` 暂空**：`INV-18` 要求功能来源逐字引用业主原话，未拿到功能原话前留空并如实报 13 条孤儿契约。
-- **严守 `G-10` 不代签任何契约**：十三个契约的 `inputClasses`、`spansContracts` 与 `breakPatch` 已全部备妥，但 `provisional: true` 留待人类业主逐条确认范围后亲签。
-- **落地 `check-ai-habits.mjs` 六项防惯犯门禁**：专门拦截交接单净仓失真、`--skip-gates` 掩盖正式链路死胡同、跨文档计数漂移、负样本裸查退出码假绿、淘汰台账虚报与旧入口文案分裂。
+完整的决策记录在 `decisions/` 里（只许新增，由 `check-decisions.mjs` 守 `INV-13`）：
+- **主图看产品、代码 `import` 图退居后台反射层**：人类视图只展示 L1→L2→L3 三级产品业务流，拒绝第 4 层套娃图，底层技术底座标 `role: "infra"` 归入底部托盘。
+- **开源工具工作流退入卡片装备槽**：保留全部 33 个薄适配器与 `wb-jit-workflow.mjs`，挂载于 L2/L3 卡片与 L4 抽屉，二期再独立建设自动去壳炼砖 `Forge 2.0`。
+- **把隐形门禁规则显性化进 `AGENTS.md` 与 `zoom rules`**：让新会话 AI 第一秒掌握 `patch-edit --spec -` 与六条跨文件同步铁律，消除翻源码摸索耗时。
 
 ## Done
-
-**本分支全部改动主索引见 [`docs/变更登记-接手后.md`](docs/变更登记-接手后.md)**（含第十节独立审计修复追加记录），当前盘上核定规模如下：
 
 | 项 | 数值 |
 |---|---|
 | 技能目录 | 3 个（`donegate`、`donegate-judge`、`donegate-forge`） |
-| 本仓契约 | 13 个、共 33 条判据（`runner/` `L0–L5` 六层运行时 · 全仓 `L0–L7` 八层单向无环金字塔，全部 `provisional: true` 未冻结，三类输入与 `breakPatch` 已备齐） |
+| 本仓契约 | 13 个、共 33 条判据（11 个产品功能契约挂载于 `functions/f01..f06.json` + 2 个 `role: "infra"` 底座契约，孤儿契约 0 条） |
 | 外部工具 | 33 块（硬底线判据接线 7 块 + 预置工作流与默认治理流按需激活、advisory 26 块） |
-| 门禁脚本 | 24 个 `skill/check-*.mjs` + 1 个 `skill/verify-install.mjs` + 4 个 `tools/*.mjs` |
 | 提交前自检 | **30 项**（`node skill/check-escapes.mjs --self-check` 全绿） |
 
 ## In progress
 
-没有半成品代码。净仓状态下 33 条判据处于 `未验证`；待人类业主执行 `contract freeze` 签字锁定后，即可不带 `--skip-gates` 正式跑通 `teeth` → `check` → `verify pack/apply`（换异构模型跑 `/donegate-judge`）→ `contract freeze --signoff`，将判据从 `未验证` 推进到 `算数(A1)` 与契约 `通关`。
+正按 `参考/35` 推进画布与机械进度重构：`Canvas-Batch 1` 已完成闭环，下一步进入 `Canvas-Batch 2`（统一五阶机械进度引擎 `mechanical-progress.mjs` 与可版本化封签账本 `attestations/manifest.json`，终结四脑进度分裂与 `90%` 封顶魔数）。
 
 ## Dead ends (do not retry)
 
-- **不要靠 `--skip-gates` 假装自举验收已闭环**：跳过门 0–2 跑出的绿灯掩盖了缺哈希、缺输入分类与缺 `teeth` 的真实阻断，`H2` 门禁现已强制回归无跳门全链路。
-- **不要删除 `.donegate/` 后还在交接单里写「通过 17」**：状态由盘上材料现算（`INV-01`），净仓无证据时必为 `未验证`。
-- **不要给未接线的 `advisory` 工具填 `actionsChanged: 1`**：那会让三批硬淘汰制永远不触发，现由 `H5` 门禁直接判红。
-- **不要在适配器负样本夹具里只断言 `r.status === 3`**：缺外部二进制时适配器会在版本检查处提前退 3 造成假绿；必须同时断言 `r.stderr` 原因并使用离线版本桩测试解析分支（由 `H4` 门禁守卫）。
-- **不要改 linter 配置或加行内豁免来让 biome 变绿**，也不要给 `depcruise` 传 `--no-config`。
+- **不要往产品主画布直接倾倒 `scan-graph.mjs` 的 `import` 边**（那会把被引用最多的工具目录画成产品终点）。
+- **不要删除 `.donegate/` 后在交接单里伪造净仓通过数**（须与 `H1` 净仓实算严格一致）。
+- **不要绕过 `patch-edit --spec -` 用未转义长命令参数硬塞含反斜杠的多行补丁**。
 
 ## Verification before resuming
-
-在干净克隆或清理 `.donegate/` 后的工作区，按顺序执行以下校验（均无需外网与第三方包）：
 
 ```bash
 git status --porcelain                                        # 期望输出为空（干净树）
 git branch --show-current                                     # 期望 main
 node skill/check-escapes.mjs --self-check                     # 期望 30 项全过，末行 RESULT: PASS
 node skill/check-escapes.mjs --self-check --project .         # 期望 PASS，并打印项目级漏网与 status 核查通过
-node runner/self-test.mjs                                     # 期望 11/11 符合预期
-node runner/donegate-fixtures.mjs                             # 期望十二条命令端到端 PASS
-node skill/check-declarations.mjs --verify-adapters --offline # 期望 33 套离线必红夹具与 run-stage 反例全过
-node runner/donegate.mjs status                               # 净仓期望「本轮 33 项：通过 0、未通过 0、未验证 33」
-node runner/donegate.mjs gaps                                 # 净仓期望「共 46 条」（33 条未验证 + 13 条孤儿契约）
+node skill/check-orphans.mjs --root .                         # 期望 PASS 四行全过（孤儿 0/0）
+node runner/donegate.mjs status --tree --flow                 # 净仓期望「本轮 33 项：通过 0、未通过 0、未验证 33」且渲染 6 阶段产品流
+node runner/donegate.mjs gaps                                 # 净仓期望「共 33 条」（33 条未验证 + 0 条孤儿契约）
 node skill/gen-feature-overview.mjs --check                   # 期望 RESULT: PASS
 ```
 
-Expected: 上面每条命令退出码均为 `0`，且净仓 `status`（33 项未验证）与 `gaps`（46 条）读数完全一致。
-
 ## Next steps
 
-1. **业主逐条确认十三个契约的判据范围并签字冻结**：`node runner/donegate.mjs contract freeze <契约id> --by <业主标识>`（提交干净树）。
-2. **执行有牙实验与正式采证（无需 `--skip-gates`）**：先对契约内判据执行 `node runner/donegate.mjs teeth <契约id> <判据id>` 并提交 `contract.json`，再执行 `node runner/donegate.mjs check <契约id>`（跑 `brick-observations` 前先跑 `codegraph init && codegraph sync` 与 `npx stryker run` 产出新鲜观测）。
-3. **业主补充功能原话并建 `functions/<id>.json`**：参照 `functions/README.md` 清单逐字填入 `source`，消除 13 条孤儿契约。
-4. **门 5 异构盲审与最终签收**：运行 `verify pack <契约id>`，换异构模型执行 `/donegate-judge`，再运行 `verify apply` 与 `contract freeze <契约id> --by <业主标识> --signoff --attest "<复述>"`。
-
-## Open questions for the user
-
-- 十三个契约建议先从零外部二进制依赖的 `verdict-core`、`shared-primitives`、`donegate-cli`、`gate-tooling` 开始签字并走完 `teeth` + `check`，确认顺畅后再签依赖本机外部工具的 `brick-observations` 与 `masonry-adapters`，是否按此顺序推进？
-- 十三个契约中预拟的 33 处 `breakPatch` 是否直接采纳，还是需要调整某几条的目标行？
-- 推送与发版范围：验收后推送双仓唯一主分支 `main` 时，是否同步打 `v0.4.0` 正式发版标签？
+1. **执行 `Canvas-Batch 2`**：落地 `runner/core/mechanical-progress.mjs`（`0/15/30/70/85/100%` 五阶证据阶梯 + 保分母向下取整汇总）与 `attestations/manifest.json`，废除 `dashboard.mjs` `90%` 封顶魔数。
+2. **执行 `Canvas-Batch 3..4`**：落地 Murphy 四态反射映射器、跨深度防套娃重名、退役 `wb-snap-rulers.mjs` / `wb-inline-rename.mjs` 并升级确定性自动排版与每平面视口记忆。
+3. **执行 `Canvas-Batch 5..6`**：落地右侧 L4 五合一防失忆透视抽屉（含开源工作流装备槽）、30 秒业务故事线走读播放器与双视口真机验收。

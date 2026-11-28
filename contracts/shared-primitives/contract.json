@@ -1,6 +1,7 @@
 {
   "id": "shared-primitives",
   "title": "L0 零依赖基础原语、静态度量与即时微门禁底座",
+  "role": "infra",
   "why": "全仓所有上层模块（判定核、依赖池、工作台、编排与自检）共享的零上游依赖纯叶原语；独立成 L0 底座卡后彻底消除 gate-tooling 与 verdict-core / atlas / dsh 之间的反向循环依赖。",
   "scope": [
     "runner/shared/",

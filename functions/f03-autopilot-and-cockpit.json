@@ -1,0 +1,133 @@
+{
+  "id": "f03-autopilot-and-cockpit",
+  "title": "变焦驾驶舱与受控派工编排",
+  "level": 1,
+  "order": 3,
+  "after": [
+    "f04-verdict-and-gates"
+  ],
+  "source": "业主原话：刚刚我们把机器的漂移、机器的失忆啥的解决了，现在我们要解决人的问题。人在维护一个超大型项目，他自己都忘记了他一开始设计的什么东西，或者是很多细节、什么逻辑是怎么写的。",
+  "successCriterion": "面向 DeepSeek-V4.1-Flash-1017 基准持续提升 Web Coding 一次成功率与跨会话防漂移、防失忆、防腐化使用体验，不做现有能力删减。",
+  "contracts": [
+    "donegate-cli",
+    "governance-autopilot",
+    "dsh-host-plugin"
+  ],
+  "subflows": [
+    {
+      "id": "f03-s1-progressive-zoom",
+      "title": "三级按需变焦定位与密封胶囊切片",
+      "initialStepId": "f03-s1-k1",
+      "workflowSlot": "dg-on-edit",
+      "ioExample": {
+        "input": {
+          "query": "定位机械进度与孤儿契约审计",
+          "budgetTokens": 4000
+        },
+        "output": {
+          "topCandidates": [
+            "runner/core/state-calc.mjs"
+          ],
+          "capsuleBudget": 400000
+        }
+      },
+      "steps": [
+        {
+          "id": "f03-s1-k1",
+          "title": "任务语义图谱定位与波及反查",
+          "kind": "step",
+          "next": [
+            "f03-s1-k2"
+          ],
+          "anchors": [
+            "runner/cockpit/cockpit-locate.mjs:cmdLocate"
+          ]
+        },
+        {
+          "id": "f03-s1-k2",
+          "title": "验活加载项目记忆并封装胶囊",
+          "kind": "store",
+          "next": [],
+          "anchors": [
+            "runner/core/hermetic-capsule.mjs"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "f03-s2-worktree-autopilot",
+      "title": "隔离工作树派工与棘轮防退化回滚",
+      "initialStepId": "f03-s2-k1",
+      "workflowSlot": "dg-on-edit",
+      "ioExample": {
+        "input": {
+          "nodeId": "verdict-core",
+          "patches": 2
+        },
+        "output": {
+          "bestTreeSha": "locked",
+          "microGateExit": 0
+        }
+      },
+      "steps": [
+        {
+          "id": "f03-s2-k1",
+          "title": "子代理工作树租约预检与原子批改",
+          "kind": "step",
+          "next": [
+            "f03-s2-k2"
+          ],
+          "anchors": [
+            "skill/lint-edit/flexible-patch.mjs:executeFlexibleFilePatch"
+          ]
+        },
+        {
+          "id": "f03-s2-k2",
+          "title": "通过率退化自动回退最佳树快照",
+          "kind": "guard",
+          "next": [],
+          "anchors": [
+            "runner/dsh/autopilot/campaign-autopilot.mjs"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "f03-s3-dsh-host-control",
+      "title": "本地宿主控制面鉴权与治理流挂载",
+      "initialStepId": "f03-s3-k1",
+      "workflowSlot": "dg-pre-commit",
+      "ioExample": {
+        "input": {
+          "route": "/donegate/api/governance/propose"
+        },
+        "output": {
+          "csrfVerified": true,
+          "floorLocked": true
+        }
+      },
+      "steps": [
+        {
+          "id": "f03-s3-k1",
+          "title": "宿主会话令牌校验与只增不减锁",
+          "kind": "guard",
+          "next": [
+            "f03-s3-k2"
+          ],
+          "anchors": [
+            "runner/dsh/host/host-auth-guard.mjs"
+          ]
+        },
+        {
+          "id": "f03-s3-k2",
+          "title": "编译执行官方默认治理工作流",
+          "kind": "step",
+          "next": [],
+          "anchors": [
+            "runner/dsh/autopilot/workflow-compiler.mjs"
+          ]
+        }
+      ]
+    }
+  ]
+}

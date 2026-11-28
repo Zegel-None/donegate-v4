@@ -1,0 +1,107 @@
+{
+  "id": "f02-brick-forge-and-adapters",
+  "title": "开源工具去壳与插件装配",
+  "level": 1,
+  "order": 2,
+  "after": [
+    "f03-autopilot-and-cockpit"
+  ],
+  "source": "业主原话：可以把一些开源项目经过适配和转化变成一个机械工具，然后可以自己组装一套开源项目的工作流。",
+  "successCriterion": "给判定核接一块新外部工具，只需新增一个适配器与三处登记，不改判定核一行代码。",
+  "contracts": [
+    "masonry-adapters",
+    "brick-observations"
+  ],
+  "subflows": [
+    {
+      "id": "f02-s1-thin-adapter-wrap",
+      "title": "外部开源工具去壳封装",
+      "initialStepId": "f02-s1-k1",
+      "workflowSlot": "dg-on-check",
+      "ioExample": {
+        "input": {
+          "registryId": "stryker@stage4",
+          "cleanWorktree": true
+        },
+        "output": {
+          "exitCode": 0,
+          "claimFields": 9,
+          "sha256Verified": true
+        }
+      },
+      "steps": [
+        {
+          "id": "f02-s1-k1",
+          "title": "生成薄适配器与能力端口卡",
+          "kind": "step",
+          "next": [
+            "f02-s1-k2"
+          ],
+          "anchors": [
+            "skill/new-adapter.mjs:renderAdapterScaffold"
+          ]
+        },
+        {
+          "id": "f02-s1-k2",
+          "title": "产出九字段哈希封存声明",
+          "kind": "store",
+          "next": [
+            "f02-s1-k3"
+          ],
+          "anchors": [
+            "skill/adapters/_shared.mjs"
+          ]
+        },
+        {
+          "id": "f02-s1-k3",
+          "title": "三组离线必红负样本拦截",
+          "kind": "guard",
+          "next": [],
+          "anchors": [
+            "skill/check-declarations.mjs"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "f02-s2-observation-ratchet",
+      "title": "观测红绿断言与三批淘汰台账",
+      "initialStepId": "f02-s2-k1",
+      "workflowSlot": "dg-pre-commit",
+      "ioExample": {
+        "input": {
+          "observation": {
+            "errorCount": 0
+          },
+          "wiredAtBatch": 1
+        },
+        "output": {
+          "verdict": "pass",
+          "livenessStatus": "active"
+        }
+      },
+      "steps": [
+        {
+          "id": "f02-s2-k1",
+          "title": "核验外部观测底线断言",
+          "kind": "guard",
+          "next": [
+            "f02-s2-k2"
+          ],
+          "anchors": [
+            "skill/check-brick-observations.mjs"
+          ]
+        },
+        {
+          "id": "f02-s2-k2",
+          "title": "审计注册表与三批零动作台账",
+          "kind": "store",
+          "next": [],
+          "anchors": [
+            "skill/check-brick-liveness.mjs"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "id": "f05-human-product-canvas",
+  "title": "人类零理解税三级产品画布",
+  "level": 1,
+  "order": 5,
+  "after": [
+    "f06-sealed-release-delivery"
+  ],
+  "source": "业主原话：到底需不需要去反映代码之间的引用依赖情况？其实我觉得没必要反映，因为这种东西让agent自己晓得就好了，人要看的就是从产品的视角去看。",
+  "successCriterion": "面向 DeepSeek-V4.1-Flash-1017 基准持续提升 Web Coding 一次成功率与跨会话防漂移、防失忆、防腐化使用体验，不做现有能力删减。",
+  "contracts": [
+    "atlas-canvas",
+    "atlas-workbench"
+  ],
+  "subflows": [
+    {
+      "id": "f05-s1-product-semantic-map",
+      "title": "纯产品流拓扑装配与反射健康对账",
+      "initialStepId": "f05-s1-k1",
+      "workflowSlot": "dg-on-edit",
+      "ioExample": {
+        "input": {
+          "productStages": 6,
+          "infraContracts": 2
+        },
+        "output": {
+          "visualDepthCap": 3,
+          "importSpaghettiOnMainCanvas": 0
+        }
+      },
+      "steps": [
+        {
+          "id": "f05-s1-k1",
+          "title": "装配三级产品节点与底座支撑托盘",
+          "kind": "step",
+          "next": [
+            "f05-s1-k2"
+          ],
+          "anchors": [
+            "runner/atlas/assemble-atlas.mjs:buildProjectAtlas"
+          ]
+        },
+        {
+          "id": "f05-s1-k2",
+          "title": "后台静默核验路由与接线反射状态",
+          "kind": "guard",
+          "next": [],
+          "anchors": [
+            "runner/atlas/hydrate-workbench.mjs:hydrateWorkbenchData"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "f05-s2-xray-and-quote-bridge",
+      "title": "透视抽屉装备槽与圈选靶向派工",
+      "initialStepId": "f05-s2-k1",
+      "workflowSlot": "dg-deep-verify",
+      "ioExample": {
+        "input": {
+          "clickNode": "f04-verdict-and-gates"
+        },
+        "output": {
+          "drawerPanels": [
+            "Why+ADR",
+            "Contract+IO",
+            "Progress+Workflow",
+            "CodeSlice"
+          ],
+          "quoteUri": "dg://node/f04"
+        }
+      },
+      "steps": [
+        {
+          "id": "f05-s2-k1",
+          "title": "同屏展示决策原由与开源工作流胶囊",
+          "kind": "step",
+          "next": [
+            "f05-s2-k2"
+          ],
+          "anchors": [
+            "runner/atlas/wb-jit-workflow.mjs:renderJitWorkflowModal"
+          ]
+        },
+        {
+          "id": "f05-s2-k2",
+          "title": "圈选卡片一键生成带作用域派工胶囊",
+          "kind": "step",
+          "next": [],
+          "anchors": [
+            "runner/atlas/wb-dsh-bridge.mjs:emitDshQuote"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -12,8 +12,12 @@ import { DEFAULT_EGRESS_IDLE_TIMEOUT_MS, startEgressAllowlistProxy, validateEgre
 import { assignComponentWorkflow } from './workflow-jit.mjs';
 import { collectGitDiffStats, executeDeterministicWorkflowRun, getRunEventHub } from './workflow-runner.mjs';
 import { buildMicroVerdictCard } from './quote-protocol.mjs';
-import { planCampaignExecutionStrategy } from './campaign-routing.mjs';
+import { crLoadAutopilotLimits, planCampaignExecutionStrategy } from './campaign-routing.mjs';
 import { runAutopilotGcAudit } from './autopilot-gc.mjs';
+import {
+  captureGitWorkingTreeSha, evaluateAndApplyRatchetStep,
+  formatRejectedPatchesHandoff, loadRejectedPatchesLedger
+} from './ratchet-selector.mjs';
 
 function campTopoIsActiveNode(n) {
   if (!n || !n.id) return false;
@@ -145,13 +149,93 @@ function campRunNodePreFlightPlug(cwd, nodeExec, sandboxPlan) {
   return { ok: true };
 }
 
-function campWrapSubAgentHook(rawAgentHook, sandboxPlan, activeProxyUrl) {
-  if (typeof rawAgentHook !== 'function') return undefined;
-  return async (stepArgs) => rawAgentHook({
-    ...stepArgs,
-    env: sandboxPlan.env,
-    sandbox: { mode: sandboxPlan.mode, egressMode: sandboxPlan.egressMode, proxyUrl: activeProxyUrl || null, policyPath: sandboxPlan.policyPath || null }
+function campMaybeSettleIntraLoopRatchet(ratchetCtx, stepArgs) {
+  if (!ratchetCtx || Number(stepArgs.round || 1) <= 1 || ratchetCtx.attemptRound > 1) return;
+  const touched = collectGitDiffStats(ratchetCtx.effectiveCwd).files.filter((f) => !ratchetCtx.baseSet.has(f));
+  evaluateAndApplyRatchetStep({
+    projectRoot: ratchetCtx.root, campaignId: ratchetCtx.campaignId, componentId: ratchetCtx.compId,
+    workCwd: ratchetCtx.effectiveCwd, ratchet: ratchetCtx.ratchet, round: stepArgs.round - 1,
+    touchedFiles: touched, subOut: { ok: false, handoff: stepArgs.handoff || '' }
   });
+}
+
+function campWrapSubAgentHook(rawAgentHook, sandboxPlan, activeProxyUrl, ratchetCtx = null) {
+  if (typeof rawAgentHook !== 'function') return undefined;
+  return async (stepArgs) => {
+    campMaybeSettleIntraLoopRatchet(ratchetCtx, stepArgs);
+    const ledger = ratchetCtx ? loadRejectedPatchesLedger(ratchetCtx.root, ratchetCtx.campaignId) : null;
+    const compEntries = ledger ? ledger.entries.filter((e) => e.componentId === ratchetCtx.compId) : [];
+    const mergedHandoff = [stepArgs.handoff || '', ratchetCtx?.attemptHandoff || '', formatRejectedPatchesHandoff(compEntries)].filter(Boolean).join('\n\n');
+    return rawAgentHook({
+      ...stepArgs,
+      round: ratchetCtx && ratchetCtx.attemptRound > 1 ? ratchetCtx.attemptRound : stepArgs.round,
+      handoff: mergedHandoff,
+      rejectedPatches: compEntries,
+      bestTreeSha: ratchetCtx?.ratchet?.bestTreeSha || null,
+      bestPassedGates: ratchetCtx?.ratchet?.bestPassedGates ?? 0,
+      env: sandboxPlan.env,
+      sandbox: { mode: sandboxPlan.mode, egressMode: sandboxPlan.egressMode, proxyUrl: activeProxyUrl || null, policyPath: sandboxPlan.policyPath || null }
+    });
+  };
+}
+
+function campResolveComponentRetryBudget(root, spec, comp, pack, rawAgentHook) {
+  if (typeof rawAgentHook !== 'function') return 1;
+  const hasInternalLoop = Array.isArray(pack?.links) && pack.links.some((lk) => Number(lk?.maxLoops) > 0);
+  const explicitRetries = comp?.maxSelfHealRounds ?? spec?.maxSelfHealRounds;
+  if (hasInternalLoop && explicitRetries === undefined) return 1;
+  const healRounds = Number(explicitRetries ?? crLoadAutopilotLimits(root).maxSelfHealRounds);
+  return 1 + (Number.isFinite(healRounds) && healRounds >= 0 ? Math.floor(healRounds) : 0);
+}
+
+function campBuildComponentTicket(comp, binding, effectiveCwd, sbPlan, activeProxyUrl, runIdForAttempt) {
+  return {
+    ticketId: runIdForAttempt, targetUri: `dg://sandbox/card/${encodeURIComponent(comp.id)}`,
+    headline: `组件「${comp.title}」(${binding.baseMacroName || binding.mode})`, worktreePath: effectiveCwd,
+    mandate: { allowedWriteScopes: Array.isArray(comp.scopePaths) ? comp.scopePaths : [] },
+    sandbox: { mode: sbPlan.mode, egressMode: sbPlan.egressMode, proxyUrl: activeProxyUrl || null }
+  };
+}
+
+function campIsHardStopOutcome(subOut) {
+  return Boolean(subOut.suspended || subOut.code === 'WRITE_SCOPE_VIOLATION' || subOut.code === 'DIRTY_WORKTREE_FAULT');
+}
+
+function campShouldStopComponentRetries(subOut, ratchet) {
+  if (subOut.ok || campIsHardStopOutcome(subOut)) return true;
+  return subOut.exitCode >= 2 && !ratchet.lastRollback;
+}
+
+function campFormatAttemptFailureHandoff(subOut) {
+  if (subOut.reason) return subOut.reason;
+  return (subOut.failedNodes || []).map((n) => `${n.title}: ${n.humanReason}`).join('；');
+}
+
+async function campRunComponentWithRatchet(ctx, comp, binding, effectiveCwd, subRunId, sbPlan, isResumingHere) {
+  const { root, campaignId, existing, spec, hooks, activeProxyUrl } = ctx;
+  const subHookMap = (hooks.componentHooks && hooks.componentHooks[comp.id]) || hooks;
+  const baselineFiles = collectGitDiffStats(effectiveCwd).files;
+  const baseSet = new Set(baselineFiles);
+  const ratchet = { bestTreeSha: captureGitWorkingTreeSha(effectiveCwd), bestPassedGates: Number(comp.baselinePassedGates ?? 0), rollbacks: 0, lastRollback: null };
+  const maxAttempts = isResumingHere ? 1 : campResolveComponentRetryBudget(root, spec, comp, binding.pack, subHookMap.runAgentStep);
+  let subOut = null, attemptHandoff = '';
+
+  const useCacheFirst = spec.useFingerprintCache !== false;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const ticket = campBuildComponentTicket(comp, binding, effectiveCwd, sbPlan, activeProxyUrl, attempt === 1 ? subRunId : `${subRunId}-r${attempt}`);
+    const ratchetCtx = { root, campaignId, compId: comp.id, effectiveCwd, baseSet, ratchet, attemptRound: attempt, attemptHandoff };
+    subOut = await executeDeterministicWorkflowRun(root, ticket, binding.pack, {
+      resumeRunId: isResumingHere ? existing.suspendedSubRunId : null, useWorktreeSandbox: false,
+      useFingerprintCache: useCacheFirst && attempt === 1, enforceDeps: spec.enforceDeps, baselineTouchedFiles: baselineFiles,
+      runAgentStep: campWrapSubAgentHook(subHookMap.runAgentStep, sbPlan, activeProxyUrl, ratchetCtx)
+    });
+    if (campIsHardStopOutcome(subOut)) break;
+    const touchedNow = collectGitDiffStats(effectiveCwd).files.filter((f) => !baseSet.has(f));
+    evaluateAndApplyRatchetStep({ projectRoot: root, campaignId, componentId: comp.id, workCwd: effectiveCwd, ratchet, round: attempt, touchedFiles: touchedNow, subOut });
+    if (campShouldStopComponentRetries(subOut, ratchet)) break;
+    attemptHandoff = campFormatAttemptFailureHandoff(subOut);
+  }
+  return { subOut: { ...subOut, ratchet }, ratchet };
 }
 
 async function runSingleCampaignComponent(ctx, comp) {
@@ -195,20 +279,8 @@ async function runSingleCampaignComponent(ctx, comp) {
     hub.emit({ type: 'jit_workflow_updated', nodeId: comp.id, binding });
   }
   hub.emit({ type: 'node_enter', nodeId: comp.id, title: comp.title, campaignId, sandbox: nodeExec.sandbox, osSandboxMode: sbPlan.mode, egressMode: sbPlan.egressMode });
-  const baselineFiles = collectGitDiffStats(effectiveCwd).files;
-  const ticket = {
-    ticketId: subRunId, targetUri: `dg://sandbox/card/${encodeURIComponent(comp.id)}`,
-    headline: `组件「${comp.title}」(${binding.baseMacroName || binding.mode})`, worktreePath: effectiveCwd,
-    mandate: { allowedWriteScopes: Array.isArray(comp.scopePaths) ? comp.scopePaths : [] },
-    sandbox: { mode: sbPlan.mode, egressMode: sbPlan.egressMode, proxyUrl: activeProxyUrl || null }
-  };
-  const subHookMap = (hooks.componentHooks && hooks.componentHooks[comp.id]) || hooks;
-  const subOut = await executeDeterministicWorkflowRun(root, ticket, binding.pack, {
-    resumeRunId: isResumingHere ? existing.suspendedSubRunId : null, useWorktreeSandbox: false,
-    useFingerprintCache: spec.useFingerprintCache !== false, enforceDeps: spec.enforceDeps,
-    baselineTouchedFiles: baselineFiles, runAgentStep: campWrapSubAgentHook(subHookMap.runAgentStep, sbPlan, activeProxyUrl)
-  });
-  return { binding, subOut, sandboxUsed: nodeExec.sandbox, osSandboxMode: sbPlan.mode, egressMode: sbPlan.egressMode, effectiveCwd };
+  const { subOut, ratchet } = await campRunComponentWithRatchet(ctx, comp, binding, effectiveCwd, subRunId, sbPlan, isResumingHere);
+  return { binding, subOut, ratchet, sandboxUsed: nodeExec.sandbox, osSandboxMode: sbPlan.mode, egressMode: sbPlan.egressMode, effectiveCwd };
 }
 
 function campResolveInitialInputs(root, spec, hooks, existing) {
@@ -316,7 +388,9 @@ function campRecordSettledComponent(st, comp, step) {
     runId: subOut.runId, ok: Boolean(subOut.ok), exitCode: subOut.exitCode,
     verdictState: subOut.verdictState || denialCls?.state || (subOut.ok ? 'pass' : 'fail'),
     reasonCode: subOut.reasonCode || denialCls?.reasonCode || null,
-    code: subOut.code || null, reason: rawDiag || null
+    code: subOut.code || null, reason: rawDiag || null,
+    bestTreeSha: step.ratchet?.bestTreeSha || null, bestPassedGates: step.ratchet?.bestPassedGates ?? 0,
+    ratchetRollbacks: step.ratchet?.rollbacks || 0
   });
 }
 

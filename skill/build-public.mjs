@@ -103,6 +103,7 @@ export const PUBLIC_PAYLOAD = [
   ['tests/canvas-batch1-product-flow.test.mjs', 'Canvas-Batch 1：三级产品价值流硬封顶校验、防套娃重名、XState 唯一入口与 role=infra 底座契约分流单测'],
   ['tests/canvas-batch2-mechanical-progress.test.mjs', 'Canvas-Batch 2：五阶纯机械进度阶梯、保分母向下取整汇总、封签失效降级与四端一致性单测'],
   ['tests/canvas-batch3-reflexion-product-atlas.test.mjs', 'Canvas-Batch 3：Murphy 四态软件反射对账、三级产品流优先装配、底座托盘隔离与跨层重名根治单测'],
+  ['tests/canvas-batch4-layout-viewport-cards.test.mjs', 'Canvas-Batch 4：主干拉直排版、机械进度同构统计、每平面视口记忆、幽灵上下游锚点与底座托盘单测'],
   ['tests/preset-real-tools-e2e.mjs', '云端缓存真实外部工具链与 PostgreSQL 16 端到端演练运行器'],
   ['skill/assert.mjs', '基础断言库'],
   ['skill/fs-walk.mjs', '文件遍历库'],

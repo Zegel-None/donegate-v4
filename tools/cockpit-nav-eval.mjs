@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// 驾驶舱导航评测基准（gate-tooling, L6）：基于 Git 提交历史与手写隐藏依赖题对比 grep / fts / locate 的召回率、MRR、token 与耗时。
-// 用法：node tools/cockpit-nav-eval.mjs [--k 10] [--json] [--out <file>] [--only grep,fts,locate]
+// 驾驶舱导航评测基准（gate-tooling, L6）：基于 Git 提交历史、手写隐藏依赖题与多语言 AST 符号集合召回评测 grep / fts / locate。
+// 用法：node tools/cockpit-nav-eval.mjs [--k 10] [--json] [--out <file>] [--only grep,fts,locate] [--symbol-cases <file>]
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { dirname, join, relative, resolve, sep } from 'node:path';
@@ -214,6 +214,104 @@ export function scoreRun(results, gold) {
   return { count: n, recallAt1: r1 / n, recallAt5: r5 / n, recallAt10: r10 / n, mrr: mrrSum / n, avgTokens: tokSum / n, avgMs: msSum / n };
 }
 
+function cneNormalizeSymbolKey(entry) {
+  if (entry && typeof entry === 'object') {
+    const file = String(entry.file || entry.filePath || '').replace(/\\/g, '/').replace(/^\.\//, '').trim();
+    const sym = String(entry.symbol || entry.qualifiedName || entry.name || '').trim();
+    return file && sym ? `${file}::${sym}` : (sym || file);
+  }
+  const raw = String(entry || '').replace(/\\/g, '/').replace(/^\.\//, '').trim();
+  if (!raw) return '';
+  const sepIdx = raw.includes('::') ? raw.indexOf('::') : raw.indexOf('#');
+  if (sepIdx > 0) {
+    const sepLen = raw[sepIdx] === ':' ? 2 : 1;
+    return `${raw.slice(0, sepIdx).trim()}::${raw.slice(sepIdx + sepLen).trim()}`;
+  }
+  return raw;
+}
+
+function cneDedupeTopSymbols(list, k) {
+  const limit = Math.max(0, Number.isFinite(Number(k)) ? Math.trunc(Number(k)) : 10);
+  const out = [];
+  const seen = new Set();
+  for (const item of Array.isArray(list) ? list : []) {
+    if (out.length >= limit) break;
+    const norm = cneNormalizeSymbolKey(item);
+    if (!norm || seen.has(norm)) continue;
+    seen.add(norm);
+    out.push(norm);
+  }
+  return out;
+}
+
+export function computeSymbolRecallAtK(predictedSymbols, goldSymbols, k = 10) {
+  const goldSet = new Set((Array.isArray(goldSymbols) ? goldSymbols : []).map(cneNormalizeSymbolKey).filter(Boolean));
+  if (goldSet.size === 0) return 0;
+  const topK = cneDedupeTopSymbols(predictedSymbols, k);
+  let hits = 0;
+  for (const pred of topK) {
+    const bare = pred.includes('::') ? pred.split('::')[1] : pred;
+    if (goldSet.has(pred) || goldSet.has(bare)) hits++;
+  }
+  return Math.min(1, hits / goldSet.size);
+}
+
+function cneInferSymbolLang(item) {
+  const explicit = String(item?.language || item?.lang || '').trim().toLowerCase();
+  if (explicit === 'py') return 'python';
+  if (explicit) return explicit;
+  const sample = cneNormalizeSymbolKey((item?.goldSymbols || item?.gold || [])[0] || '');
+  if (/\.py(?:::|$)/i.test(sample)) return 'python';
+  if (/\.tsx?(?:::|$)/i.test(sample)) return 'ts';
+  return 'js';
+}
+
+function cneSummarizeSymbolGroup(rows, k) {
+  const n = rows.length;
+  if (n === 0) return { count: 0, symbolRecallAt1: 0, symbolRecallAt5: 0, symbolRecallAtK: 0, symbolPrecisionAtK: 0, symbolF1AtK: 0 };
+  const sum = rows.reduce((acc, r) => ({
+    r1: acc.r1 + r.r1, r5: acc.r5 + r.r5, rk: acc.rk + r.rk, pk: acc.pk + r.pk, f1: acc.f1 + r.f1
+  }), { r1: 0, r5: 0, rk: 0, pk: 0, f1: 0 });
+  return {
+    count: n, k,
+    symbolRecallAt1: sum.r1 / n,
+    symbolRecallAt5: sum.r5 / n,
+    symbolRecallAtK: sum.rk / n,
+    symbolPrecisionAtK: sum.pk / n,
+    symbolF1AtK: sum.f1 / n
+  };
+}
+
+export function evaluateSymbolNavCases(cases, opts = {}) {
+  const k = Math.max(1, Number(opts.k) || 10);
+  const list = Array.isArray(cases) ? cases : [];
+  const scoredRows = list.map((item) => {
+    const goldRaw = item?.goldSymbols || item?.gold || [];
+    const predRaw = typeof opts.retriever === 'function' ? opts.retriever(item, k) : (item?.predictedSymbols || item?.predicted || []);
+    const goldCount = new Set(goldRaw.map(cneNormalizeSymbolKey).filter(Boolean)).size;
+    const topK = cneDedupeTopSymbols(predRaw, k);
+    const rk = computeSymbolRecallAtK(predRaw, goldRaw, k);
+    const hits = rk * goldCount;
+    const pk = topK.length > 0 ? Math.min(1, hits / topK.length) : 0;
+    const f1 = (rk + pk) > 0 ? (2 * rk * pk) / (rk + pk) : 0;
+    return {
+      id: item?.id || item?.query || '',
+      language: cneInferSymbolLang(item),
+      r1: computeSymbolRecallAtK(predRaw, goldRaw, 1),
+      r5: computeSymbolRecallAtK(predRaw, goldRaw, 5),
+      rk, pk, f1
+    };
+  });
+  const byLanguage = {};
+  for (const row of scoredRows) {
+    if (!byLanguage[row.language]) byLanguage[row.language] = [];
+    byLanguage[row.language].push(row);
+  }
+  const languageBreakdown = {};
+  for (const [lang, grp] of Object.entries(byLanguage)) languageBreakdown[lang] = cneSummarizeSymbolGroup(grp, k);
+  return { ...cneSummarizeSymbolGroup(scoredRows, k), byLanguage: languageBreakdown, cases: scoredRows };
+}
+
 const CNE_RETRIEVERS = { grep: retrieveGrep, fts: retrieveFts, locate: retrieveLocate };
 
 function cneEvalDataset(root, items, fn, k) {
@@ -227,12 +325,13 @@ function cneEvalDataset(root, items, fn, k) {
 }
 
 function cneParseCliArgs(argv) {
-  const opts = { k: 10, json: false, out: null, only: ['grep', 'fts', 'locate'], root: process.cwd() };
+  const opts = { k: 10, json: false, out: null, symbolCases: null, only: ['grep', 'fts', 'locate'], root: process.cwd() };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--json') opts.json = true;
     else if (a === '--k' && argv[i + 1]) opts.k = Math.max(1, Number(argv[++i]) || 10);
     else if (a === '--out' && argv[i + 1]) opts.out = argv[++i];
+    else if (a === '--symbol-cases' && argv[i + 1]) opts.symbolCases = argv[++i];
     else if (a === '--root' && argv[i + 1]) opts.root = resolve(argv[++i]);
     else if (a === '--only' && argv[i + 1]) opts.only = argv[++i].split(',').map((s) => s.trim()).filter((s) => Object.hasOwn(CNE_RETRIEVERS, s));
   }
@@ -280,6 +379,11 @@ export function runNavEval(root, { k = 10, only = ['grep', 'fts', 'locate'], sav
 
 function main() {
   const opts = cneParseCliArgs(process.argv.slice(2));
+  if (opts.symbolCases) {
+    const rawCases = JSON.parse(readFileSync(resolve(opts.root, opts.symbolCases), 'utf8'));
+    console.log(JSON.stringify(evaluateSymbolNavCases(rawCases, { k: opts.k }), null, 2));
+    process.exit(0);
+  }
   const report = runNavEval(opts.root, { k: opts.k, only: opts.only, saveDataset: true });
   if (report.error === 'no-cbm') {
     console.error('缺少 CBM 图谱索引，无法运行导航评测。');

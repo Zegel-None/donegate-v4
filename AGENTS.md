@@ -44,7 +44,7 @@ node runner/donegate.mjs zoom <文件[:起-止]|符号名> --source
 ## 2. 四维工程预算与合入前总门禁（退出码全 `0`）
 
 - **四维预算（`thresholds.json`）**：`tests/**`、`*-fixtures.mjs` 与 `.json/.md` 免计生产代码配额；单次提交净增生产代码 `<= 250` 绿灯 / `<= 450` 硬顶（原始 `900`）；生产文件 `<= 6`、代码总文件 `<= 10`；`runner/core/` 子模块 `<= 350` 行、具体适配器 `<= 90` 行委托 `_shared.mjs`；单函数认知复杂度 `<= 15` 绿灯 / `> 25` 硬拦；根 `AGENTS.md` `<= 130 行 / <= 8 KB`；禁 `.skip/.only/.todo`、禁 `TODO/FIXME`、禁空 `catch {}`。
-- **外部工具与共享池**：用 `node skill/new-adapter.mjs <tool> --archetype <形态> --card-json` 生成适配器与卡片；外部运行时统一装入 `workflows/.deps/_shared/`，禁入 Git。
+- **开源项目即插即用与工作流组装（先读内置技能 `donegate-forge/SKILL.md`）**：给项目适配开源工具时默认跑 `node skill/new-adapter.mjs <tool> --archetype <形态> --local-plugin --root .` 生成 `workflows/bricks/<tool>/` 自包含插件（`ctx.readSlotFiles` 接上游连线产物、`observables[].assert` 声明红绿判据，免改内核），跑过 `verify-plugin.mjs` 后在 `.workflow.json` 用 `tpl-adp-<tool>` 串联；外部运行时统一装入 `workflows/.deps/_shared/`，禁入 Git。
 
 ```bash
 node skill/check-doc-budgets.mjs --red-self-test

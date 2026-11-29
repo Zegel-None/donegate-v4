@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "sealedAt": "2026-11-28T23:58:02.358Z",
+  "sealedAt": "2026-11-29T02:02:42.143Z",
   "escapeGatePass": true,
   "contracts": [
     {
@@ -16,7 +16,7 @@
     {
       "id": "atlas-workbench",
       "role": "product",
-      "scopeFingerprint": "b4f9fb18ae4d6627a2aaa05f74c7c5b6434bd0b37daf0c6700d9c45405facea0",
+      "scopeFingerprint": "878cc6b086238d546b9344fe8ebb9eb5a9f287a2831d486bbd2cbbdb38c9d88d",
       "fileCount": 23,
       "criteriaFingerprint": "9a2c0a3b023214797d3b55e6412b03e3e83d2793873e145530b987b7b4718f80",
       "verified": true,
@@ -56,7 +56,7 @@
     {
       "id": "gate-tooling",
       "role": "product",
-      "scopeFingerprint": "3036439a01d013037ba967d89c62b67bd9e816f78fee9990b498ad1f9624537c",
+      "scopeFingerprint": "c3c50d784fbf60e3bf1a3ee2e8f0c7c86a30ae64bca0f2342ff734994366ce63",
       "fileCount": 28,
       "criteriaFingerprint": "0f0fe812562ffd033bdfc0e8cf60fa653da5e9b29ab41f8ac25d25c32511921a",
       "verified": true,
@@ -66,7 +66,7 @@
     {
       "id": "governance-autopilot",
       "role": "product",
-      "scopeFingerprint": "6016ff6780fd1e0260cab23fc8da54c35d2f04044debb4f5d08c7478e33adb3e",
+      "scopeFingerprint": "7ca009542545573db5e7803dbec0cc3c43cc812bad77a084a887e875023ed514",
       "fileCount": 20,
       "criteriaFingerprint": "ff29bb56029acca0de20fe1c46a75c269b1652b300147bffab28a48ff19f4bac",
       "verified": true,
@@ -76,7 +76,7 @@
     {
       "id": "masonry-adapters",
       "role": "product",
-      "scopeFingerprint": "f7a04f13d5628a0b28f6b5e10d4215c40ce3f213a9cd33095a31a50b6a9d998c",
+      "scopeFingerprint": "b575893f4e4c8d5816cef0d424d78230e3504bcce5dc54f9f379996207c927e0",
       "fileCount": 35,
       "criteriaFingerprint": "524bc211cdd0a47701501e5c4864fbcbb5820e9380b8452ad0f5ab158e49baf6",
       "verified": true,
@@ -106,8 +106,8 @@
     {
       "id": "shared-primitives",
       "role": "infra",
-      "scopeFingerprint": "8aef79f30b18b41f05ff6fe625f5ead7ee7c17bdfff77f84f4cb204412865516",
-      "fileCount": 30,
+      "scopeFingerprint": "9f242317779a12cfbf0e42b3cdac535a58ea74b9e04f35babc00039c40276883",
+      "fileCount": 31,
       "criteriaFingerprint": "d7b72de7eedd18df79d67a6c38d10261480c1decea4d4cd5033b445babe77668",
       "verified": true,
       "hardened": true,

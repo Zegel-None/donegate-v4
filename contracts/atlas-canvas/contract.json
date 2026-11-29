@@ -12,6 +12,7 @@
     "runner/atlas/wb-render-cards.mjs",
     "runner/atlas/wb-render-wires.mjs",
     "runner/atlas/wb-subagent.mjs",
+    "runner/atlas/wb-snap-rulers.mjs",
     "runner/atlas/wb-menus-viewport.mjs",
     "runner/atlas/wb-viewport-ops.mjs",
     "runner/atlas/wb-events-wheel-drop.mjs",
@@ -28,12 +29,12 @@
     {
       "id": "atlas-c4-human-layer-truth",
       "kind": "command",
-      "command": "npx vitest run tests/stage45-c4-human-layer-truth.test.mjs tests/canvas-batch4-layout-viewport-cards.test.mjs tests/canvas-batch6-story-impact-viewports.test.mjs",
+      "command": "npx vitest run tests/visio-snap.test.mjs tests/stage45-c4-human-layer-truth.test.mjs tests/canvas-batch4-layout-viewport-cards.test.mjs tests/canvas-batch6-story-impact-viewports.test.mjs",
       "expect": {
         "exitCode": 0
       },
       "required": true,
-      "claim": "C4 三级语义产品地图禁手拖与禁原地展开、伪 Visio 模块物理退役、缩放 LOD、L3 菱形决策框、Murphy 四态反射连线与点选批注模式全部真机通过",
+      "claim": "Visual Studio 智能对齐/等距标尺、C4 三级语义产品地图（缩放 LOD、L3 菱形决策框、Murphy 四态反射连线）全部真机通过且已移除悬浮发消息窗",
       "observable": "退出码 0，stage45 + canvas-batch4 + canvas-batch6 全部无头 Chromium 用例通过且零 pageerror",
       "scope": "覆盖 C4 产品流视图、工作流画布与点选批注交互",
       "inputClasses": [
@@ -60,8 +61,8 @@
         "by": "业主",
         "at": "2026-11-29"
       },
-      "frozenAt": "2026-11-29T04:10:19.312Z",
-      "frozenHash": "bac1d5eb770f01d4af4bead3e4ed52143834d5893a37646086a40e7bc7380579",
+      "frozenAt": "2026-11-29T08:48:08.291Z",
+      "frozenHash": "0778a67b99554e44961f05670c49d8fa05e90e612e1a81224ba997bae37a2bdf",
       "signedBy": "业主"
     }
   ]

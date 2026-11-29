@@ -79,6 +79,7 @@
             "f05-s2-k2"
           ],
           "anchors": [
+            "runner/atlas/wb-xray-drawer.mjs:buildWbXrayDrawerScript",
             "runner/atlas/wb-jit-workflow.mjs:renderJitWorkflowModal"
           ]
         },
@@ -88,7 +89,8 @@
           "kind": "step",
           "next": [],
           "anchors": [
-            "runner/atlas/wb-dsh-bridge.mjs:emitDshQuote"
+            "runner/atlas/wb-dsh-bridge.mjs:emitDshQuote",
+            "runner/atlas/wb-story-player.mjs:buildWbStoryPlayerScript"
           ]
         }
       ]

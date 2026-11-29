@@ -70,7 +70,6 @@
       "id": "batch-3",
       "title": "Web 真机多模态验收真接线、遮挡弹窗清障、双态截图对比与旧快照覆写",
       "contracts": [
-        "uiboard-studio",
         "shared-primitives",
         "governance-autopilot"
       ],
@@ -82,10 +81,9 @@
       ],
       "targetFiles": [
         "runner/shared/hook-output-spiller.mjs",
-        "runner/dsh/uiboard/ui-live-evaluator.mjs",
-        "runner/dsh/uiboard/ui-live-evaluator/cdp-probe.mjs",
-        "runner/dsh/uiboard/ui-aesthetics.mjs",
-        "runner/dsh/uiboard/ui-board-engine.mjs"
+        "runner/dsh/autopilot/ui-live-evaluator.mjs",
+        "runner/dsh/autopilot/ui-live-evaluator/cdp-probe.mjs",
+        "runner/dsh/autopilot/ui-live-evaluator/rubric-metrics.mjs"
       ]
     },
     {

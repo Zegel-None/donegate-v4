@@ -9,7 +9,9 @@
   "source": "业主原话：当我们在开发一个新项目的时候，完结门会提前按照我刚刚给你的要求，把一个产品的图先画出来，然后再去写代码。所以说，图的开发进度百分比必须是机械式的，必须真实反映开发进度。",
   "successCriterion": "面向 DeepSeek-V4.1-Flash-1017 基准持续提升 Web Coding 一次成功率与跨会话防漂移、防失忆、防腐化使用体验，不做现有能力删减。",
   "contracts": [
-    "uiboard-studio"
+    "verdict-core",
+    "gate-tooling",
+    "governance-autopilot"
   ],
   "subflows": [
     {
@@ -36,7 +38,7 @@
             "f01-s1-k2"
           ],
           "anchors": [
-            "runner/dsh/uiboard/ui-board-engine.mjs:addUiBoardRequirement"
+            "runner/core/init-discover.mjs:discoverExistingRepoStarterContracts"
           ]
         },
         {
@@ -47,7 +49,8 @@
             "f01-s1-k3"
           ],
           "anchors": [
-            "runner/dsh/uiboard/ui-board-engine.mjs:conveyUiBoardRequirementsToKanban"
+            "runner/core/cmd-lifecycle.mjs:cmdContractFreeze",
+            "runner/shared/product-flow-schema.mjs:validateProductFlowGraph"
           ]
         },
         {
@@ -63,7 +66,7 @@
     },
     {
       "id": "f01-s2-ui-prototype-eval",
-      "title": "界面原型预演与双视口体检",
+      "title": "前端多模态活体预检与双视口体检",
       "initialStepId": "f01-s2-k1",
       "workflowSlot": "dg-deep-verify",
       "ioExample": {
@@ -81,13 +84,13 @@
       "steps": [
         {
           "id": "f01-s2-k1",
-          "title": "装配美学方案与交互原型",
+          "title": "执行无头浏览器活体与弹窗清障探针",
           "kind": "step",
           "next": [
             "f01-s2-k2"
           ],
           "anchors": [
-            "runner/dsh/uiboard/ui-board-engine.mjs:renderPrototypeHtml"
+            "runner/dsh/autopilot/ui-live-evaluator.mjs:runUiLiveEvaluation"
           ]
         },
         {
@@ -96,7 +99,7 @@
           "kind": "guard",
           "next": [],
           "anchors": [
-            "runner/dsh/uiboard/ui-board-engine.mjs:evaluateDualViewportOverflow"
+            "runner/dsh/autopilot/ui-live-evaluator/rubric-metrics.mjs:evaluateDualViewportOverflow"
           ]
         }
       ]

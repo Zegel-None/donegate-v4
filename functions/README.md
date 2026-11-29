@@ -9,13 +9,13 @@
    - **L2 特性交互子流**（`subflows[]`）：每个非空复合子流必须显式声明 `initialStepId` 唯一入口、可选 `workflowSlot`（挂载开源工具工作流装备胶囊）与 `ioExample`（真实输入输出载荷样例），且标题严禁与父级重名。
    - **L3 状态与门禁决策逻辑**（`steps[]`）：仅允许 `step | store | guard` 三种语义节点；严禁在 L3 下继续嵌套第 4 层子图（第 4 层代码与 ADR 细节统一由画布右侧 L4 五合一透视抽屉承载）。
 2. **底座支撑契约免孤儿分流（`role: "infra"`）**：
-   - 全仓共 **13** 个活跃交付契约：其中 **11** 个产品功能契约挂载于下方 6 个 L1 产品阶段，**2** 个跨全局纯技术底座契约（`shared-primitives`、`shared-deps-pool`）显式标记 `"role": "infra"`，归入画布底部「底座支撑仓（Infra Tray）」，全仓孤儿契约 **0** 条、孤儿功能 **0** 条。
+   - 全仓共 **12** 个活跃交付契约：其中 **10** 个产品功能契约挂载于下方 6 个 L1 产品阶段，**2** 个跨全局纯技术底座契约（`shared-primitives`、`shared-deps-pool`）显式标记 `"role": "infra"`，归入画布底部「底座支撑仓（Infra Tray）」，全仓孤儿契约 **0** 条、孤儿功能 **0** 条。
 
 ## 二、完结门自举 6 大 L1 产品价值阶段映射表
 
-| 阶段序号 | 功能文件 ID | L1 产品阶段标题 | 绑定产品契约（共 11 个） | 内含 L2 子流数 |
+| 阶段序号 | 功能文件 ID | L1 产品阶段标题 | 绑定产品契约（共 10 个） | 内含 L2 子流数 |
 | :---: | :--- | :--- | :--- | :---: |
-| 1 | `f01-product-blueprint` | 立项与产品蓝图定界 | `uiboard-studio` | 2 |
+| 1 | `f01-product-blueprint` | 立项与产品蓝图定界 | `verdict-core`、`gate-tooling`、`governance-autopilot` | 2 |
 | 2 | `f02-brick-forge-and-adapters` | 开源工具去壳与插件装配 | `masonry-adapters`、`brick-observations` | 2 |
 | 3 | `f03-autopilot-and-cockpit` | 变焦驾驶舱与受控派工编排 | `donegate-cli`、`governance-autopilot`、`dsh-host-plugin` | 3 |
 | 4 | `f04-verdict-and-gates` | 无头判定核与全仓防伪门禁 | `verdict-core`、`gate-tooling` | 2 |

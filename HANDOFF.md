@@ -30,7 +30,7 @@ Upstream: GitHub 双仓唯一同步主线（私有母仓 `Zegel-None/donegate-v4
 | 项 | 数值 |
 |---|---|
 | 技能目录 | 3 个（`donegate`、`donegate-judge`、`donegate-forge`） |
-| 本仓契约 | 13 个、共 34 条判据（11 个产品功能契约挂载于 `functions/f01..f06.json` + 2 个 `role: "infra"` 底座契约，孤儿契约 0 条） |
+| 本仓契约 | 12 个、共 34 条判据（10 个产品功能契约挂载于 `functions/f01..f06.json` + 2 个 `role: "infra"` 底座契约，孤儿契约 0 条） |
 | 外部工具 | 33 块（硬底线判据接线 7 块 + 预置工作流与默认治理流按需激活、advisory 26 块） |
 | 提交前自检 | **30 项**（`node skill/check-escapes.mjs --self-check --project .` 全绿 + 全仓 Vitest 全绿） |
 

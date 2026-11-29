@@ -38,7 +38,8 @@
             "f02-s1-k2"
           ],
           "anchors": [
-            "skill/new-adapter.mjs:renderAdapterScaffold"
+            "skill/new-adapter.mjs:renderAdapterScaffold",
+            "runner/dsh/host/forge-routes.mjs:scaffoldForgePlugin"
           ]
         },
         {

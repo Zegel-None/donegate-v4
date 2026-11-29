@@ -25,8 +25,6 @@
     "runner/atlas/wb-story-player.mjs",
     "runner/atlas/wb-governance-panel.mjs",
     "runner/atlas/wb-forge-panel.mjs",
-    "runner/atlas/wb-review-annotator.mjs",
-    "runner/atlas/wb-uiboard.mjs",
     "runner/atlas-fixtures.mjs"
   ],
   "owner": "业主",
@@ -35,7 +33,6 @@
     "shared-primitives",
     "verdict-core",
     "shared-deps-pool",
-    "uiboard-studio",
     "governance-autopilot",
     "atlas-canvas"
   ],
@@ -77,8 +74,8 @@
         "by": "业主",
         "at": "2026-11-29"
       },
-      "frozenAt": "2026-11-29T04:10:19.891Z",
-      "frozenHash": "39bfb1c304a39ffc6613507f42d43114c9f51ab96ed1237313e55e9a72ac0da8",
+      "frozenAt": "2026-11-29T08:48:08.864Z",
+      "frozenHash": "4ac7dc539526a4174c50ab5ee01813a3aac48fadb0d053280d76da21feec59c7",
       "signedBy": "业主"
     },
     {
@@ -110,8 +107,8 @@
         "by": "业主",
         "at": "2026-11-29"
       },
-      "frozenAt": "2026-11-29T04:10:19.891Z",
-      "frozenHash": "479d8123bd402b45d00ca2760c51f2a69669ea912e24fabd77da6f44636ffee5",
+      "frozenAt": "2026-11-29T08:48:08.864Z",
+      "frozenHash": "8964db4531bfbdcc03c46afc04c47c3effeaf0be3cc704036a2f0cef3c7937ff",
       "signedBy": "业主"
     },
     {
@@ -149,8 +146,8 @@
         "by": "业主",
         "at": "2026-11-29"
       },
-      "frozenAt": "2026-11-29T04:10:19.891Z",
-      "frozenHash": "60c185d6fa6fa9ef206b9bdcaceeb088aba38e94a14833d7f0c04b6d935c8903",
+      "frozenAt": "2026-11-29T08:48:08.864Z",
+      "frozenHash": "737f3cc79eb9924337e87004c75dfce2af78cdff1ce39baff5b876cc8f17895b",
       "signedBy": "业主"
     }
   ]

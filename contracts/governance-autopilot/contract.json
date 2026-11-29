@@ -10,8 +10,7 @@
   "dependsOn": [
     "shared-primitives",
     "verdict-core",
-    "shared-deps-pool",
-    "uiboard-studio"
+    "shared-deps-pool"
   ],
   "skipReason": "L3 编排与挂机引擎独立子域，支持离线单测与工作树沙箱验真",
   "obligations": [
@@ -44,6 +43,38 @@
       },
       "teeth": {
         "at": "2026-11-27",
+        "tier": "A",
+        "result": "killed"
+      }
+    },
+    {
+      "id": "autopilot-ui-live-eval",
+      "kind": "command",
+      "command": "npx vitest run tests/stage10-ui-live-eval.test.mjs tests/stage34-batch3-web-live-multimodal-and-spiller.test.mjs",
+      "expect": {
+        "exitCode": 0
+      },
+      "required": true,
+      "claim": "无头浏览器真机多模态评估器（弹窗清障、本机回环防护、双视口溢出与 WCAG 对比度 Rubric）全部通过",
+      "observable": "退出码 0，stage10 与 stage34 真机活体探针与多模态防注入单测全绿",
+      "scope": "覆盖 dv-ui-live 内置真机多模态验收门禁与双视口/对比度纯度量原语",
+      "inputClasses": [
+        "正常",
+        "边界",
+        "异常"
+      ],
+      "spansContracts": [
+        "governance-autopilot",
+        "shared-primitives"
+      ],
+      "servesSuccessCriterion": "面向 DeepSeek-V4.1-Flash-1017 基准持续提升 Web Coding 一次成功率与跨会话防漂移、防失忆、防腐化使用体验，不做现有能力删减。",
+      "breakPatch": {
+        "file": "runner/dsh/autopilot/ui-live-evaluator.mjs",
+        "from": "export async function runUiLiveEvaluation(",
+        "to": "export async function runUiLiveEvaluation_broken("
+      },
+      "teeth": {
+        "at": "2026-11-28",
         "tier": "A",
         "result": "killed"
       }

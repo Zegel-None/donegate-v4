@@ -131,9 +131,9 @@
   {
     "query": "自动打开预览页面逐个点一遍按钮看看哪些点了没反应或者控制台抛异常",
     "gold": [
-      "runner/dsh/uiboard/ui-live-evaluator.mjs",
-      "runner/dsh/host/ui-board-routes.mjs"
+      "runner/dsh/autopilot/ui-live-evaluator.mjs",
+      "runner/dsh/autopilot/ui-live-evaluator/cdp-probe.mjs"
     ],
-    "note": "ui-board-routes.mjs 经 CALLS 调用 ui-live-evaluator.mjs 运行 Playwright 探查死按钮与控制台报错；查询避开 Playwright/uiboard/死按钮/console。"
+    "note": "ui-live-evaluator.mjs 与 cdp-probe.mjs 运行无头浏览器探查死按钮与控制台报错；查询避开 Playwright/死按钮/console。"
   }
 ]

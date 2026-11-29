@@ -10,12 +10,10 @@ import {
   auditHtmlAntiAiSlop,
   computeContrastRatio,
   evaluateUiAestheticsRubric
-} from '../runner/dsh/uiboard/ui-aesthetics.mjs';
-import {
+,
   UI_DUAL_VIEWPORTS,
-  evaluateDualViewportOverflow,
-  runUiAgentSelfPlayCheck
-} from '../runner/dsh/uiboard/ui-board-engine.mjs';
+  evaluateDualViewportOverflow
+} from '../runner/dsh/autopilot/ui-live-evaluator/rubric-metrics.mjs';
 import {
   FORGED_DEEPSEEK_IMAGE_TOKEN,
   FORGED_VISION_TOKEN_REPLACEMENT,
@@ -27,7 +25,7 @@ import {
   uleDismissBlockingModals,
   uleFillControlWithTypeFallback,
   uleProbeDeadButtons
-} from '../runner/dsh/uiboard/ui-live-evaluator.mjs';
+} from '../runner/dsh/autopilot/ui-live-evaluator.mjs';
 import {
   SNAPSHOT_SUPERSEDED_PLACEHOLDER,
   maybeSpillHookOutput,
@@ -369,7 +367,7 @@ describe('Stage 34 Batch 3: Web live multimodal evaluation, modal clearer, CDP d
     expect(rejected.ok).toBe(false);
     expect(rejected.blocked).toBe(true);
 
-    const cliScript = resolve(REPO_ROOT, 'runner/dsh/uiboard/ui-live-evaluator.mjs');
+    const cliScript = resolve(REPO_ROOT, 'runner/dsh/autopilot/ui-live-evaluator.mjs');
     const cliRun = spawnSync(process.execPath, [cliScript, '--root', '/workspace/repo'], { encoding: 'utf8', windowsHide: true });
     expect(cliRun.status).toBe(0);
     const cliJson = JSON.parse(cliRun.stdout);
@@ -444,12 +442,12 @@ describe('Stage 34 Batch 3: Web live multimodal evaluation, modal clearer, CDP d
     expect(rubricFail.pass).toBe(false);
     expect(rubricFail.warnings.length).toBeGreaterThanOrEqual(2);
 
-    const projDir = createTempWorkspace('dg-selfplay-vp-');
-    const selfPlayFail = await runUiAgentSelfPlayCheck(projDir, {
-      viewportMetrics: { mobile: { viewportWidth: 390, scrollWidth: 520 } }
+    const selfPlayFail = evaluateDualViewportOverflow({
+      desktop: { viewportWidth: 1280, scrollWidth: 1280 },
+      mobile: { viewportWidth: 390, scrollWidth: 520 }
     });
     expect(selfPlayFail.ok).toBe(false);
-    expect(selfPlayFail.viewportOverflow.mobile.overflowed).toBe(true);
+    expect(selfPlayFail.mobile.overflowed).toBe(true);
   });
 
   it('⑥ 旧快照单行覆写 supersedeStaleSnapshots、超长 JSON 整块安全摘要与 retrieveSpilledLineRange 按 1-indexed 行号取回', () => {
@@ -493,7 +491,7 @@ describe('Stage 34 Batch 3: Web live multimodal evaluation, modal clearer, CDP d
 
     const hugeJsonObj = {
       status: 'fail',
-      nodeId: 'uiboard-studio',
+      nodeId: 'governance-autopilot',
       diagnostics: Array.from({ length: 30 }, (_, i) => `item-${i}-${'x'.repeat(24)}`),
       metrics: { desktop: 1280, mobile: 390 },
       extraKey1: 1, extraKey2: 2, extraKey3: 3, extraKey4: 4, extraKey5: 5, extraKey6: 6
@@ -514,7 +512,7 @@ describe('Stage 34 Batch 3: Web live multimodal evaluation, modal clearer, CDP d
     expect(spilledJson.spilled).toBe(true);
     expect(spilledJson.output).toContain(`[json: ${rawJsonStr.length} chars, keys:`);
     expect(spilledJson.output).not.toContain('...[已截断中间输出');
-    expect(JSON.parse(readFileSync(spilledJson.logAbsPath, 'utf8')).nodeId).toBe('uiboard-studio');
+    expect(JSON.parse(readFileSync(spilledJson.logAbsPath, 'utf8')).nodeId).toBe('governance-autopilot');
 
     const multiLinePath = join(wsRoot, '.donegate', 'tmp', 'hook-outputs', 'lines.log');
     writeFileSync(multiLinePath, ['L1-alpha', 'L2-beta', 'L3-gamma', 'L4-delta', 'L5-epsilon', 'L6-zeta'].join('\n'), 'utf8');

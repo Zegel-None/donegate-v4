@@ -1,14 +1,14 @@
 {
   "schemaVersion": "1.0",
-  "sealedAt": "2026-11-29T07:23:09.033Z",
+  "sealedAt": "2026-11-29T11:57:55.133Z",
   "escapeGatePass": true,
   "contracts": [
     {
       "id": "atlas-canvas",
       "role": "product",
-      "scopeFingerprint": "7a1f5e107dd9bd1c718fb102876c8878c414b33a509c0844e08031785bb8a9ce",
-      "fileCount": 16,
-      "criteriaFingerprint": "4cf7ae3b34703fb60ff001ceaafaf98f91ac5de7a3edf27b16e564ed8d603ae3",
+      "scopeFingerprint": "70155e01854ba765d86b97d1a70e8c16eba58392703f5407663e6bcf4130bb7f",
+      "fileCount": 17,
+      "criteriaFingerprint": "ad0937d40627fab2b519e3aad37b5cbb16fa19e052400b7752d42454db2a1590",
       "verified": true,
       "hardened": true,
       "sealed": true
@@ -16,9 +16,9 @@
     {
       "id": "atlas-workbench",
       "role": "product",
-      "scopeFingerprint": "e8202ada90c27b00fbe6557fb72b1f9c73f92cb99d20ba0628bab7495d18586e",
-      "fileCount": 25,
-      "criteriaFingerprint": "876ff893fd48e06b1f5750021526b94fdfe9bcac45ff98bffa32a36c610dc2a9",
+      "scopeFingerprint": "7bf3ca7cb97d9373b10398def7c384df4df1a73c2f847cc6505a3471e50b9799",
+      "fileCount": 23,
+      "criteriaFingerprint": "ea8f45ba212d0326749ecea69805c9327cddd5899dc33e838e6a6d37f4a4924c",
       "verified": true,
       "hardened": true,
       "sealed": true
@@ -36,7 +36,7 @@
     {
       "id": "donegate-cli",
       "role": "product",
-      "scopeFingerprint": "ed64d9c4f3416d528d260416b8f58585ea907d19bd730659a988a49e376fd4ee",
+      "scopeFingerprint": "c54915d67beb0b1c1f0662a389e38e52161dd865511d0c2b961499f3219a4b11",
       "fileCount": 20,
       "criteriaFingerprint": "7604fe3ad369174dda43871f7b6e07ae1ea565d4174b1d8d452f192774f28536",
       "verified": true,
@@ -46,8 +46,8 @@
     {
       "id": "dsh-host-plugin",
       "role": "product",
-      "scopeFingerprint": "cff98b43ff61abc54b759787240816b26386330932f750a9978b282c114bb0f0",
-      "fileCount": 23,
+      "scopeFingerprint": "3986d59ec786124fd7c4adb75d4d515b844f14262f38e7d81adc9f8cbd457149",
+      "fileCount": 22,
       "criteriaFingerprint": "74619990579f845a1d3a6f6da7f9cec2bb1ba4da5c15ad1e4f2b783dde44ffb9",
       "verified": true,
       "hardened": true,
@@ -66,9 +66,9 @@
     {
       "id": "governance-autopilot",
       "role": "product",
-      "scopeFingerprint": "7ca009542545573db5e7803dbec0cc3c43cc812bad77a084a887e875023ed514",
-      "fileCount": 20,
-      "criteriaFingerprint": "ff29bb56029acca0de20fe1c46a75c269b1652b300147bffab28a48ff19f4bac",
+      "scopeFingerprint": "1b1ddf1ba124e4572e2a574602f814a43946fcd6d18fa235fe635c1c362282ad",
+      "fileCount": 23,
+      "criteriaFingerprint": "16bc1a2fe5f2ea8d2877e3c16332ffe6094bf55192fbd2f3fb8574ddd77c4f21",
       "verified": true,
       "hardened": true,
       "sealed": true
@@ -86,7 +86,7 @@
     {
       "id": "publish-tooling",
       "role": "product",
-      "scopeFingerprint": "c54eecbf98333321c9d4e264cf921e11e58ce97a5e3c46f3fbf3b3955e6f6025",
+      "scopeFingerprint": "59f51edb9639bd17d1e01ed58976d0a2983d93dc9161058c0acd9f3fd3828b83",
       "fileCount": 7,
       "criteriaFingerprint": "7196727e7e4f6b9caabcff1c46a4bcd0e2ff19b1481e79ed91e469c764f71809",
       "verified": true,
@@ -96,7 +96,7 @@
     {
       "id": "shared-deps-pool",
       "role": "infra",
-      "scopeFingerprint": "06d9e787cc4bf75e1a1f28c7d2b3509ab9fb5a0f19a391c5adb0d011fe4cf8c7",
+      "scopeFingerprint": "691a1062f2ec0085c071fb076ead438ce9d0a047fc5f5f62cf036d694cf8eb29",
       "fileCount": 8,
       "criteriaFingerprint": "a19755ab37a2de3b1b725166b3bac8757a8511412a7c67053640bb1fc59a4bb6",
       "verified": true,
@@ -109,16 +109,6 @@
       "scopeFingerprint": "7bfd099403df5bc97eaed5612b530d6fbfde1cc44d46320ffeaddfc9a9cd95b6",
       "fileCount": 31,
       "criteriaFingerprint": "d7b72de7eedd18df79d67a6c38d10261480c1decea4d4cd5033b445babe77668",
-      "verified": true,
-      "hardened": true,
-      "sealed": true
-    },
-    {
-      "id": "uiboard-studio",
-      "role": "product",
-      "scopeFingerprint": "cd3cddfd59cc4fbca82724b7518c99d6e3f1d748908fd43240f64eebd6404609",
-      "fileCount": 8,
-      "criteriaFingerprint": "0365225ba49f9b2bfeecd61f71ff4151b884ba7abf51179ac42b0be7ba276cd5",
       "verified": true,
       "hardened": true,
       "sealed": true

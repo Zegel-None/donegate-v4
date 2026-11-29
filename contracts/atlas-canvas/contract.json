@@ -52,7 +52,7 @@
         "to": "export function buildWbViewportOps() { throw new Error(\"broken\");"
       },
       "teeth": {
-        "at": "2026-11-28",
+        "at": "2026-11-29",
         "tier": "A",
         "result": "killed"
       },

@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "sealedAt": "2026-11-29T12:40:16.930Z",
+  "sealedAt": "2026-11-29T13:27:31.339Z",
   "escapeGatePass": true,
   "contracts": [
     {
@@ -96,8 +96,8 @@
     {
       "id": "shared-deps-pool",
       "role": "infra",
-      "scopeFingerprint": "691a1062f2ec0085c071fb076ead438ce9d0a047fc5f5f62cf036d694cf8eb29",
-      "fileCount": 8,
+      "scopeFingerprint": "5f1bc9edb900778eec3075861a8208f3fe0f88626d2131b3652f1b626854e9b0",
+      "fileCount": 9,
       "criteriaFingerprint": "a19755ab37a2de3b1b725166b3bac8757a8511412a7c67053640bb1fc59a4bb6",
       "verified": true,
       "hardened": true,

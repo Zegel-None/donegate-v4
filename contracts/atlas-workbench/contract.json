@@ -25,11 +25,12 @@
     "runner/atlas/wb-story-player.mjs",
     "runner/atlas/wb-governance-panel.mjs",
     "runner/atlas/wb-forge-panel.mjs",
+    "runner/atlas/wb-review-annotator.mjs",
     "runner/atlas/wb-uiboard.mjs",
     "runner/atlas-fixtures.mjs"
   ],
   "owner": "业主",
-  "provisional": true,
+  "provisional": false,
   "dependsOn": [
     "shared-primitives",
     "verdict-core",
@@ -71,7 +72,14 @@
         "at": "2026-11-27",
         "tier": "A",
         "result": "killed"
-      }
+      },
+      "scopeAck": {
+        "by": "业主",
+        "at": "2026-11-29"
+      },
+      "frozenAt": "2026-11-29T04:10:19.891Z",
+      "frozenHash": "39bfb1c304a39ffc6613507f42d43114c9f51ab96ed1237313e55e9a72ac0da8",
+      "signedBy": "业主"
     },
     {
       "id": "atlas-port-anomaly-guard",
@@ -97,7 +105,53 @@
         "at": "2026-11-27",
         "tier": "A",
         "result": "killed"
-      }
+      },
+      "scopeAck": {
+        "by": "业主",
+        "at": "2026-11-29"
+      },
+      "frozenAt": "2026-11-29T04:10:19.891Z",
+      "frozenHash": "479d8123bd402b45d00ca2760c51f2a69669ea912e24fabd77da6f44636ffee5",
+      "signedBy": "业主"
+    },
+    {
+      "id": "atlas-product-reflexion-and-xray",
+      "kind": "command",
+      "command": "npx vitest run tests/canvas-batch1-product-flow.test.mjs tests/canvas-batch2-mechanical-progress.test.mjs tests/canvas-batch3-reflexion-product-atlas.test.mjs tests/stage44-frontend-forge-and-cleanup.test.mjs",
+      "expect": {
+        "exitCode": 0
+      },
+      "required": true,
+      "claim": "三级产品价值流 Schema、五阶机械进度恒等律、Murphy 四态反射映射与开源适配工坊前后端闭环全绿",
+      "observable": "退出码 0，全部 4 组产品流、反射与工坊回归测试通过",
+      "scope": "覆盖产品流装配、反射对账、按需切片与工坊路由",
+      "inputClasses": [
+        "正常",
+        "边界",
+        "异常"
+      ],
+      "spansContracts": [
+        "atlas-workbench",
+        "verdict-core"
+      ],
+      "servesSuccessCriterion": "判定核能用一条命令从盘上材料现算这一轮的结论。",
+      "breakPatch": {
+        "file": "runner/atlas/reflexion-mapper.mjs",
+        "from": "export function evaluateProductReflexion(projectRoot, baseAtlas) {",
+        "to": "export function evaluateProductReflexion() { throw new Error(\"broken\");"
+      },
+      "teeth": {
+        "at": "2026-11-28",
+        "tier": "A",
+        "result": "killed"
+      },
+      "scopeAck": {
+        "by": "业主",
+        "at": "2026-11-29"
+      },
+      "frozenAt": "2026-11-29T04:10:19.891Z",
+      "frozenHash": "60c185d6fa6fa9ef206b9bdcaceeb088aba38e94a14833d7f0c04b6d935c8903",
+      "signedBy": "业主"
     }
   ]
 }

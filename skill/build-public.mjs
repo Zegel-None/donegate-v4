@@ -58,7 +58,6 @@ export const PUBLIC_PAYLOAD = [
   ['tests/hermetic-slice.test.mjs', '三级渐进路由、AST 接口存根剥离、密封胶囊与单卡微门禁测试'],
   ['tests/round2-workbench.test.mjs', '第二轮与第三轮工作台卡片粒度、目录去重与检查记录单测'],
   ['tests/win11-shared-pool.test.mjs', 'Windows 11 共享依赖底座池对账与回退自愈单测'],
-  ['tests/visio-snap.test.mjs', '画布智能吸附与等距分布单测'],
   ['tests/deps-canvas-refresh.test.mjs', '工作流依赖同步与 UI 增强套件刷新单测'],
   ['tests/round3-toolbar-overview.test.mjs', '第三轮顶栏精简、挂机运行态、白话全景体检与分流刷新单测'],
   ['tests/round3-dsh-uiboard.test.mjs', '第三轮子代理界面隔离、完结门自举 UI 看板与传达到 grill me 单测'],

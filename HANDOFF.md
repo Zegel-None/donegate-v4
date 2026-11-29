@@ -30,7 +30,7 @@ Upstream: GitHub 双仓唯一同步主线（私有母仓 `Zegel-None/donegate-v4
 | 项 | 数值 |
 |---|---|
 | 技能目录 | 3 个（`donegate`、`donegate-judge`、`donegate-forge`） |
-| 本仓契约 | 13 个、共 33 条判据（11 个产品功能契约挂载于 `functions/f01..f06.json` + 2 个 `role: "infra"` 底座契约，孤儿契约 0 条） |
+| 本仓契约 | 13 个、共 34 条判据（11 个产品功能契约挂载于 `functions/f01..f06.json` + 2 个 `role: "infra"` 底座契约，孤儿契约 0 条） |
 | 外部工具 | 33 块（硬底线判据接线 7 块 + 预置工作流与默认治理流按需激活、advisory 26 块） |
 | 提交前自检 | **30 项**（`node skill/check-escapes.mjs --self-check --project .` 全绿 + 全仓 Vitest 全绿） |
 
@@ -48,8 +48,8 @@ git branch --show-current                                     # 期望 main
 node skill/check-escapes.mjs --self-check                     # 期望 30 项全过，末行 RESULT: PASS
 node skill/check-escapes.mjs --self-check --project .         # 期望 PASS，并打印项目级漏网与 status 核查通过
 node skill/check-orphans.mjs --root .                         # 期望 PASS 四行全过（孤儿 0/0）
-node runner/donegate.mjs status --tree --flow                 # 净仓期望「本轮 33 项：通过 0、未通过 0、未验证 33」且渲染 6 阶段产品流 100% SEALED
-node runner/donegate.mjs gaps                                 # 净仓期望「共 33 条」（33 条未验证 + 0 条孤儿契约）
+node runner/donegate.mjs status --tree --flow                 # 净仓期望「本轮 34 项：通过 0、未通过 0、未验证 34」且渲染 6 阶段产品流 100% SEALED
+node runner/donegate.mjs gaps                                 # 净仓期望「共 34 条」（34 条未验证 + 0 条孤儿契约）
 node skill/gen-feature-overview.mjs --check                   # 期望 RESULT: PASS
 ```
 

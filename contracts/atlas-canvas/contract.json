@@ -1,7 +1,7 @@
 {
   "id": "atlas-canvas",
-  "title": "无限画布前端交互引擎",
-  "why": "将无限画布前端样式、DOM 渲染、智能标尺吸附、视口缩放平移、指针事件与历史栈（18 个 wb-* 模块）独立成卡，使单卡 0-Hop 体积稳定控制在 160k Tokens 配额以内，彻底消除切片截断。",
+  "title": "无限画布与 C4 三级人类产品地图交互引擎",
+  "why": "承载确定性 C4 三级产品价值地图（L1/L2/L3 菱形决策门、缩放分级 LOD 与 Murphy 四态反射连线）与工作流编排画布，物理隔离伪 Visio 手工负债。",
   "scope": [
     "runner/atlas/wb-style-base.mjs",
     "runner/atlas/wb-style-canvas.mjs",
@@ -12,48 +12,57 @@
     "runner/atlas/wb-render-cards.mjs",
     "runner/atlas/wb-render-wires.mjs",
     "runner/atlas/wb-subagent.mjs",
-    "runner/atlas/wb-snap-rulers.mjs",
     "runner/atlas/wb-menus-viewport.mjs",
     "runner/atlas/wb-viewport-ops.mjs",
     "runner/atlas/wb-events-wheel-drop.mjs",
     "runner/atlas/wb-events-pointer.mjs",
-    "runner/atlas/wb-inline-rename.mjs",
     "runner/atlas/wb-events-actions.mjs",
     "runner/atlas/wb-history.mjs",
     "runner/atlas/wb-jit-workflow.mjs"
   ],
   "owner": "业主",
-  "provisional": true,
+  "provisional": false,
   "dependsOn": [],
   "skipReason": "纯前端无限画布交互与智能标尺子域，可在零外部 CLI 工具链环境下通过单测沙箱独立验证",
   "obligations": [
     {
-      "id": "atlas-canvas-visio-snap",
+      "id": "atlas-c4-human-layer-truth",
       "kind": "command",
-      "command": "npx vitest run tests/visio-snap.test.mjs",
+      "command": "npx vitest run tests/stage45-c4-human-layer-truth.test.mjs tests/canvas-batch4-layout-viewport-cards.test.mjs tests/canvas-batch6-story-impact-viewports.test.mjs",
       "expect": {
         "exitCode": 0
       },
       "required": true,
-      "claim": "无限画布连线端口拉直吸附、六向边缘与中心智能对齐线、纵横等间距双端帽标尺及 Alt 键实时切换交互全绿",
-      "observable": "退出码 0，tests/visio-snap.test.mjs 全部 5 组几何与指针联调用例通过",
-      "scope": "覆盖智能标尺几何求解、SVG 参考线渲染、画布样式类与指针拖拽事件清理",
+      "claim": "C4 三级语义产品地图禁手拖与禁原地展开、伪 Visio 模块物理退役、缩放 LOD、L3 菱形决策框、Murphy 四态反射连线与点选批注模式全部真机通过",
+      "observable": "退出码 0，stage45 + canvas-batch4 + canvas-batch6 全部无头 Chromium 用例通过且零 pageerror",
+      "scope": "覆盖 C4 产品流视图、工作流画布与点选批注交互",
       "inputClasses": [
         "正常",
         "边界",
         "异常"
       ],
-      "servesSuccessCriterion": "判定核能用一条命令从盘上材料现算这一轮的结论。",
+      "spansContracts": [
+        "atlas-canvas",
+        "atlas-workbench"
+      ],
+      "servesSuccessCriterion": "面向 DeepSeek-V4.1-Flash-1017 基准持续提升 Web Coding 一次成功率与跨会话防漂移、防失忆、防腐化使用体验，不做现有能力删减。",
       "breakPatch": {
-        "file": "runner/atlas/wb-snap-rulers.mjs",
-        "from": "  if (params.altKey) {",
-        "to": "  if (!params.altKey) {"
+        "file": "runner/atlas/wb-viewport-ops.mjs",
+        "from": "export function buildWbViewportOps() {",
+        "to": "export function buildWbViewportOps() { throw new Error(\"broken\");"
       },
       "teeth": {
-        "at": "2026-11-27",
+        "at": "2026-11-28",
         "tier": "A",
         "result": "killed"
-      }
+      },
+      "scopeAck": {
+        "by": "业主",
+        "at": "2026-11-29"
+      },
+      "frozenAt": "2026-11-29T04:10:19.312Z",
+      "frozenHash": "bac1d5eb770f01d4af4bead3e4ed52143834d5893a37646086a40e7bc7380579",
+      "signedBy": "业主"
     }
   ]
 }

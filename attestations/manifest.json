@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "sealedAt": "2026-11-29T12:01:43.759Z",
+  "sealedAt": "2026-11-29T12:37:33.911Z",
   "escapeGatePass": true,
   "contracts": [
     {
@@ -76,7 +76,7 @@
     {
       "id": "masonry-adapters",
       "role": "product",
-      "scopeFingerprint": "b575893f4e4c8d5816cef0d424d78230e3504bcce5dc54f9f379996207c927e0",
+      "scopeFingerprint": "c6e4bcebf7e308751a912c3483bde723933af8cadae4c53a8f468609c78eccd7",
       "fileCount": 35,
       "criteriaFingerprint": "524bc211cdd0a47701501e5c4864fbcbb5820e9380b8452ad0f5ab158e49baf6",
       "verified": true,
@@ -116,7 +116,7 @@
     {
       "id": "verdict-core",
       "role": "product",
-      "scopeFingerprint": "f488d8d16f84f88307ba4963c49f749d99481d13f75a5bab0ad0f076074aef52",
+      "scopeFingerprint": "6f22fd2b9ebf28e429d52f6f4ee54755a513da44135e7e018c8e63e02d82a519",
       "fileCount": 64,
       "criteriaFingerprint": "9f4bce789f95968dc0df0c51a83035bba9c545e6e7527b5439bcf15d405a375a",
       "verified": true,

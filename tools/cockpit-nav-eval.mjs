@@ -100,7 +100,7 @@ function cneScanFileTokens(abs, rel, tokens) {
     const low = rows[i].toLowerCase();
     const hitTerms = tokens.filter((t) => low.includes(t));
     if (hitTerms.length === 0) continue;
-    hitTerms.forEach((t) => matched.add(t));
+    for (const t of hitTerms) matched.add(t);
     totalHits++;
     if (lines.length < 5) lines.push(`${rel}:${i + 1}: ${rows[i].trim().slice(0, 120)}`);
   }

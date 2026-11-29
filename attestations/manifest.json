@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "sealedAt": "2026-11-29T12:37:33.911Z",
+  "sealedAt": "2026-11-29T12:40:16.930Z",
   "escapeGatePass": true,
   "contracts": [
     {
@@ -16,7 +16,7 @@
     {
       "id": "atlas-workbench",
       "role": "product",
-      "scopeFingerprint": "7bf3ca7cb97d9373b10398def7c384df4df1a73c2f847cc6505a3471e50b9799",
+      "scopeFingerprint": "c1a2b12e99ce605c0369e75b0369d9c36491cd5e2353e836cd141d857f1141ca",
       "fileCount": 23,
       "criteriaFingerprint": "87e6068ad6531e14a6334e90200e1b9b82ee88210ad46c693ed1abe726a294f8",
       "verified": true,
@@ -46,7 +46,7 @@
     {
       "id": "dsh-host-plugin",
       "role": "product",
-      "scopeFingerprint": "3986d59ec786124fd7c4adb75d4d515b844f14262f38e7d81adc9f8cbd457149",
+      "scopeFingerprint": "cc018076181646b71e24fb3ac5e8d6598b2be79061831e2a674d29c5e579377b",
       "fileCount": 22,
       "criteriaFingerprint": "74619990579f845a1d3a6f6da7f9cec2bb1ba4da5c15ad1e4f2b783dde44ffb9",
       "verified": true,
@@ -56,7 +56,7 @@
     {
       "id": "gate-tooling",
       "role": "product",
-      "scopeFingerprint": "c3c50d784fbf60e3bf1a3ee2e8f0c7c86a30ae64bca0f2342ff734994366ce63",
+      "scopeFingerprint": "29e2c4a72723c152db847d88f8a81e12632a6df3a0e93f9b72c3234823e41e01",
       "fileCount": 28,
       "criteriaFingerprint": "0f0fe812562ffd033bdfc0e8cf60fa653da5e9b29ab41f8ac25d25c32511921a",
       "verified": true,
@@ -106,7 +106,7 @@
     {
       "id": "shared-primitives",
       "role": "infra",
-      "scopeFingerprint": "7bfd099403df5bc97eaed5612b530d6fbfde1cc44d46320ffeaddfc9a9cd95b6",
+      "scopeFingerprint": "92931c5000e3771f3aeb97165ee58fd84e41eb0e2058a1cf08c3234dcada049d",
       "fileCount": 31,
       "criteriaFingerprint": "d7b72de7eedd18df79d67a6c38d10261480c1decea4d4cd5033b445babe77668",
       "verified": true,

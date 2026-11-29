@@ -1,12 +1,12 @@
 {
   "schemaVersion": "1.0",
-  "sealedAt": "2026-11-29T03:23:18.350Z",
+  "sealedAt": "2026-11-29T03:31:58.760Z",
   "escapeGatePass": true,
   "contracts": [
     {
       "id": "atlas-canvas",
       "role": "product",
-      "scopeFingerprint": "68a5a87cb3b20bdac0fa3d6406ccd28d086485799350b8006ca67547ed9b8d10",
+      "scopeFingerprint": "9a684ccb98eef8706111a5a82f47e91b2a81355fb3f3dc0e59ec5061da123c63",
       "fileCount": 18,
       "criteriaFingerprint": "3ed2fd12525e66b9cd872528535aff7d4bfc44edf757eb4bb3381f7e0a1a0ffe",
       "verified": true,
@@ -16,8 +16,8 @@
     {
       "id": "atlas-workbench",
       "role": "product",
-      "scopeFingerprint": "3d55769261d76d9d34a76d1715fbdb347fde996b0afd1b57d45ad8c82457a458",
-      "fileCount": 23,
+      "scopeFingerprint": "2c1ebd5dcb674bf78caa95e2cd9e297b5cafbcf6c38e5bede1145b2d9447efc0",
+      "fileCount": 24,
       "criteriaFingerprint": "9a2c0a3b023214797d3b55e6412b03e3e83d2793873e145530b987b7b4718f80",
       "verified": true,
       "hardened": true,
@@ -46,8 +46,8 @@
     {
       "id": "dsh-host-plugin",
       "role": "product",
-      "scopeFingerprint": "2c7186637aebfd1d5928be51b87a980a5187d6a9897de04a372a62862846cb79",
-      "fileCount": 22,
+      "scopeFingerprint": "0eecc840164392a9e85937c1bfff2ce4284c6ab16eb5ea745396a4d8a7f96277",
+      "fileCount": 23,
       "criteriaFingerprint": "74619990579f845a1d3a6f6da7f9cec2bb1ba4da5c15ad1e4f2b783dde44ffb9",
       "verified": true,
       "hardened": true,

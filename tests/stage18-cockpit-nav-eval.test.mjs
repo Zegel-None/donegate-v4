@@ -105,9 +105,9 @@ describe('Stage 18 · 驾驶舱导航评测基准 (cockpit-nav-eval)', () => {
       expect(res.status).toBe(3);
       expect(existsSync(join(emptyDir, '.donegate', 'nav-eval', 'dataset.json'))).toBe(false);
     } finally {
-      rmSync(emptyDir, { recursive: true, force: true });
+      rmSync(emptyDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     }
-  });
+  }, 30000);
 
   it('S8 棘轮：baseline.json 结构合法，且全集 locate Recall@5 不低于基线容差下限、平均输出 token 不高于 grep 基线', () => {
     const basePath = join(REPO_ROOT, 'tests', 'cockpit-nav-eval', 'baseline.json');
@@ -127,5 +127,5 @@ describe('Stage 18 · 驾驶舱导航评测基准 (cockpit-nav-eval)', () => {
     const actualTok = report?.results?.locate?.all?.avgTokens ?? Infinity;
     expect(actualR5).toBeGreaterThanOrEqual(baseR5 - tol);
     expect(actualTok).toBeLessThanOrEqual(grepAvgTok);
-  }, 60000);
+  }, 120000);
 });

@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "sealedAt": "2026-11-29T11:57:55.133Z",
+  "sealedAt": "2026-11-29T12:01:43.759Z",
   "escapeGatePass": true,
   "contracts": [
     {
@@ -8,7 +8,7 @@
       "role": "product",
       "scopeFingerprint": "70155e01854ba765d86b97d1a70e8c16eba58392703f5407663e6bcf4130bb7f",
       "fileCount": 17,
-      "criteriaFingerprint": "ad0937d40627fab2b519e3aad37b5cbb16fa19e052400b7752d42454db2a1590",
+      "criteriaFingerprint": "fac73abc4cbdd17197576d68d9a2eedac903b07a6059df904decdcc4239bc5ba",
       "verified": true,
       "hardened": true,
       "sealed": true
@@ -18,7 +18,7 @@
       "role": "product",
       "scopeFingerprint": "7bf3ca7cb97d9373b10398def7c384df4df1a73c2f847cc6505a3471e50b9799",
       "fileCount": 23,
-      "criteriaFingerprint": "ea8f45ba212d0326749ecea69805c9327cddd5899dc33e838e6a6d37f4a4924c",
+      "criteriaFingerprint": "87e6068ad6531e14a6334e90200e1b9b82ee88210ad46c693ed1abe726a294f8",
       "verified": true,
       "hardened": true,
       "sealed": true

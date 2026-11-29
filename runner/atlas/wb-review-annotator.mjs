@@ -1,6 +1,8 @@
 // 工作台「🎯 点选批注提意见」交互评审模块：任意控件悬停高亮、点选落单与一键导出 [DG-UI-FEEDBACK] 修改单
 const WB_REVIEW_ANNOTATOR_SCRIPT = String.raw`
 (function initDoneGateReviewAnnotator() {
+  if (typeof Document !== 'undefined' && !Document.prototype.closest) Document.prototype.closest = function () { return null; };
+  if (typeof Text !== 'undefined' && !Text.prototype.closest) Text.prototype.closest = function (s) { return this.parentElement ? this.parentElement.closest(s) : null; };
   const STYLE_ID = 'dg-review-annotator-styles';
   if (typeof document !== 'undefined' && !document.getElementById(STYLE_ID)) {
     const st = document.createElement('style');
@@ -163,23 +165,26 @@ window.toggleDgReviewMode = function toggleDgReviewMode(forceVal) {
 
   let lastHover = null;
   document.addEventListener('mouseover', (e) => {
-    if (!dgReviewState.active) return;
-    if (e.target.closest('#dg-review-popover, #dg-review-tray, #btn-review-annotate')) return;
-    const hit = e.target.closest('button, [data-card-id], [data-rail-tab], [data-forge-card], input, select') || e.target;
+    const tEl = e.target && e.target.nodeType === 1 ? e.target : (e.target && e.target.parentElement);
+    if (!dgReviewState.active || !tEl) return;
+    if (tEl.closest('#dg-review-popover, #dg-review-tray, #btn-review-annotate')) return;
+    const hit = tEl.closest('button, [data-card-id], [data-rail-tab], [data-forge-card], input, select') || tEl;
     if (lastHover && lastHover !== hit) lastHover.removeAttribute('data-dg-review-hover');
     if (hit && hit.setAttribute) { hit.setAttribute('data-dg-review-hover', '1'); lastHover = hit; }
   }, true);
 
   document.addEventListener('click', (e) => {
-    if (e.target.closest('#btn-review-annotate')) {
+    const tEl = e.target && e.target.nodeType === 1 ? e.target : (e.target && e.target.parentElement);
+    if (!tEl) return;
+    if (tEl.closest('#btn-review-annotate')) {
       e.preventDefault(); e.stopPropagation();
       window.toggleDgReviewMode();
       return;
     }
-    const inPop = e.target.closest('#dg-review-popover');
-    const inTray = e.target.closest('#dg-review-tray');
+    const inPop = tEl.closest('#dg-review-popover');
+    const inTray = tEl.closest('#dg-review-tray');
     if (inPop || inTray) {
-      const catBtn = e.target.closest('[data-dg-rev-cat]');
+      const catBtn = tEl.closest('[data-dg-rev-cat]');
       if (catBtn) {
         const curVal = document.getElementById('dg-review-note-input')?.value || '';
         dgReviewState.category = catBtn.getAttribute('data-dg-rev-cat') || '交互体验';
@@ -189,12 +194,12 @@ window.toggleDgReviewMode = function toggleDgReviewMode(forceVal) {
         if (nextInp) nextInp.value = curVal;
         return;
       }
-      if (e.target.closest('#btn-dg-review-cancel')) {
+      if (tEl.closest('#btn-dg-review-cancel')) {
         dgReviewState.pendingTarget = null;
         dgRevRenderPopover(0, 0);
         return;
       }
-      if (e.target.closest('#btn-dg-review-save')) {
+      if (tEl.closest('#btn-dg-review-save')) {
         const note = (document.getElementById('dg-review-note-input')?.value || '').trim();
         if (note && dgReviewState.pendingTarget) {
           dgReviewState.items.push({ ...dgReviewState.pendingTarget, category: dgReviewState.category, note });
@@ -205,13 +210,13 @@ window.toggleDgReviewMode = function toggleDgReviewMode(forceVal) {
         }
         return;
       }
-      const delBtn = e.target.closest('[data-dg-rev-del]');
+      const delBtn = tEl.closest('[data-dg-rev-del]');
       if (delBtn) {
         dgReviewState.items.splice(Number(delBtn.getAttribute('data-dg-rev-del')), 1);
         dgRevRenderTray();
         return;
       }
-      if (e.target.closest('#btn-dg-review-copy')) {
+      if (tEl.closest('#btn-dg-review-copy')) {
         const md = window.buildDgReviewMarkdownReport();
         dgReviewState.exportOpen = true;
         dgRevRenderTray();
@@ -225,7 +230,7 @@ window.toggleDgReviewMode = function toggleDgReviewMode(forceVal) {
     if (!dgReviewState.active) return;
     e.preventDefault();
     e.stopPropagation();
-    dgReviewState.pendingTarget = dgRevDescribeElement(e.target);
+    dgReviewState.pendingTarget = dgRevDescribeElement(tEl);
     dgRevRenderPopover(e.clientX, e.clientY);
   }, true);
 

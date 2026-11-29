@@ -1,14 +1,14 @@
 {
   "schemaVersion": "1.0",
-  "sealedAt": "2026-11-29T03:38:15.322Z",
+  "sealedAt": "2026-11-29T07:13:48.844Z",
   "escapeGatePass": true,
   "contracts": [
     {
       "id": "atlas-canvas",
       "role": "product",
-      "scopeFingerprint": "9a684ccb98eef8706111a5a82f47e91b2a81355fb3f3dc0e59ec5061da123c63",
-      "fileCount": 18,
-      "criteriaFingerprint": "3ed2fd12525e66b9cd872528535aff7d4bfc44edf757eb4bb3381f7e0a1a0ffe",
+      "scopeFingerprint": "2ebb46b8db7c78466999178e3e5280f4899afa5eec298bfc00bdb0f2445ab4ba",
+      "fileCount": 16,
+      "criteriaFingerprint": "4cf7ae3b34703fb60ff001ceaafaf98f91ac5de7a3edf27b16e564ed8d603ae3",
       "verified": true,
       "hardened": true,
       "sealed": true
@@ -16,9 +16,9 @@
     {
       "id": "atlas-workbench",
       "role": "product",
-      "scopeFingerprint": "c006bead43d606b06b713d65478eb38c377de59a55deffa3720d57dc83dc802b",
-      "fileCount": 24,
-      "criteriaFingerprint": "9a2c0a3b023214797d3b55e6412b03e3e83d2793873e145530b987b7b4718f80",
+      "scopeFingerprint": "e8202ada90c27b00fbe6557fb72b1f9c73f92cb99d20ba0628bab7495d18586e",
+      "fileCount": 25,
+      "criteriaFingerprint": "876ff893fd48e06b1f5750021526b94fdfe9bcac45ff98bffa32a36c610dc2a9",
       "verified": true,
       "hardened": true,
       "sealed": true
@@ -46,7 +46,7 @@
     {
       "id": "dsh-host-plugin",
       "role": "product",
-      "scopeFingerprint": "0eecc840164392a9e85937c1bfff2ce4284c6ab16eb5ea745396a4d8a7f96277",
+      "scopeFingerprint": "cff98b43ff61abc54b759787240816b26386330932f750a9978b282c114bb0f0",
       "fileCount": 23,
       "criteriaFingerprint": "74619990579f845a1d3a6f6da7f9cec2bb1ba4da5c15ad1e4f2b783dde44ffb9",
       "verified": true,
@@ -86,7 +86,7 @@
     {
       "id": "publish-tooling",
       "role": "product",
-      "scopeFingerprint": "faea72e4e9264db64975333f3e9e4cb1426dfde05f9c8a8bc7dad3612044fbe5",
+      "scopeFingerprint": "c54eecbf98333321c9d4e264cf921e11e58ce97a5e3c46f3fbf3b3955e6f6025",
       "fileCount": 7,
       "criteriaFingerprint": "7196727e7e4f6b9caabcff1c46a4bcd0e2ff19b1481e79ed91e469c764f71809",
       "verified": true,

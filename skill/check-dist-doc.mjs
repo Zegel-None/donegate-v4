@@ -9,7 +9,7 @@
 // 用法：
 //   node skill/check-dist-doc.mjs [--readme <路径>]        # 默认 docs/dist-README.md
 // 退出码：0 全部对得上；1 有数字对不上（逐条打印「声称 vs 实际」）；3 读不出 README
-import { readFileSync, readdirSync, existsSync, mkdtempSync, mkdirSync, cpSync, rmSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync, mkdtempSync, cpSync, rmSync } from 'node:fs';
 import { join, dirname, resolve, relative } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';

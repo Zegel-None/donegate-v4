@@ -166,7 +166,10 @@ export function recordSharedPoolDepReady(projectRoot, spec = {}) {
   const st = computeDepReadyState(spec, kind, pkgName, npmProbe), itemLabel = pickStr(spec.label);
   const relBin = kind === 'npm-lib' ? '' : normSlash(pickStr(spec.bin, \`workflows/.deps/_shared/.bin/\${pickStr(spec.binName, depId)}\`));
   const prevShared = readJsonSafe(skel.manifestPath) || {}, sharedInstalled = extractExistingEntries(prevShared);
-  const sharedEntry = assignTruthyStrings({ id: depId, kind, ready: st.ready, status: st.status, version: st.wantVer || st.detectedVer, detectedVersion: st.detectedVer || '' }, [['label', itemLabel], ['pkg', pkgName], ['entry', npmProbe.ok ? npmProbe.relEntry : ''], ['packageJson', npmProbe.ok ? npmProbe.relPkgJson : ''], ['bin', relBin], ['repo', spec.repo ? normSlash(spec.repo) : ''], ['dist', spec.distSubdir ? \`workflows/.deps/_shared/dists/\${spec.distSubdir}\` : ''], ['note', st.note]]);
+  const distRel = spec.distSubdir ? ('workflows/.deps/_shared/dists/' + spec.distSubdir) : '';
+  const repoRel = spec.repo ? normSlash(spec.repo) : '';
+  const probeEntry = npmProbe.ok ? npmProbe.relEntry : '', probePkg = npmProbe.ok ? npmProbe.relPkgJson : '';
+  const sharedEntry = assignTruthyStrings({ id: depId, kind, ready: st.ready, status: st.status, version: st.wantVer || st.detectedVer, detectedVersion: st.detectedVer || '' }, [['label', itemLabel], ['pkg', pkgName], ['entry', probeEntry], ['packageJson', probePkg], ['bin', relBin], ['repo', repoRel], ['dist', distRel], ['note', st.note]]);
   sharedEntry.updatedAt = now; sharedInstalled[depId] = sharedEntry;
   const sharedDoc = assignTruthyStrings({ packId: '_shared' }, [['label', prevShared.label]]);
   sharedDoc.updatedAt = now; sharedDoc.installed = sharedInstalled;

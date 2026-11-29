@@ -18,6 +18,7 @@ const bpIsRegularFile = (p) => {
 export const PUBLIC_PAYLOAD = [
   ['.gitattributes', '跨平台换行规范：源码与钩子保持 LF，Windows 原生批处理脚本强制 CRLF'],
   ['.gitignore', '忽略运行期产物 (.donegate / .dsh / workflows/.deps / node_modules)'],
+  ['_typos.toml', '拼写检查配置：排除红测夹具与领域技术缩写误报'],
   ['.github/workflows/donegate-ci.yml', 'GitHub Actions：Linux + Windows 双平台自动门禁与单元测试流水线'],
   ['donegate', '写方技能：路由器 + 15 张精简实操卡'],
   ['donegate-judge', '判方技能：只能 /donegate-judge 调起，只答 pass/fail/unknown'],

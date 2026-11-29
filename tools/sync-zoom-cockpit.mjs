@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { sha256 } from '../skill/hash.mjs';
 
 const DG_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const DEFAULT_UPSTREAM = resolve(DG_ROOT, '..', '..', 'ZoomCockpit');
+const DEFAULT_UPSTREAM = resolve(DG_ROOT, '..', 'ZoomCockpit');
 
 const MODULE_PAIRS = [
   ['runner/core/cbm-export-truth.mjs', 'src/core/cbm-export-truth.mjs'],

@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "sealedAt": "2026-11-29T13:27:31.339Z",
+  "sealedAt": "2026-11-29T13:34:03.032Z",
   "escapeGatePass": true,
   "contracts": [
     {
@@ -56,7 +56,7 @@
     {
       "id": "gate-tooling",
       "role": "product",
-      "scopeFingerprint": "29e2c4a72723c152db847d88f8a81e12632a6df3a0e93f9b72c3234823e41e01",
+      "scopeFingerprint": "aad3dcc7747aabf48722284e5606d306b342699ef5b8c4d033ecf776dc64ee31",
       "fileCount": 28,
       "criteriaFingerprint": "0f0fe812562ffd033bdfc0e8cf60fa653da5e9b29ab41f8ac25d25c32511921a",
       "verified": true,
@@ -86,7 +86,7 @@
     {
       "id": "publish-tooling",
       "role": "product",
-      "scopeFingerprint": "59f51edb9639bd17d1e01ed58976d0a2983d93dc9161058c0acd9f3fd3828b83",
+      "scopeFingerprint": "11ab9b35ac3910b9c2fbf0390b3d5d50fe4213877e13340c6a9455ab7da54f11",
       "fileCount": 7,
       "criteriaFingerprint": "7196727e7e4f6b9caabcff1c46a4bcd0e2ff19b1481e79ed91e469c764f71809",
       "verified": true,
@@ -96,7 +96,7 @@
     {
       "id": "shared-deps-pool",
       "role": "infra",
-      "scopeFingerprint": "5f1bc9edb900778eec3075861a8208f3fe0f88626d2131b3652f1b626854e9b0",
+      "scopeFingerprint": "cb3e1c264a41be6d0375e8feeb0503da26b4103ce252f4251bc340c57ec99fde",
       "fileCount": 9,
       "criteriaFingerprint": "a19755ab37a2de3b1b725166b3bac8757a8511412a7c67053640bb1fc59a4bb6",
       "verified": true,
@@ -106,7 +106,7 @@
     {
       "id": "shared-primitives",
       "role": "infra",
-      "scopeFingerprint": "92931c5000e3771f3aeb97165ee58fd84e41eb0e2058a1cf08c3234dcada049d",
+      "scopeFingerprint": "e39244f027c83c6a14f18479fbde0ad49296c2cdc215d3c764e545b34d55fdc4",
       "fileCount": 31,
       "criteriaFingerprint": "d7b72de7eedd18df79d67a6c38d10261480c1decea4d4cd5033b445babe77668",
       "verified": true,

@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "sealedAt": "2026-11-29T03:31:58.760Z",
+  "sealedAt": "2026-11-29T03:38:15.322Z",
   "escapeGatePass": true,
   "contracts": [
     {
@@ -16,7 +16,7 @@
     {
       "id": "atlas-workbench",
       "role": "product",
-      "scopeFingerprint": "2c1ebd5dcb674bf78caa95e2cd9e297b5cafbcf6c38e5bede1145b2d9447efc0",
+      "scopeFingerprint": "c006bead43d606b06b713d65478eb38c377de59a55deffa3720d57dc83dc802b",
       "fileCount": 24,
       "criteriaFingerprint": "9a2c0a3b023214797d3b55e6412b03e3e83d2793873e145530b987b7b4718f80",
       "verified": true,

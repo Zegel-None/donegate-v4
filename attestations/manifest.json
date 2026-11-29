@@ -1,12 +1,12 @@
 {
   "schemaVersion": "1.0",
-  "sealedAt": "2026-11-29T02:54:39.018Z",
+  "sealedAt": "2026-11-29T03:23:18.350Z",
   "escapeGatePass": true,
   "contracts": [
     {
       "id": "atlas-canvas",
       "role": "product",
-      "scopeFingerprint": "cdb6b3bf6e58d5b6f4dbf33e4fa7801758affd55e568e3ae6a7dfd40a677da58",
+      "scopeFingerprint": "68a5a87cb3b20bdac0fa3d6406ccd28d086485799350b8006ca67547ed9b8d10",
       "fileCount": 18,
       "criteriaFingerprint": "3ed2fd12525e66b9cd872528535aff7d4bfc44edf757eb4bb3381f7e0a1a0ffe",
       "verified": true,
@@ -16,7 +16,7 @@
     {
       "id": "atlas-workbench",
       "role": "product",
-      "scopeFingerprint": "878cc6b086238d546b9344fe8ebb9eb5a9f287a2831d486bbd2cbbdb38c9d88d",
+      "scopeFingerprint": "3d55769261d76d9d34a76d1715fbdb347fde996b0afd1b57d45ad8c82457a458",
       "fileCount": 23,
       "criteriaFingerprint": "9a2c0a3b023214797d3b55e6412b03e3e83d2793873e145530b987b7b4718f80",
       "verified": true,

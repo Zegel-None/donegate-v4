@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "sealedAt": "2026-11-30T03:47:13.204Z",
+  "sealedAt": "2026-11-30T16:06:31.207Z",
   "escapeGatePass": true,
   "contracts": [
     {
@@ -46,7 +46,7 @@
     {
       "id": "dsh-host-plugin",
       "role": "product",
-      "scopeFingerprint": "9a30f946b0148a73cdbb39ffd8819f9922b04ec1e0d80db46951bbe1c363a8e0",
+      "scopeFingerprint": "8967259a750e3b8a76619f7583903f9383f51361ba37bab07f55eadaa67181dd",
       "fileCount": 22,
       "criteriaFingerprint": "74619990579f845a1d3a6f6da7f9cec2bb1ba4da5c15ad1e4f2b783dde44ffb9",
       "verified": true,

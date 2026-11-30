@@ -44,7 +44,7 @@ check('**改 scope 必变**（scope 是内容）', frozenHashOf({ ...base, scope
 
 console.log('\n五、反例：如果按旧读法（不排除 signedBy）算，结果必须不同');
 const oldRule = (o) => {
-  const { frozenHash, teeth, ...rest } = o;
+  const { frozenHash: _frozenHash, teeth: _teeth, ...rest } = o;
   return sha256(JSON.stringify(sortKeysDeep(rest)));
 };
 check('旧读法与现读法在 signedBy 变化时**分叉**（这就是本轮修掉的那个欠定）',

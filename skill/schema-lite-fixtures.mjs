@@ -50,7 +50,7 @@ try {
   c.check('完整合法契约 → 退 0', rGood.status === 0, `exit=${rGood.status} err=${rGood.stderr}`);
 
   const pMissing = join(tmp, 'missing.json');
-  const { title, scope, ...missingTop } = validFull;
+  const { title: _title, scope: _scope, ...missingTop } = validFull;
   writeFileSync(pMissing, JSON.stringify(missingTop, null, 2));
   const rMissing = runSchemaCli(pMissing);
   c.check('缺必填字段 (title/scope) → 退 2', rMissing.status === 2 && rMissing.stderr.includes('/title'), `exit=${rMissing.status} err=${rMissing.stderr}`);

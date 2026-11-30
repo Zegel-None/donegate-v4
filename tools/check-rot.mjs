@@ -46,7 +46,7 @@ function isHistorical(path) {
 }
 
 // ── 排除：规则里的举例 ──
-function isExample(text, index, matched) {
+function isExample(text, index) {
   const before = text.slice(Math.max(0, index - 40), index);
   return /不写|不要写|例如|比如|像是/.test(before);
 }
@@ -190,7 +190,7 @@ function checkClaims(label, re, actual, unit, list) {
   for (const f of list || live) {
     const t = read(f);
     for (const m of t.matchAll(re)) {
-      if (isExample(t, m.index, m[0])) continue;
+      if (isExample(t, m.index)) continue;
       if (isExemptLine(t, m.index)) continue;
       const val = CN[m[1]] ?? Number(m[1]);
       hits++;
@@ -206,7 +206,7 @@ let hits = 0, bads = 0;
 for (const f of live) {
   const t = read(f);
   for (const m of t.matchAll(/(\d+)\s*条不变量|不变量\s*(\d+)\s*条/g)) {
-    if (isExample(t, m.index, m[0])) continue;
+    if (isExample(t, m.index)) continue;
     if (isExemptLine(t, m.index)) continue;
     const val = Number(m[1] ?? m[2]);
     hits++;
@@ -235,7 +235,7 @@ hits = 0; bads = 0;
 for (const f of live) {
   const t = read(f);
   for (const m of t.matchAll(/([二三四五六七八九十]+)张图/g)) {
-    if (isExample(t, m.index, m[0])) continue;
+    if (isExample(t, m.index)) continue;
     if (isExemptLine(t, m.index)) continue;
     hits++;
     const n = CN[m[1]];
@@ -294,7 +294,7 @@ for (const f of claims) {
   const t = read(f);
   // 体积：认「约 N KB」与「N KB」，且上下文 30 字内提到 02 或规格（ER-2 去掉只能带「约」的限制）
   for (const m of t.matchAll(/(\d+)\s*KB/g)) {
-    if (isExample(t, m.index, m[0])) continue;
+    if (isExample(t, m.index)) continue;
     if (isExemptLine(t, m.index)) continue;
     const ctx = t.slice(Math.max(0, m.index - 30), m.index + 40);
     if (!/02|规格/.test(ctx)) continue;
@@ -302,7 +302,6 @@ for (const f of claims) {
     if (Math.abs(Number(m[1]) - ACTUAL.规格KB) > 2) { bads++; bad(rel(f) + ' 说 ' + m[1] + ' KB，实际 ' + ACTUAL.规格KB); }
   }
   // 节数：只认「和体积写在一起」的那种（见上面的函数注释）
-  const start = t.lastIndexOf('\n', t.indexOf('KB')) + 1;
   for (const x of 检查节数(t)) {
     if (isExemptLine(t, t.indexOf(x.ms))) continue;
     hits++;
@@ -311,7 +310,7 @@ for (const f of claims) {
   }
   // 另一种写法「N 个节」，少见，但保留（带上下文闸）
   for (const m of t.matchAll(/(?<!第)(?<![一二三四五六七八九十])([一二三四五六七八九十]+)\s*个节(?!点)/g)) {
-    if (isExample(t, m.index, m[0])) continue;
+    if (isExample(t, m.index)) continue;
     if (isExemptLine(t, m.index)) continue;
     const ctx = t.slice(Math.max(0, m.index - 40), m.index + 20);
     if (!/02|规格|§/.test(ctx)) continue;

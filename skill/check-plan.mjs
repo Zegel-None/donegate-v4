@@ -15,10 +15,6 @@ const ROOT = resolve(HERE, '..');
 const PLAN = join(HERE, '01-生产计划.md');
 const SPEC = join(ROOT, '设计', '02-规格.md');
 
-const CN = {
-  一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10,
-  十一: 11, 十二: 12, 十三: 13, 十四: 14, 十五: 15, 十六: 16, 十七: 17
-};
 
 const specLines = readFileSync(SPEC, 'utf8').split(/\r?\n/);
 const secs = new Map(); // 中文大节：九 → {line,title}

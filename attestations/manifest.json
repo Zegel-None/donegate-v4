@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "sealedAt": "2026-11-30T03:33:03.902Z",
+  "sealedAt": "2026-11-30T03:38:28.797Z",
   "escapeGatePass": true,
   "contracts": [
     {
@@ -16,7 +16,7 @@
     {
       "id": "atlas-workbench",
       "role": "product",
-      "scopeFingerprint": "c1a2b12e99ce605c0369e75b0369d9c36491cd5e2353e836cd141d857f1141ca",
+      "scopeFingerprint": "a88e1389c43592b36036dd6d2cbad8d13601eca6dd27f8d0cf0bb47b8211efea",
       "fileCount": 23,
       "criteriaFingerprint": "87e6068ad6531e14a6334e90200e1b9b82ee88210ad46c693ed1abe726a294f8",
       "verified": true,
@@ -36,7 +36,7 @@
     {
       "id": "donegate-cli",
       "role": "product",
-      "scopeFingerprint": "c54915d67beb0b1c1f0662a389e38e52161dd865511d0c2b961499f3219a4b11",
+      "scopeFingerprint": "919a0e47373ab606f3a6479fad38fb5e4fda7522b9bfcfe2c83cb872261f5f37",
       "fileCount": 20,
       "criteriaFingerprint": "7604fe3ad369174dda43871f7b6e07ae1ea565d4174b1d8d452f192774f28536",
       "verified": true,
@@ -46,7 +46,7 @@
     {
       "id": "dsh-host-plugin",
       "role": "product",
-      "scopeFingerprint": "cc018076181646b71e24fb3ac5e8d6598b2be79061831e2a674d29c5e579377b",
+      "scopeFingerprint": "9a30f946b0148a73cdbb39ffd8819f9922b04ec1e0d80db46951bbe1c363a8e0",
       "fileCount": 22,
       "criteriaFingerprint": "74619990579f845a1d3a6f6da7f9cec2bb1ba4da5c15ad1e4f2b783dde44ffb9",
       "verified": true,
@@ -56,7 +56,7 @@
     {
       "id": "gate-tooling",
       "role": "product",
-      "scopeFingerprint": "e8f3141cf9fa5109d0a7d4e843ba5e1bda3687aa61de167d4147a22983a8c497",
+      "scopeFingerprint": "5ff05d930bd79515b05e0958402fe42c01081d4622d07a562fcc33e0b869fa49",
       "fileCount": 28,
       "criteriaFingerprint": "0f0fe812562ffd033bdfc0e8cf60fa653da5e9b29ab41f8ac25d25c32511921a",
       "verified": true,
@@ -66,7 +66,7 @@
     {
       "id": "governance-autopilot",
       "role": "product",
-      "scopeFingerprint": "9c44efbf5bbb5a6f6f053cd4b50975bf27971fab1462f134d575d350d697f797",
+      "scopeFingerprint": "e1f5ee0f797a04c8a4b9b846436329b751fa9fc4cea5ea5654b4e64790224908",
       "fileCount": 23,
       "criteriaFingerprint": "16bc1a2fe5f2ea8d2877e3c16332ffe6094bf55192fbd2f3fb8574ddd77c4f21",
       "verified": true,
@@ -86,7 +86,7 @@
     {
       "id": "publish-tooling",
       "role": "product",
-      "scopeFingerprint": "134683c7b1171fc4e301cd520fa7f3d7f7e88c75090297d2ceb69a11a901d214",
+      "scopeFingerprint": "ba7aaf1c801de0878fdab847f36ca8decc87a5ae80b0a7af54fbc277ae6a1b93",
       "fileCount": 7,
       "criteriaFingerprint": "7196727e7e4f6b9caabcff1c46a4bcd0e2ff19b1481e79ed91e469c764f71809",
       "verified": true,
@@ -96,7 +96,7 @@
     {
       "id": "shared-deps-pool",
       "role": "infra",
-      "scopeFingerprint": "cb3e1c264a41be6d0375e8feeb0503da26b4103ce252f4251bc340c57ec99fde",
+      "scopeFingerprint": "a7474985570f298d9d168ac07ba9aab647f067baec4ebcd4e5a33b954a22b550",
       "fileCount": 9,
       "criteriaFingerprint": "a19755ab37a2de3b1b725166b3bac8757a8511412a7c67053640bb1fc59a4bb6",
       "verified": true,
@@ -106,7 +106,7 @@
     {
       "id": "shared-primitives",
       "role": "infra",
-      "scopeFingerprint": "40f4cc803c60481713fcfd94259e4021a4d0779e29504e15e39cf1099df7de71",
+      "scopeFingerprint": "e362b03559f8c792789cd499d11d9de869f3c17534c861ba69f35e06e32b3d17",
       "fileCount": 31,
       "criteriaFingerprint": "d7b72de7eedd18df79d67a6c38d10261480c1decea4d4cd5033b445babe77668",
       "verified": true,
@@ -116,7 +116,7 @@
     {
       "id": "verdict-core",
       "role": "product",
-      "scopeFingerprint": "6f22fd2b9ebf28e429d52f6f4ee54755a513da44135e7e018c8e63e02d82a519",
+      "scopeFingerprint": "cfed388c23d7aeffc610829dcda8516a5e1ad6511ae5724495da1efb10bc94ca",
       "fileCount": 64,
       "criteriaFingerprint": "9f4bce789f95968dc0df0c51a83035bba9c545e6e7527b5439bcf15d405a375a",
       "verified": true,

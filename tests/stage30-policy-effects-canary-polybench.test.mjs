@@ -1,6 +1,6 @@
 // @dg-private-only — Stage 30 (Batch 4): 策略变更在途失配重算 + MCP 主权硬锁 + 深测/过夜工作流去占位 + Canary 20 例与 AST 检索评测单测
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';

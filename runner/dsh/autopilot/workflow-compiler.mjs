@@ -42,7 +42,8 @@ export const GOVERNANCE_SEAM_CATALOG = Object.freeze({
   'gate:py-complexity': ['adp-complexipy', 'adp-fuck-u-code'],
   'gate:py-types': ['adp-ty', 'adp-pyright'],
   'gate:py-test': ['adp-pytest'],
-  'gate:py-arch': ['adp-import-linter']
+  'gate:py-arch': ['adp-import-linter'],
+  'gate:ci-security': ['adp-zizmor']
 });
 
 export const WFC_BRICK_EXEC_MAP = Object.freeze({
@@ -192,6 +193,7 @@ export function wfcProbeEnvCoeffects(projectRoot) {
     hasDepcruise: wfcProbeBinFast(root, 'depcruise'),
     hasShellScripts,
     hasShellcheck: hasShellScripts && wfcProbeBinFast(root, 'shellcheck'),
+    hasZizmor: existsSync(join(root, '.github', 'workflows')) && wfcProbeBinFast(root, 'zizmor'),
     hasPython,
     hasPyVenv,
     hasRuff: hasPython && wfcProbeBinFast(root, 'ruff'),

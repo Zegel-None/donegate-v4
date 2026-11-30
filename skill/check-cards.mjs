@@ -148,7 +148,7 @@ const 定论落地 = [
 ];
 const 定论文档 = readFileSync(join(ROOT, 'skill', '10-规格缺口定论（技能版）.md'), 'utf8');
 let landFail = 0;
-for (const g of [...new Set(定论落地.map((x) => x.g))]) {
+for (const g of new Set(定论落地.map((x) => x.g))) {
   if (!定论文档.includes('**' + g + '**')) { bad('skill/10 里找不到 ' + g + '——门禁引了一条不存在的定论'); landFail++; }
 }
 for (const c of 定论落地) {

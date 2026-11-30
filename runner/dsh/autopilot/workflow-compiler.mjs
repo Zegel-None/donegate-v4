@@ -271,7 +271,7 @@ function wfcApplyNodeOverlay(baseNode, overlay, coeffects, overrideDiff) {
   const tier = baseNode.tier || 'recommended';
   const node = {
     ...baseNode,
-    config: { ...(baseNode.config || {}) },
+    config: { ...baseNode.config },
     tier,
     mode: (baseNode.mode === 'observe' && tier !== 'integrity') ? 'observe' : 'enforce'
   };
@@ -447,10 +447,10 @@ export function wfcSaveProjectOverlay(projectRoot, flowId, patch = {}, opts = {}
     updatedAt: nowIso,
     confirmedByHuman: true,
     seenNodeIds: baseDoc.nodes.map((n) => n.id),
-    toggleNodes: wfcNormalizeToggleNodes(baseDoc, { ...(prev.toggleNodes || {}), ...(patch.toggleNodes || {}) }, nowIso),
-    patchMode: { ...(prev.patchMode || {}), ...(patch.patchMode || {}) },
-    patchConfig: { ...(prev.patchConfig || {}), ...(patch.patchConfig || {}) },
-    swapBrick: { ...(prev.swapBrick || {}), ...(patch.swapBrick || {}) },
+    toggleNodes: wfcNormalizeToggleNodes(baseDoc, { ...prev.toggleNodes, ...patch.toggleNodes }, nowIso),
+    patchMode: { ...prev.patchMode, ...patch.patchMode },
+    patchConfig: { ...prev.patchConfig, ...patch.patchConfig },
+    swapBrick: { ...prev.swapBrick, ...patch.swapBrick },
     insertNodes: Array.isArray(patch.insertNodes) ? wfcSanitizeInsertNodes(patch.insertNodes) : wfcSanitizeInsertNodes(prev.insertNodes || []),
     patchLinks: Array.isArray(patch.patchLinks) ? patch.patchLinks : (prev.patchLinks || [])
   };
@@ -475,10 +475,10 @@ export function wfcCreateProposal(projectRoot, flowId, patch = {}, opts = {}) {
   const previewOverlay = {
     ...prev,
     flowId: baseDoc.id,
-    toggleNodes: wfcNormalizeToggleNodes(baseDoc, { ...(prev.toggleNodes || {}), ...(safePatch.toggleNodes || {}) }, nowIso),
-    patchMode: { ...(prev.patchMode || {}), ...(safePatch.patchMode || {}) },
-    patchConfig: { ...(prev.patchConfig || {}), ...(safePatch.patchConfig || {}) },
-    swapBrick: { ...(prev.swapBrick || {}), ...(safePatch.swapBrick || {}) },
+    toggleNodes: wfcNormalizeToggleNodes(baseDoc, { ...prev.toggleNodes, ...safePatch.toggleNodes }, nowIso),
+    patchMode: { ...prev.patchMode, ...safePatch.patchMode },
+    patchConfig: { ...prev.patchConfig, ...safePatch.patchConfig },
+    swapBrick: { ...prev.swapBrick, ...safePatch.swapBrick },
     insertNodes: Array.isArray(safePatch.insertNodes) ? safePatch.insertNodes : wfcSanitizeInsertNodes(prev.insertNodes || []),
     patchLinks: Array.isArray(safePatch.patchLinks) ? safePatch.patchLinks : (prev.patchLinks || [])
   };

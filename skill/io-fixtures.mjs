@@ -4,7 +4,7 @@
 import { mkdtempSync, mkdirSync, writeFileSync, rmdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, sep } from 'node:path';
-import { readText, readMaybe, readJson, readJsonStrict, pct, relTo } from './io.mjs';
+import { collectRelativeMarkdownLinks, hasText, parseSkillFrontmatter, pct, readContractsObligationIndex, readJson, readJsonStrict, readMaybe, readText, relTo, stripMarkdownProse } from './io.mjs';
 import { walk } from './fs-walk.mjs';
 import { createChecks } from './assert.mjs';
 
@@ -77,6 +77,15 @@ check('不存在的起点 → 进 unreadable，不抛', w4.unreadable.length ===
 let threw = false;
 try { walk(gone, { onUnreadable: 'throw' }); } catch { threw = true; }
 check('onUnreadable:"throw" 时才抛', threw);
+
+console.log('\n七、hasText 与 Markdown / 契约索引统一原语');
+check('hasText：非空字符串为 true，空白或缺失为 false', hasText({ k: ' ok ' }, 'k') === true && hasText({ k: '   ' }, 'k') === false && hasText(null, 'k') === false);
+const mdSample = '---\r\nname: demo\r\ndescription: ok\r\n---\r\n正文 [卡](a.md#sec) 与 [外链](https://example.com)\n```js\nconst hidden = 1;\n```\n';
+check('stripMarkdownProse：兼容 CRLF 剥离 frontmatter 与代码块', !stripMarkdownProse(mdSample).includes('hidden') && stripMarkdownProse(mdSample).includes('正文'));
+check('collectRelativeMarkdownLinks：只收相对链接并去锚点', JSON.stringify(collectRelativeMarkdownLinks(mdSample)) === JSON.stringify(['a.md']));
+const fmParsed = parseSkillFrontmatter(mdSample);
+check('parseSkillFrontmatter：准确提取键值与正文', !fmParsed.error && fmParsed.fm.name === 'demo' && fmParsed.body.includes('正文'));
+check('readContractsObligationIndex：无 contracts 目录返回 exists:false', readContractsObligationIndex(dir).exists === false);
 
 c.summary('结果');
 process.exit(c.bad ? 1 : 0);

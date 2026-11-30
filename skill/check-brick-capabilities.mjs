@@ -16,7 +16,7 @@ import { existsSync, mkdtempSync, mkdirSync, readdirSync, rmSync, writeFileSync 
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readJsonStrict } from './io.mjs';
+import { readContractsObligationIndex, readJsonStrict } from './io.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, '..');
@@ -29,18 +29,6 @@ const arg = (k, d = null) => {
   return i >= 0 && process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[i + 1] : d;
 };
 
-function readContractsIndex(root) {
-  const cDir = join(root, 'contracts');
-  if (!existsSync(cDir)) return null;
-  const map = new Map();
-  for (const e of readdirSync(cDir, { withFileTypes: true })) {
-    if (!e.isDirectory()) continue;
-    const r = readJsonStrict(join(cDir, e.name, 'contract.json'));
-    if (!r.ok || !r.value) continue;
-    map.set(e.name, new Set((Array.isArray(r.value.obligations) ? r.value.obligations : []).map((o) => o && o.id).filter(Boolean)));
-  }
-  return map;
-}
 
 function capAuditCardPorts(tool, card, fails) {
   if (!card || typeof card !== 'object') {
@@ -176,7 +164,8 @@ export function auditCapabilities(root) {
   const adapters = regRes.value && regRes.value.adapters;
   if (!Array.isArray(adapters)) return { fails: ['adapters.registry.json 缺少 adapters 数组'], ok: false, exitCode: 2 };
 
-  const contracts = readContractsIndex(root);
+  const cIdx = readContractsObligationIndex(root);
+  const contracts = cIdx.exists ? cIdx.map : null;
   const baseRes = readJsonStrict(join(root, 'skill', 'wiring-baseline.json'));
   const advisoryIds = new Set(baseRes.ok && baseRes.value && Array.isArray(baseRes.value.advisory)
     ? baseRes.value.advisory.map((a) => a && a.id).filter(Boolean) : []);

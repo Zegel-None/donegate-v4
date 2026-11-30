@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "sealedAt": "2026-11-30T03:26:44.931Z",
+  "sealedAt": "2026-11-30T03:33:03.902Z",
   "escapeGatePass": true,
   "contracts": [
     {
@@ -56,7 +56,7 @@
     {
       "id": "gate-tooling",
       "role": "product",
-      "scopeFingerprint": "aad3dcc7747aabf48722284e5606d306b342699ef5b8c4d033ecf776dc64ee31",
+      "scopeFingerprint": "e8f3141cf9fa5109d0a7d4e843ba5e1bda3687aa61de167d4147a22983a8c497",
       "fileCount": 28,
       "criteriaFingerprint": "0f0fe812562ffd033bdfc0e8cf60fa653da5e9b29ab41f8ac25d25c32511921a",
       "verified": true,
@@ -86,7 +86,7 @@
     {
       "id": "publish-tooling",
       "role": "product",
-      "scopeFingerprint": "c529fd82820939d9309da587da8d01bcfc2b358f70a9eba4a847599c92d0763b",
+      "scopeFingerprint": "134683c7b1171fc4e301cd520fa7f3d7f7e88c75090297d2ceb69a11a901d214",
       "fileCount": 7,
       "criteriaFingerprint": "7196727e7e4f6b9caabcff1c46a4bcd0e2ff19b1481e79ed91e469c764f71809",
       "verified": true,
@@ -106,7 +106,7 @@
     {
       "id": "shared-primitives",
       "role": "infra",
-      "scopeFingerprint": "1fb5a9091182b0b3e980c07dc1b39e9bf2459dd19a3642776df0d7639319835d",
+      "scopeFingerprint": "40f4cc803c60481713fcfd94259e4021a4d0779e29504e15e39cf1099df7de71",
       "fileCount": 31,
       "criteriaFingerprint": "d7b72de7eedd18df79d67a6c38d10261480c1decea4d4cd5033b445babe77668",
       "verified": true,

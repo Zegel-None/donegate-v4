@@ -14,7 +14,7 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname, resolve, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { relTo } from './io.mjs';
+import { collectRelativeMarkdownLinks, relTo, stripMarkdownProse } from './io.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..');
@@ -52,24 +52,7 @@ let fails = 0;
 const bad = (m) => { fails++; console.log('  ✗ ' + m); };
 const ok = (m) => console.log('  ✓ ' + m);
 
-// 去掉 frontmatter 与代码块，剩余才是「正文散文」——表格保留（那是内容）
-function prose(t) {
-  return t
-    .replace(/^---[\s\S]*?\n---\n/, '')
-    .replace(/```[\s\S]*?```/g, '');
-}
 const cjk = (s) => (s.match(/[\u4e00-\u9fff]/g) || []).length;
-
-// 收集一份文件里的相对 markdown 链接
-function links(t) {
-  const out = [];
-  for (const m of t.matchAll(/\[[^\]]*\]\(([^)\s]+)\)/g)) {
-    const u = m[1];
-    if (/^(https?:|#|mailto:)/.test(u)) continue;
-    out.push(u.replace(/#.*$/, ''));
-  }
-  return out;
-}
 
 console.log('一、产物齐不齐');
 for (const f of 应存在) {
@@ -126,7 +109,7 @@ for (const f of 也查链接) {
   const p = isAbsolute(f) ? f : join(ROOT, f);
   if (!existsSync(p)) { bad('要查链接的文件不存在：' + relTo(ROOT, p)); continue; }
   const t = readFileSync(p, 'utf8');
-  for (const u of links(t)) {
+  for (const u of collectRelativeMarkdownLinks(t)) {
     linkTotal++;
     const target = resolve(dirname(p), u);
     if (!existsSync(target)) { bad(relTo(ROOT, p) + ' → 死链 ' + u); linkFail++; }
@@ -139,7 +122,7 @@ let lenFail = 0;
 for (const f of 应存在) {
   const p = join(ROOT, f);
   if (!existsSync(p)) continue;
-  const n = cjk(prose(readFileSync(p, 'utf8')));
+  const n = cjk(stripMarkdownProse(readFileSync(p, 'utf8')));
   if (n < 400 || n > 1600) { bad(f + ' 正文 ' + n + ' 汉字，超出 400–1600 的宽松区间'); lenFail++; }
 }
 if (lenFail === 0) ok('字数全部在区间内（散文口径，代码块与 frontmatter 已剔除）');

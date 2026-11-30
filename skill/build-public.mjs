@@ -268,7 +268,7 @@ const inCode = (text, at) => {
   return (text.slice(ls, at).match(/`/g) || []).length % 2 === 1;
 };
 const MARK = '（私有仓）';
-const MENTION_RE = /(?<![\w/.-])((?:设计|参考|归档|证据|decisions|contracts|bricks|workflows|runner|tests|docs|skill|tools)\/[^\s`"'\[\]，。、；：|<>]+)/g;
+const MENTION_RE = /(?<![\w/.-])((?:设计|参考|归档|证据|decisions|contracts|bricks|workflows|runner|tests|docs|skill|tools)\/[^\s`"'[\]，。、；：|<>]+)/g;
 const NEITHER_SIDE = new Map([
   ['tests/fixtures', '规格 §15 举例用的样例目录，从未创建过（私有仓也没有）'],
   ['参考/链接', '散文「业界参考/链接/字数」，不是路径'],
